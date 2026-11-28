@@ -123,7 +123,7 @@ var REP_RANGE={
   shoulder_press:{r:[8,10],step:5}, seated_dips:{r:[8,10],step:5}, dips_assist:{r:[8,10],step:4},
   cable_fly:{r:[10,12],step:1}, dev_militaire:{r:[8,10],step:2},
   tirage_vert:{r:[8,10],step:4}, rowing_pb:{r:[8,10],step:4}, rowing_uni:{r:[8,10],step:2},
-  curl_marteau_croise:{r:[10,12],step:2}, curl_incline_neutre:{r:[8,10],step:2}, curl_incline:{r:[8,10],step:2}, face_pull:{r:[12,15],step:2},
+  curl_marteau_croise:{r:[10,12],step:2}, curl_incline_neutre:{r:[8,10],step:2}, face_pull:{r:[12,15],step:2},
   rowing_appui:{r:[10,12],step:5}, curl_marteau:{r:[10,12],step:2}, curl_corde:{r:[10,12],step:2},
   tirage_pulldown:{r:[8,10],step:5}, traction_assist:{r:[8,10],step:4}, shrug_halt:{r:[10,12],step:2},
   leg_press:{r:[10,12],step:5}, leg_ext:{r:[10,12],step:5}, hip_thrust:{r:[10,12],step:5},
