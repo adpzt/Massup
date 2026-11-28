@@ -2774,15 +2774,16 @@ span.bn-hero-bar i.n-gold,.bn-hero-bar i.n-blue{color:transparent;}
 .as-fs-goal{display:block;width:fit-content;max-width:100%;margin:.45rem auto .2rem;padding:.38rem .8rem;font-size:.74rem;text-align:center;line-height:1.35;overflow-wrap:anywhere;border-radius:var(--x-r-md);}
 .as-fs-goal strong{font-family:'Saira',system-ui,sans-serif;font-style:italic;font-weight:900;font-size:.95rem;}
 .as-fs-goal small{display:block;font-weight:700;font-size:.62rem;color:var(--mut);}
-.g-ok{color:var(--acc);border-color:var(--x-acc-45);background:var(--x-acc-08);}
-.g-dur{color:var(--yellow);border-color:var(--x-yellow-55);background:var(--x-yellow-10);}
-.g-echec{color:var(--red);border-color:var(--x-red-50);background:var(--x-red-10);}
+/* 28/11 : ciblé sur les consignes de série (avant : .g-ok global colorait aussi la carte de note du bilan, g-ok = note 12-13,5) */
+.as-fs-steps .g-ok,.as-fs-goal.g-ok{color:var(--acc);border-color:var(--x-acc-45);background:var(--x-acc-08);}
+.as-fs-steps .g-dur,.as-fs-goal.g-dur{color:var(--yellow);border-color:var(--x-yellow-55);background:var(--x-yellow-10);}
+.as-fs-steps .g-echec,.as-fs-goal.g-echec{color:var(--red);border-color:var(--x-red-50);background:var(--x-red-10);}
 .as-feel.goal{border-style:dashed;border-color:var(--acc);color:var(--txt);}
 .as-feel em{font-style:normal;font-size:.52rem;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.04em;}
 .as-fs-defs{margin-top:.45rem;font-size:.62rem;font-weight:700;color:var(--mut);text-align:center;line-height:1.35;}
 @media (prefers-color-scheme: light){
   /* consignes : fond quasi blanc en clair pour garder le texte coloré ≥ 4,5:1 */
-  .g-ok,.g-dur,.g-echec{background:var(--x-glass-hi);}
+  .as-fs-steps .g-ok,.as-fs-steps .g-dur,.as-fs-steps .g-echec,.as-fs-goal.g-ok,.as-fs-goal.g-dur,.as-fs-goal.g-echec{background:var(--x-glass-hi);}
 }
 /* Tuiles « Cette semaine » : le nom, puis l'objectif à la ligne (01/11, demande Adrien) */
 .wn-lbl .wn-obj{display:block;margin-top:.1rem;font-style:normal;font-weight:800;}

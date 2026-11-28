@@ -239,13 +239,15 @@ var BILAN=(function(){
     return v>0?'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+lbl+' : '+v+' sur '+g+'. Toucher pour retirer 1">'+txt+'</button>'
       :'<span class="bl-num bl-obj__v '+cls+'">'+txt+'</span>';
   }
-  // Ligne « Créatine » /7 (comme avant le 26/11) : jours de la semaine avec ≥ 5 g. Le bouton règle AUJOURD'HUI : + → 5 g, +5 → 10 g, ↺ → 0.
+  // Ligne « Créatine » /7 (comme avant le 26/11) : jours de la semaine avec ≥ 5 g. Le bouton règle AUJOURD'HUI.
+  // 28/11 (Adrien) : « + » → 5 g ; une fois la dose prise, ✓ (plus de « +5 » puis « ↺ » au même endroit : un double appui
+  // donnait 10 g, et ↺ faisait croire à une remise à zéro de la semaine) → toucher ✓ ouvre la feuille pour régler 0 / 5 / 10 g.
   function creaRow(mon){
     var t=today(), g=creaDose(t), cd=creaDaysWeek(mon);
-    var done=cd>=7, cls=done?'is-done':cd===0?'is-zero':'', lb=g>=10?'↺':g>=5?'+5':'+', nx=g>=10?0:g>=5?10:5;
+    var done=cd>=7, cls=done?'is-done':cd===0?'is-zero':'', lb=g>=5?'✓':'+';
     return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">💊</span><div style="min-width:0"><div class="bl-obj__n">Créatine'+(g>0?'<span class="bl-obj__hint"> · '+g+NB+'g auj.</span>':'')+'</div><div class="bl-trk"><i class="'+(done?'is-done':'')+'" style="width:'+Math.min(100,cd/7*100).toFixed(0)+'%"></i></div></div>'
       +'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+'" onclick="BILAN.sheet(\'crea\')" aria-label="Créatine : '+cd+' jours sur 7. Corriger un jour">'+cd+u('/7')+'</button>'
-      +'<button type="button" class="bl-plus'+(g>=10?' bl-plus--soft':'')+(S.pop==='crea'?' is-pop':'')+(g>=5&&g<10?' bl-plus--txt':'')+'" onclick="BILAN.crea()" aria-label="Créatine aujourd’hui : '+g+' g. Passer à '+nx+' g">'+lb+'</button></div>';
+      +'<button type="button" class="bl-plus'+(g>=5?' bl-plus--soft':'')+(S.pop==='crea'?' is-pop':'')+'" onclick="BILAN.crea()" aria-label="'+(g>=5?'Créatine prise aujourd’hui ('+g+' g). Modifier':'Créatine : noter 5 g aujourd’hui')+'">'+lb+'</button></div>';
   }
   function objSummary(rows){
     var t=today(), p=creaAt(t), act=rows.filter(function(r){ return r[5]===true&&r[4]>0; }), ok=act.filter(function(r){ return r[3]>=r[4]; }).length;
@@ -795,7 +797,7 @@ var BILAN=(function(){
     tab:function(v){ S.tab=v; render(); },
     per:function(v){ S.per=v; S.psel=null; renderScreen(); },
     pick:pick, unpick:unpick, inc:inc, toggle:toggle,
-    crea:function(){ S.pop='crea'; creaTapToday(); },
+    crea:function(){ if(creaDose(today())>=5){ S.pop=null; openSheet('crea'); return; } S.pop='crea'; creaSetDay(today(),5); },
     dec:function(k){
       var lbl={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir'}[k]||k;
       if(!confirm('Retirer 1 à « '+lbl+' » cette semaine ?'+(k==='shaker'?'\nLes 5 g de créatine ajoutés par ce shaker aujourd’hui sont retirés aussi.':''))) return;

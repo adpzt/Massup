@@ -123,7 +123,7 @@ var REP_RANGE={
   shoulder_press:{r:[8,10],step:5}, seated_dips:{r:[8,10],step:5}, dips_assist:{r:[8,10],step:4},
   cable_fly:{r:[10,12],step:1}, dev_militaire:{r:[8,10],step:2},
   tirage_vert:{r:[8,10],step:4}, rowing_pb:{r:[8,10],step:4}, rowing_uni:{r:[8,10],step:2},
-  curl_marteau_croise:{r:[10,12],step:2}, curl_incline_neutre:{r:[8,10],step:2}, face_pull:{r:[12,15],step:2},
+  curl_marteau_croise:{r:[10,12],step:2}, curl_incline_neutre:{r:[8,10],step:2}, curl_incline:{r:[8,10],step:2}, face_pull:{r:[12,15],step:2},
   rowing_appui:{r:[10,12],step:5}, curl_marteau:{r:[10,12],step:2}, curl_corde:{r:[10,12],step:2},
   tirage_pulldown:{r:[8,10],step:5}, traction_assist:{r:[8,10],step:4}, shrug_halt:{r:[10,12],step:2},
   leg_press:{r:[10,12],step:5}, leg_ext:{r:[10,12],step:5}, hip_thrust:{r:[10,12],step:5},
@@ -273,7 +273,15 @@ function asPendingAfter(){
 function asNextSetIdx(x){ return (x.sets||[]).length+(x.skippedSets||0)+1; }
 // Suppressible du burger : bonus/ajoutés uniquement — JAMAIS les exos de la séance
 // ni l'exo jambes choisi au départ du LiveUp (règle Adrien 02/08).
-function asExoDeletable(x){ return liveExoSide(x)&&!x.legsPick&&!x.abdoPick; }
+function asExoDeletable(x){ return (liveExoSide(x)&&!x.legsPick&&!x.abdoPick)||(!!x.legsPick&&!!asLegsSwapFor(x)); }
+// 28/11 (Adrien) : l'exo jambes du jour devient supprimable dès qu'un AUTRE exo jambes est dans la séance
+// (ajouté, pas passé) — la règle jambes reste tenue : cet autre exo prend le relais (principal + exo jambes du jour).
+function asLegsSwapFor(x){
+  if(!x||!x.legsPick||!AS||!AS.exos) return null;
+  return AS.exos.find(function(e){
+    return e!==x&&rankGroupOf(e.key)==='Jambes'&&!exoIsCardio(e.key)&&!(e.status==='skipped'&&!(e.sets||[]).length);
+  })||null;
+}
 // Durée de séance (01/11, Adrien : « j'oublie parfois d'appuyer sur terminé ») : de la 1re série validée
 // à la dernière (en cours de séance : jusqu'à maintenant). Les séries portent leur heure (s.t) ;
 // une séance sans heures (avant le 01/11, reprise) garde l'ancien calcul depuis le début.
@@ -2218,9 +2226,11 @@ function asBonusAt(i){
 // l'exo jambes du départ ne sont pas supprimables)
 function asDeleteAt(i){
   var x=AS.exos[i]; if(!x||!asExoDeletable(x)) return;
+  var swap=x.legsPick?asLegsSwapFor(x):null;
   if(x.sets.length&&!confirm('Retirer '+x.name+' ? Ses '+x.sets.length+' série(s) seront perdues.')) return;
   var wasCur=(i===AS.cur);
   AS.exos.splice(i,1);
+  if(swap){ swap.legsPick=true; swap.main=true; showToast('&#x1F9B5; '+swap.name+' devient ton exo jambes du jour (principal)'); }
   if(!AS.exos.length){ asDiscard(); return; }
   if(AS.cur>i) AS.cur--;
   if(wasCur){
