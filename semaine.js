@@ -197,10 +197,13 @@ var WK=(function(){
   }
   function creaWeekEditor(ws){
     var cw=ws>=CREA.NOTE_FROM?creaWeek(ws):null, t=todayStr(), h='';
-    h+='<div class="wk-p">💊 Créatine'+(cw?' · '+(cw.mode==='plein'?'mode Plein : '+nf(cw.noteSun)+' % dimanche soir (objectif 95 %)':'mode Remplissage : '+(cw.gain>=0?'+':'')+nf(cw.gain)+' points (objectif +'+nf(cw.target)+')')+' · '+nf(cw.pts,2).replace('.',',')+'/2':' · '+creaDaysWeek(ws)+'/7 jours avec 5 g ou plus (compte 1 pt)')+'</div>';
-    for(var i=0;i<7;i++){ var d=rankAddDays(ws,i); if(d>t) break; var g=creaDose(d);
-      h+='<div class="bl-crea-day"><div style="min-width:0"><div class="bl-crea-day__d">'+dayLbl(d)+'</div></div><div class="bl-crea-seg" role="group" aria-label="Créatine '+dayLbl(d)+'">'
-        +[0,5,10].map(function(gg){ return '<button type="button" aria-pressed="'+(g===gg)+'" onclick="creaSetDay(\''+d+'\','+gg+');wrRender()">'+gg+NB+'g</button>'; }).join('')+'</div></div>'; }
+    h+='<div class="wk-p">💊 Créatine'+(cw?' · '+(cw.mode==='plein'?'mode Plein : '+nf(cw.noteSun)+' % dimanche soir (objectif 95 %)':'mode Remplissage : '+(cw.gain>=0?'+':'')+nf(cw.gain)+' points (objectif +'+nf(cw.target)+')')+' · '+nf(cw.pts,2).replace('.',',')+'/2':' · '+creaPrisesWeek(ws)+'/7 prises de 5 g (compte 1 pt)')+'</div>';
+    // 29/11 (Adrien) : en PRISES de 5 g (− / +), comme le compteur du Bilan
+    for(var i=0;i<7;i++){ var d=rankAddDays(ws,i); if(d>t) break; var p=creaPrises(d);
+      h+='<div class="bl-crea-day"><div style="min-width:0"><div class="bl-crea-day__d">'+dayLbl(d)+' · '+(p?p+NB+'prise'+(p>1?'s':''):'rien')+'</div></div><div class="bl-crea-seg" role="group" aria-label="Prises de créatine '+dayLbl(d)+'">'
+        +'<button type="button" onclick="creaRemovePrise(\''+d+'\');wrRender()" aria-label="Retirer une prise"'+(p<=0?' disabled':'')+'>−</button>'
+        +'<span class="bl-crea-seg__v" aria-hidden="true">'+p+'</span>'
+        +'<button type="button" onclick="creaAddPrise(\''+d+'\');wrRender()" aria-label="Ajouter une prise"'+(p>=CREA_PRISES_MAX_DAY?' disabled':'')+'>+</button></div></div>'; }
     return h;
   }
   function nutHtml(ws,A){

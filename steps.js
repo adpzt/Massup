@@ -487,13 +487,48 @@ var STEPS=(function(){
     } else pull(false);
   });
   function init(adapter){ A=adapter; if(A&&A.weekGoal) WEEK_GOAL=A.weekGoal; }
+  // 29/11 (Adrien : « ça fait un shake et ça remet la page tout en haut, partout ») : au re-rendu d'un MÊME écran,
+  // TOUTES les zones qui défilent gardent leur position (zone principale, menu burger, feuilles…), pas seulement la 1re.
+  // Clé d'une zone = son id, sinon sa 1re classe + son rang parmi les zones de même classe.
+  function scrollKeyOf(el){ if(el.id) return '#'+el.id; var c=typeof el.className==='string'?el.className.trim().split(/\s+/)[0]:''; return c?'.'+c:el.tagName; }
+  function saveScrolls(root){
+    var out=[], seen={};
+    Array.prototype.forEach.call(root.querySelectorAll('*'),function(el){
+      var k=scrollKeyOf(el), i=seen[k]=(seen[k]||0)+1;
+      if(el.scrollTop>0||el.scrollLeft>0) out.push({k:k,i:i,t:el.scrollTop,l:el.scrollLeft});
+    });
+    return out;
+  }
+  function restoreScrolls(root,saved){
+    if(!saved.length) return;
+    var seen={}, want={}; saved.forEach(function(s){ want[s.k+'|'+s.i]=s; });
+    Array.prototype.forEach.call(root.querySelectorAll('*'),function(el){
+      var k=scrollKeyOf(el), i=seen[k]=(seen[k]||0)+1, s=want[k+'|'+i];
+      if(s){ el.scrollTop=s.t; el.scrollLeft=s.l; }
+    });
+  }
   function renderPreservingScroll(body,html,preserve){
-    var oldScroll=body.querySelector('.as-scroll'), scrollTop=oldScroll?oldScroll.scrollTop:0;
-    body.innerHTML=html;
-    if(preserve&&oldScroll){
-      var newScroll=body.querySelector('.as-scroll'); if(newScroll) newScroll.scrollTop=scrollTop;
+    if(!body.querySelectorAll){ // environnement minimal (tests) : zone principale seulement
+      var o=body.querySelector('.as-scroll'), st=o?o.scrollTop:0; body.innerHTML=html;
+      if(preserve&&o){ var n=body.querySelector('.as-scroll'); if(n) n.scrollTop=st; } return;
     }
+    var saved=preserve?saveScrolls(body):[];
+    body.innerHTML=html;
+    restoreScrolls(body,saved);
+  }
+  // Rendu d'un écran plein (LiveUp, bilans…) : même écran (même clé) → on garde TOUS les défilements et on ne rejoue
+  // PAS l'animation d'entrée (c'était le « shake » à chaque bouton) ; nouvel écran → animation d'entrée, en haut.
+  // Renvoie true si l'écran a changé (pour ne rejouer les compteurs animés qu'à ce moment-là).
+  function renderScreen(body,html,key,dir){
+    var same=key!=null&&body.getAttribute('data-render-key')===String(key);
+    renderPreservingScroll(body,html,same);
+    if(key!=null) body.setAttribute('data-render-key',String(key));
+    if(same) return false;
+    body.classList.remove('as-anim-fwd','as-anim-back');
+    void body.offsetWidth;
+    body.classList.add(dir==='back'?'as-anim-back':'as-anim-fwd');
+    return true;
   }
   return {init:init,renderCard:renderCard,open:open,close:close,refresh:refresh,pull:pull,week:week,weekPts:weekPts,bloodDays:bloodDays,stepsOf:stepsOf,tier:tier,
-    renderPreservingScroll:renderPreservingScroll,_mode:setMode,_select:selectPoint,_selectCard:selectCardDate,_page:page,_manual:manual,_copy:copy};
+    renderPreservingScroll:renderPreservingScroll,renderScreen:renderScreen,saveScrolls:saveScrolls,restoreScrolls:restoreScrolls,_mode:setMode,_select:selectPoint,_selectCard:selectCardDate,_page:page,_manual:manual,_copy:copy};
 })();

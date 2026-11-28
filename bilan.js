@@ -19,16 +19,22 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-11-29',t:'Créatine en prises de 5 g (29 novembre)',items:[
+      ['💊','Créatine /7 = tes PRISES de 5 g de la semaine : + = 1 prise (l’heure est gardée), 10 g un jour = 2 prises. Touche le chiffre pour retirer la dernière.'],
+      ['🔋','Touche la jauge : explication du calcul, et jour par jour tes prises avec − / +. Avant le 23/11, on reprend le nombre que tu as validé dans chaque bilan de semaine.'],
+      ['☀️','Vitamine D3 : se coche dès maintenant, compte à partir de lundi. La ligne « huile oméga 3 » est retirée (c’était ta D3).'],
+      ['📜','La page ne remonte plus en haut et ne « tremble » plus quand tu touches un bouton (LiveUp, feuilles, bilans).']
+    ]},
     {id:'2026-11-27b',t:'Créatine et Shaker revus (27 novembre)',items:[
       ['🔋','La barre de créatine montre ta semaine : le gain en couleurs holo, la perte en rouge. Le chiffre à côté du % = points gagnés ou perdus depuis lundi.'],
       ['💊','Cette semaine : 2 × 5 g de créatine (lundi, mardi). Le Shaker est à 0.'],
       ['🥤','Shaker désactivé (et hors note) tant que le lait Alpro et le collagène ne sont pas là : touche « Reçu » dans le dépliant le jour où tu les as. Le kiwi se coche déjà.'],
       ['➖','Un tap de trop ? Touche le chiffre (ex. « 3/7 ») pour retirer 1.'],
       ['📊','Dès la semaine du 30/11, la note se fige après la validation de ton bilan du lundi : ce que tu corriges dans le bilan compte.'],
-      ['☀️','Vitamine D3, zinc, huile (oméga 3) : suivis d’office dès lundi 30/11.']
+      ['☀️','Vitamine D3 et zinc : suivis d’office dès lundi 30/11.']
     ]},
-    {id:'2026-11-27',t:'Zinc et oméga 3 (27 novembre)',items:[
-      ['🛡️','Zinc et 🐟 huile (oméga 3) : suivis dès lundi 30/11, 1 par jour, dans les objectifs de la semaine (hors note).']
+    {id:'2026-11-27',t:'Zinc (27 novembre)',items:[
+      ['🛡️','Zinc : suivi dès lundi 30/11, 1 par jour, dans les objectifs de la semaine (hors note).']
     ]},
     {id:'2026-11-26',t:'Réservoir de créatine (26 novembre)',items:[
       ['🔋','Nouvelle barre en tête des objectifs : ta réserve de créatine en %. Touche-la pour le détail en grammes, le graphique et corriger un jour passé. Juste dessous, 💊 Créatine /7 : + = 5 g aujourd’hui, +5 = 10 g, ↺ = 0.'],
@@ -239,15 +245,16 @@ var BILAN=(function(){
     return v>0?'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+lbl+' : '+v+' sur '+g+'. Toucher pour retirer 1">'+txt+'</button>'
       :'<span class="bl-num bl-obj__v '+cls+'">'+txt+'</span>';
   }
-  // Ligne « Créatine » /7 (comme avant le 26/11) : jours de la semaine avec ≥ 5 g. Le bouton règle AUJOURD'HUI.
-  // 28/11 (Adrien) : « + » → 5 g ; une fois la dose prise, ✓ (plus de « +5 » puis « ↺ » au même endroit : un double appui
-  // donnait 10 g, et ↺ faisait croire à une remise à zéro de la semaine) → toucher ✓ ouvre la feuille pour régler 0 / 5 / 10 g.
+  // Ligne « Créatine » /7 — 29/11 (Adrien) : en PRISES de 5 g, comme tous les autres compteurs. « + » = 1 prise aujourd'hui
+  // (heure gardée) ; 10 g un jour = 2 prises ; toucher le chiffre = retirer la dernière prise ; remise à 0 = lundi.
   function creaRow(mon){
-    var t=today(), g=creaDose(t), cd=creaDaysWeek(mon);
-    var done=cd>=7, cls=done?'is-done':cd===0?'is-zero':'', lb=g>=5?'✓':'+';
-    return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">💊</span><div style="min-width:0"><div class="bl-obj__n">Créatine'+(g>0?'<span class="bl-obj__hint"> · '+g+NB+'g auj.</span>':'')+'</div><div class="bl-trk"><i class="'+(done?'is-done':'')+'" style="width:'+Math.min(100,cd/7*100).toFixed(0)+'%"></i></div></div>'
-      +'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+'" onclick="BILAN.sheet(\'crea\')" aria-label="Créatine : '+cd+' jours sur 7. Corriger un jour">'+cd+u('/7')+'</button>'
-      +'<button type="button" class="bl-plus'+(g>=5?' bl-plus--soft':'')+(S.pop==='crea'?' is-pop':'')+'" onclick="BILAN.crea()" aria-label="'+(g>=5?'Créatine prise aujourd’hui ('+g+' g). Modifier':'Créatine : noter 5 g aujourd’hui')+'">'+lb+'</button></div>';
+    var t=today(), n=creaPrisesWeek(mon), pt=creaPrises(t), full=pt>=CREA_PRISES_MAX_DAY;
+    var done=n>=7, cls=done?'is-done':n===0?'is-zero':'';
+    var val=n>0?'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+'" onclick="BILAN.creaDec()" aria-label="Créatine : '+n+' prises sur 7 cette semaine. Toucher pour retirer la dernière">'+n+u('/7')+'</button>'
+      :'<span class="bl-num bl-obj__v is-zero">0'+u('/7')+'</span>';
+    return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">💊</span><div style="min-width:0"><div class="bl-obj__n">Créatine'+(pt>0?'<span class="bl-obj__hint"> · '+pt+NB+'×'+NB+'5'+NB+'g auj.</span>':'')+'</div><div class="bl-trk"><i class="'+(done?'is-done':'')+'" style="width:'+Math.min(100,n/7*100).toFixed(0)+'%"></i></div></div>'
+      +val
+      +'<button type="button" class="bl-plus'+(S.pop==='crea'?' is-pop':'')+'" onclick="BILAN.crea()" aria-label="Ajouter une prise de 5 g aujourd’hui ('+pt+' aujourd’hui)"'+(full?' disabled':'')+'>+</button></div>';
   }
   function objSummary(rows){
     var t=today(), p=creaAt(t), act=rows.filter(function(r){ return r[5]===true&&r[4]>0; }), ok=act.filter(function(r){ return r[3]>=r[4]; }).length;
@@ -278,14 +285,17 @@ var BILAN=(function(){
     var mon=rankMonday(today()), o=nutObjectives(mon), t=today();
     var run=Math.max(nutWeekCount('run',mon),runWeekAuto(mon));
     // Ordre (Adrien, 26-27/11) : 🔋 réserve · 💊 créatine /7 · plats maison · shaker (dépliable : lait, kiwi, collagène) ·
-    // zinc · huile (oméga 3) · D3 · courir. Zinc / huile / D3 : 1 par jour, hors note, d'office dès le 30/11.
-    var supRow=function(k,e,l){ var g=supplGoal(k,mon); return g?[k,e,l,nutWeekCount(k,mon),g,true]:[k,e,l,0,0,'wait']; };
+    // zinc · D3 · courir. Zinc / D3 : 1 par jour, hors note, d'office dès le 30/11. 29/11 : pas d'« huile oméga 3 »
+    // (malentendu : l'huile d'Adrien EST sa vitamine D3) → ligne retirée.
+    // 29/11 (Adrien : « la D3, je l'ai reçue aujourd'hui ») : un complément déjà là mais qui ne compte que dès son lundi
+    // de départ se coche tout de suite (« early ») — hors objectifs atteints et hors note jusqu'à ce lundi.
+    var supRow=function(k,e,l){ var g=supplGoal(k,mon); if(g) return [k,e,l,nutWeekCount(k,mon),g,true];
+      return SUPPL_EARLY[k]&&SUPPL_FROM[k]&&SUPPL_FROM[k]>t?[k,e,l,nutWeekCount(k,mon),7,'early']:[k,e,l,0,0,'wait']; };
     var shkOn=shakerOnDay(t);
     var rows=[
       ['maison','🍲','Plats maison',nutWeekCount('maison',mon),o.maison||10,true],
       ['shaker','🥤','Shaker',nutWeekCount('shaker',mon),o.shk||7,shkOn?true:'off'],
       supRow('zinc','🛡️','Zinc'),
-      supRow('huile','🐟','Huile · oméga 3'),
       supRow('vitd','☀️','Vitamine D3'),
       ['run','🏃','Courir',run,o.run||1,true]
     ];
@@ -296,6 +306,9 @@ var BILAN=(function(){
     return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'<div id="blObj">'+creaHtml()+creaRow(mon)+rows.map(function(r){
       var k=r[0],v=r[3],g=r[4],done=v>=g, cls=done?'is-done':v===0?'is-zero':'';
       if(r[5]==='wait') return waitRow(r);
+      if(r[5]==='early') return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0"><div class="bl-obj__n">'+r[2]+'</div><div class="bl-obj__s">compte dès lundi '+dshort(SUPPL_FROM[k])+'</div></div>'
+        +valHtml(k,v,7,r[2],v===0?'is-zero':'')
+        +'<button type="button" class="bl-plus'+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+r[2]+' ('+v+' cette semaine)"'+(v>=7?' disabled':'')+'>+</button></div>';
       var nm=k==='shaker'?'<button type="button" class="bl-obj__n bl-obj__nb" aria-expanded="'+S.shk+'" aria-controls="blShk" onclick="BILAN.toggle(\'shk\')">'+r[2]+'<span class="bl-fold__i" aria-hidden="true">›</span><span class="bl-sr"> : voir lait, kiwi, collagène</span></button>':'<div class="bl-obj__n">'+r[2]+'</div>';
       var sub=k==='shaker'&&S.shk?shakerSubHtml(mon):'';
       // 27/11 (Adrien) : Shaker désactivé tant que lait Alpro + collagène ne sont pas là — ni +, ni note ; le kiwi reste dans le dépliant
@@ -639,21 +652,32 @@ var BILAN=(function(){
       var wk=!W?'':W.mode==='plein'
         ?'Plein (≥ 95 % lundi 0 h, '+Math.round(W.mon)+NB+'%) : objectif ≥ 95 % dimanche soir. À ce jour : '+Math.round(W.noteSun)+NB+'%.'
         :'Remplissage (lundi 0 h : '+Math.round(W.mon)+NB+'%) : objectif +'+Math.round(W.target)+' points ou 95 %. À ce jour : '+(W.gain>=0?'+':'')+Math.round(W.gain)+' points.';
+      // 29/11 (Adrien : « je comprends pas comment c'est calculé ») : jour par jour en PRISES de 5 g, avec l'heure de chaque
+      // prise notée par « + » ; − / + corrigent un jour. Avant le 23/11 : nombre de prises validé dans le bilan de la semaine.
+      var hm=function(ms){ var dt=new Date(ms); return String(dt.getHours()).padStart(2,'0')+'h'+String(dt.getMinutes()).padStart(2,'0'); };
       var list='';
       for(var j=0;j<14;j++){ var dj=addD(t,-j); if(CS.e[dj]==null) break;
-        var gj=creaDose(dj), ej=DB.nutrition[dj]||{}, src=ej.crea==null&&gj?' · ancien compteur':ej.creaAuto?' · shaker':'', fz=typeof rankInPause==='function'&&rankInPause(dj);
-        list+='<div class="bl-crea-day"><div style="min-width:0"><div class="bl-crea-day__d">'+(j===0?'Aujourd’hui':dlab(dj))+'</div><div class="bl-meta">'+Math.round(CS.e[dj])+NB+'% en fin de journée'+src+(fz?' · gelé':'')+'</div></div>'
-          +'<div class="bl-crea-seg" role="group" aria-label="Créatine '+(j===0?'aujourd’hui':dlab(dj))+'">'+[0,5,10].map(function(gg){ return '<button type="button" aria-pressed="'+(gj===gg)+'" onclick="BILAN.creaDay(\''+dj+'\','+gg+')">'+gg+NB+'g</button>'; }).join('')+'</div></div>';
+        var pj=creaPrises(dj), ej=DB.nutrition[dj]||{}, tj=creaTimesOf(dj), fz=typeof rankInPause==='function'&&rankInPause(dj);
+        var src=dj<CREA.LEGACY_TO&&ej.crea==null?(pj?'ancien compteur, jour estimé':''):tj.length?tj.map(hm).join(' · '):ej.creaAuto?'shaker':pj?'heure non notée':'';
+        list+='<div class="bl-crea-day"><div style="min-width:0"><div class="bl-crea-day__d">'+(j===0?'Aujourd’hui':dlab(dj))+' · '+(pj?pj+NB+'prise'+(pj>1?'s':'')+' ('+(pj*5)+NB+'g)':'rien')+'</div><div class="bl-meta">'+(src?src+' · ':'')+'jauge '+Math.round(CS.e[dj])+NB+'% le soir'+(fz?' · gelé':'')+'</div></div>'
+          +'<div class="bl-crea-seg" role="group" aria-label="Prises de créatine '+(j===0?'aujourd’hui':dlab(dj))+'">'
+          +'<button type="button" onclick="BILAN.creaStep(\''+dj+'\',-1)" aria-label="Retirer une prise"'+(pj<=0?' disabled':'')+'>−</button>'
+          +'<span class="bl-crea-seg__v" aria-hidden="true">'+pj+'</span>'
+          +'<button type="button" onclick="BILAN.creaStep(\''+dj+'\',1)" aria-label="Ajouter une prise"'+(pj>=CREA_PRISES_MAX_DAY?' disabled':'')+'>+</button></div></div>';
       }
+      var nW=creaPrisesWeek(rankMonday(t));
       return head('💊 Créatine')
-        +'<div class="bl-crea-big"><span class="bl-num '+CREA_CLS[creaColor(p)]+'">'+creaG(p)+u('/ '+CREA.CAP+NB+'g')+' · '+Math.round(p)+NB+'%</span></div>'
-        +'<p class="bl-meta bl-crea-p">Total dans le corps ≈ '+nf(CREA.BASE+p*CREA.CAP/100)+NB+'g (dont ~'+CREA.BASE+NB+'g de base) · estimation, pas une mesure.</p>'
+        +'<div class="bl-crea-big"><span class="bl-num '+CREA_CLS[creaColor(p)]+'">'+Math.round(p)+NB+'%</span></div>'
+        +'<p class="bl-crea-p"><b>Cette semaine : '+nW+' prise'+(nW>1?'s':'')+' de 5'+NB+'g sur 7.</b> '+creaAdvice().t+'</p>'
         +(wk?'<p class="bl-crea-p">'+wk+'</p>':'')
-        +'<p class="bl-crea-p"><b>'+creaAdvice().t+'</b></p>'
+        +'<div class="bl-lbl" style="margin-top:18px">Comment ça marche</div>'
+        +'<p class="bl-crea-p">Tes muscles stockent de la créatine. Sans complément, ils en ont environ '+CREA.BASE+NB+'g ; remplis à fond, environ '+(CREA.BASE+CREA.CAP)+NB+'g. <b>La jauge montre où tu en es entre les deux</b> : 0'+NB+'% = '+CREA.BASE+NB+'g, 100'+NB+'% = '+(CREA.BASE+CREA.CAP)+NB+'g (les '+CREA.CAP+NB+'g que le complément peut ajouter, pas une quantité à avaler).</p>'
+        +'<p class="bl-crea-p">Chaque jour, le corps en élimine environ 1'+NB+'g : <b>−3'+NB+'%</b>, quoi qu’il arrive. Une prise de 5'+NB+'g en garde environ la moitié : <b>+7'+NB+'%</b>. Une 2e prise le même jour : <b>+5'+NB+'%</b>. Au-delà de 2 prises par jour, plus rien.</p>'
+        +'<p class="bl-crea-p">En pratique : 1 prise par jour = +4'+NB+'% net par jour (pleine en ~4 semaines depuis zéro) · il faut au moins <b>3 prises par semaine juste pour ne pas descendre</b> · 7 prises par semaine la gardent pleine.</p>'
         +'<div class="bl-lbl" style="margin-top:18px">8 dernières semaines</div>'+chart
-        +'<div class="bl-lbl" style="margin-top:20px">Corriger un jour</div>'+list
-        +'<p class="bl-meta bl-crea-p" style="margin-top:16px">Chaque jour la réserve perd 3 points (≈ 1 g), quoi qu’il arrive. 5 g = +7 points, 10 g = +12 ; au-delà de 10 g, rien de plus. Un shaker compte toujours 5 g. '
-        +(st.set?'Point de départ : '+Math.round(st.pct)+NB+'% le '+dshort(st.date)+' (Profil).':'Point de départ : estimé depuis ton historique (règle-le dans Profil quand le coach te le donne).')+'</p>';
+        +'<div class="bl-lbl" style="margin-top:20px">Jour par jour</div>'+list
+        +'<p class="bl-meta bl-crea-p" style="margin-top:16px">Avant le 23/11, seul le nombre de prises de la semaine était noté : on reprend celui que tu as validé dans le bilan de la semaine, placé du lundi au dimanche. '
+        +(st.set?'Point de départ : '+Math.round(st.pct)+NB+'% le '+dshort(st.date)+' (Profil).':'Point de départ : jauge vide le 1er août (à régler dans Profil si un coach te donne un chiffre).')+'</p>';
     }
     if(S.sheet==='news'){
       // Toutes les nouveautés pas encore vues sur cet appareil (la plus récente en premier)
@@ -681,7 +705,11 @@ var BILAN=(function(){
     var fresh=!L;
     if(fresh){ L=document.createElement('div'); L.id='blSheet'; L.className='bl-layer'; document.body.appendChild(L); document.addEventListener('keydown',onKey); }
     var lbl={pesee:'Nouvelle pesée',mensu:'Mensurations',nuit:'Saisie de la nuit',news:'Nouveautés',crea:'Réserve de créatine'}[S.sheet];
+    // 29/11 (Adrien) : un bouton dans la feuille ne la remonte plus en haut — on garde le défilement au re-rendu
+    var keep=!fresh&&L.getAttribute('data-sheet')===S.sheet&&typeof STEPS!=='undefined'?STEPS.saveScrolls(L):[];
+    L.setAttribute('data-sheet',S.sheet);
     L.innerHTML='<div class="bl-scrim'+(fresh?'':' is-still')+'" onclick="BILAN.close()"></div><div class="bl-sheet bl-page-font'+(fresh?'':' is-still')+'" role="dialog" aria-modal="true" aria-label="'+lbl+'">'+sheetHtml()+'</div>';
+    if(keep.length) STEPS.restoreScrolls(L,keep);
   }
   function onKey(e){ if(e.key==='Escape') close(); }
   function minOf(t){ return /^\d{2}:\d{2}$/.test(t||'')?Number(t.slice(0,2))*60+Number(t.slice(3)):null; }
@@ -797,7 +825,17 @@ var BILAN=(function(){
     tab:function(v){ S.tab=v; render(); },
     per:function(v){ S.per=v; S.psel=null; renderScreen(); },
     pick:pick, unpick:unpick, inc:inc, toggle:toggle,
-    crea:function(){ if(creaDose(today())>=5){ S.pop=null; openSheet('crea'); return; } S.pop='crea'; creaSetDay(today(),5); },
+    // 29/11 : + = 1 prise de 5 g. Un 2e appui en moins d'une seconde est ignoré (double-tap involontaire).
+    crea:function(){
+      var now=Date.now(); if(now-(S.creaAt||0)<900) return; S.creaAt=now;
+      S.pop='crea'; if(creaAddPrise(today())){ var p=creaPrises(today()); showToast('💊 +5 g · '+p+' prise'+(p>1?'s':'')+' aujourd’hui ('+(p*5)+' g)'); }
+    },
+    creaDec:function(){
+      var d=creaLastPriseDay(rankMonday(today())); if(!d) return;
+      if(!confirm('Retirer 1 prise de créatine (5 g) — '+(d===today()?'aujourd’hui':dlab(d))+' ?')) return;
+      S.pop=null; creaRemovePrise(d);
+    },
+    creaStep:function(d,k){ if(k>0) creaAddPrise(d); else creaRemovePrise(d); renderSheet(); },
     dec:function(k){
       var lbl={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir'}[k]||k;
       if(!confirm('Retirer 1 à « '+lbl+' » cette semaine ?'+(k==='shaker'?'\nLes 5 g de créatine ajoutés par ce shaker aujourd’hui sont retirés aussi.':''))) return;

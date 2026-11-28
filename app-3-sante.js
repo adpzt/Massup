@@ -1839,7 +1839,7 @@ function exportCoachDossier(opts){
       NZK.forEach(function(k){ row.push(mean(k)); });
       row.push(dd.filter(function(d){ return nu(d,'kcal')>=2600; }).length, dd.filter(function(d){ return nu(d,'kcal')>=nzKGoal(d); }).length,
         dd.filter(function(d){ return nu(d,'prot')>=130; }).length, dd.filter(function(d){ return nu(d,'prot')>=150; }).length,
-        nutWeekCount('shaker',nws), nutWeekCount('maison',nws), nutWeekCount('vitd',nws), nutWeekCount('colla',nws), nutWeekCount('zinc',nws), nutWeekCount('huile',nws), nutWeekCount('lait',nws), nutWeekCount('kiwi',nws), wbm, wbm!=null&&nzPrevBw!=null?r1(wbm-nzPrevBw):null);
+        nutWeekCount('shaker',nws), nutWeekCount('maison',nws), nutWeekCount('vitd',nws), nutWeekCount('colla',nws), nutWeekCount('zinc',nws), nutWeekCount('lait',nws), nutWeekCount('kiwi',nws), wbm, wbm!=null&&nzPrevBw!=null?r1(wbm-nzPrevBw):null);
       row=row.concat(creaWeekCols(nws));
       if(wbm!=null) nzPrevBw=wbm;
       nzW.push(row);
@@ -1847,7 +1847,7 @@ function exportCoachDossier(opts){
   }
   sheets.push({name:'Nutrition semaines',cols:[{h:'Semaine du (lundi)',w:12},{h:'Semaine en cours',w:8},{h:'Journées complètes notées',w:9}]
     .concat(NZK.map(function(k){ return {h:'Moyenne '+NZL[k].replace(/^./,function(c){return c.toLowerCase();}),w:10}; }))
-    .concat([{h:'Jours ≥ 2 600 kcal',w:8},{h:'Jours ≥ objectif kcal',w:8},{h:'Jours protéines ≥ 130 g',w:8},{h:'Jours protéines ≥ 150 g',w:8},{h:'Shaker (/7 ; avant le 26/11 : jours de créatine)',w:11},{h:'Plats maison (/14, déclaré)',w:9},{h:'Vitamine D3 (jours /7, dès le 23/11)',w:9},{h:'Collagène (jours /7, dès le 23/11)',w:9},{h:'Zinc (jours /7, dès le 30/11)',w:8},{h:'Huile oméga 3 (jours /7, dès le 30/11)',w:9},{h:'Lait Alpro riche en calcium (jours /7, dès le 26/11)',w:10},{h:'Kiwi (jours /7, dès le 26/11)',w:8},{h:'Poids moyen (kg)',w:8},{h:'Variation vs semaine précédente (kg)',w:10},
+    .concat([{h:'Jours ≥ 2 600 kcal',w:8},{h:'Jours ≥ objectif kcal',w:8},{h:'Jours protéines ≥ 130 g',w:8},{h:'Jours protéines ≥ 150 g',w:8},{h:'Shaker (/7 ; avant le 26/11 : jours de créatine)',w:11},{h:'Plats maison (/14, déclaré)',w:9},{h:'Vitamine D3 (jours /7, dès le 23/11)',w:9},{h:'Collagène (jours /7, dès le 23/11)',w:9},{h:'Zinc (jours /7, dès le 30/11)',w:8},{h:'Lait Alpro riche en calcium (jours /7, dès le 26/11)',w:10},{h:'Kiwi (jours /7, dès le 26/11)',w:8},{h:'Poids moyen (kg)',w:8},{h:'Variation vs semaine précédente (kg)',w:10},
       {h:'Mode créatine (fixé lundi 0 h)',w:11},{h:'Réserve créatine lundi 0 h (%)',w:10},{h:'Réserve créatine dimanche soir (%)',w:10},{h:'Jours gelés',w:7},{h:'Note créatine /2 (dès le 30/11)',w:10},{h:'Note shaker /1 (dès le 30/11, obj. 5)',w:10}]),rows:nzW});
 
   // ── Créatine jour par jour (26/11) : dose saisie, réserve modélisée (estimation, pas une mesure) ──

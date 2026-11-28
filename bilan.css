@@ -158,6 +158,8 @@
 .bl-crea-day{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bl-line)}
 .bl-crea-day__d{font-size:14px;font-weight:800}
 .bl-crea-seg{display:flex;gap:4px}
+.bl-crea-seg__v{min-width:30px;text-align:center;align-self:center;font:italic 900 20px/1 'Saira',sans-serif;color:var(--txt)}
+.bl-crea-seg button[disabled]{border-style:dashed;color:var(--mut);cursor:default}
 .bl-crea-seg button{appearance:none;min-width:46px;height:44px;padding:0 6px;border-radius:12px;border:1px solid var(--bl-line);background:transparent;color:var(--txt);font:800 13px 'Manrope',sans-serif;cursor:pointer;white-space:nowrap}
 .bl-obj__nb{appearance:none;border:0;background:transparent;padding:0;color:var(--txt);font:inherit;font-size:14px;font-weight:800;display:inline-flex;align-items:center;gap:6px;min-height:28px;cursor:pointer;max-width:100%}
 .bl-obj__nb .bl-fold__i{display:inline-block}

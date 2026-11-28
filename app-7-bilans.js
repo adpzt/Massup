@@ -235,7 +235,9 @@ var NUT_V3_START='2026-10-12';
 // 09/11 (Adrien : « si je galère à prendre du poids, autant tout commencer en janvier ») : course comptée, malus < 1 000 pas
 // et abdo obligatoire passent du 07/12 au LUNDI 04/01/2027 (début de la sèche) ; d'ici là les pas comptent sur 1 point
 // (STEPS_FULL_START) au lieu de 2, dès la semaine du 09/11 ; la note est ramenée sur 20 selon son maximum.
-var STEP_BLOOD_START='2026-11-02', FREQ_STRICT_START='2026-11-02', RUN_REQ_START='2027-01-04', STEPS_FULL_START='2027-01-04', STEPS_HALF_FROM='2026-11-09';
+// 29/11 (Adrien : « courir et abdos notés à partir de mi-janvier, je veux finir ma prise proprement et y aller tranquille ») :
+// course obligatoire + abdo passé noté 0 dès la semaine du lundi 18/01/2027 (avant : 04/01). Malus < 1 000 pas : reste au 04/01.
+var STEP_BLOOD_START='2026-11-02', FREQ_STRICT_START='2026-11-02', RUN_REQ_START='2027-01-18', STEPS_MALUS_START='2027-01-04', STEPS_FULL_START='2027-01-04', STEPS_HALF_FROM='2026-11-09';
 // 09/11 (Adrien : « trop sévère — douleurs, corps fragile, je préfère écouter mon corps ») : une séance sous l'objectif
 // = 3,5/5 d'assiduité (avant 2,5) → 3/4 avec une qualité parfaite = 8,5/10 en Salle. Dès la semaine du 02/11 (pas encore
 // gravée le 09/11 ; une note gravée ne change jamais). La barre de fréquence 3/4 redevient grise (fin du « rouge strict »).
@@ -320,7 +322,8 @@ var NOTE_V5={kcalDay:2600,protDay:135,sleepMin:420};
 var CREA={CAP:35,BASE:120,LOSS:3,FULL:95,ORANGE:85,FROM:'2026-11-26',LEGACY_TO:'2026-11-23',NOTE_FROM:'2026-11-30',EST_FROM:'2026-08-01',SHK_GOAL:5,FILL_GOAL:25};
 // Compléments 1/jour démarrés d'office (27/11, Adrien : « zinc à partir de lundi et huile aussi », « D3 à partir de lundi 30 aussi »).
 // Les autres (lait Alpro, collagène) démarrent quand Adrien touche « Reçu » (DB.profile.suppl[k] = date).
-var SUPPL_FROM={zinc:'2026-11-30',huile:'2026-11-30',vitd:'2026-11-30'};
+var SUPPL_FROM={zinc:'2026-11-30',vitd:'2026-11-30'}; // 29/11 : « huile oméga 3 » retirée (malentendu : l'huile d'Adrien = sa D3)
+var SUPPL_EARLY={vitd:true}; // reçue le 29/11 : se coche avant son lundi de départ, sans compter
 function supplStartOf(k){ var p=DB.profile&&DB.profile.suppl; return (p&&p[k])||SUPPL_FROM[k]||null; }
 function supplOn(k,d){ var s=supplStartOf(k); return !!s&&s<=d; }
 // 27/11 (Adrien) : le Shaker est DÉSACTIVÉ tant que le lait Alpro et le collagène ne sont pas là (« pas avant 2 semaines ») :
@@ -332,7 +335,19 @@ function creaClamp(r){ return Math.max(0,Math.min(100,r)); }
 function creaDose(d){
   var e=DB.nutrition&&DB.nutrition[d];
   if(e&&e.crea!=null) return Math.max(0,Number(e.crea)||0);
-  return (d<CREA.LEGACY_TO&&e&&e.shaker)?5:0; // avant la semaine du 23/11 : ancien compteur « créatine » = 5 g (la semaine du 23/11 est convertie, creaFixWeek1123)
+  return d<CREA.LEGACY_TO?creaLegacyDose(d,e):0;
+}
+// Avant la semaine du 23/11 : on ne connaît que le NOMBRE de prises de la semaine (ancien compteur, 5 g chacune).
+// 29/11 (Adrien : « la semaine du 16/11 je n'ai pas fait 7/7 ») : le chiffre qui fait foi est celui qu'Adrien a
+// VALIDÉ dans le bilan de la semaine (noteGrav.shk, déclaré) — le compteur brut divergeait (02/11 : 5 au lieu de 7 ;
+// 09/11 : 3 au lieu de 5 ; 16/11 : 7 au lieu de 6). Les prises sont placées du lundi au dimanche (pas d'heure connue).
+function creaLegacyDose(d,e){
+  var ws=rankMonday(d), g=typeof noteGravOf==='function'?noteGravOf(ws):null;
+  if(g&&g.declared&&g.shk!=null&&!isNaN(+g.shk)){
+    var i=Math.round((new Date(d+'T12:00:00')-new Date(ws+'T12:00:00'))/86400000);
+    return i<Math.max(0,Math.min(7,+g.shk))?5:0;
+  }
+  return e&&e.shaker?5:0;
 }
 function creaStartOf(){ var s=DB.profile&&DB.profile.creaStart; return s&&/^\d{4}-\d{2}-\d{2}$/.test(s.date||'')&&s.pct!=null&&!isNaN(+s.pct)?{date:s.date,pct:creaClamp(+s.pct),set:true}:{date:CREA.EST_FROM,pct:0,set:false}; }
 // Série jour par jour jusqu'à aujourd'hui : m[d] = réserve à 0 h, e[d] = en fin de journée (dose du jour comprise)
@@ -352,10 +367,10 @@ function creaProj(p){
 function creaAdvice(){
   var t=todayStr(), S=creaSeries(), p=S.e[t], g=creaDose(t);
   var gap=creaDose(rankAddDays(t,-1))===0&&creaDose(rankAddDays(t,-2))===0;
-  if(g>=10) return {k:'done',t:'10 g pris aujourd’hui : c’est le maximum utile.'};
-  if(gap) return {k:'gap',t:'2 jours sans prise : 10 g aujourd’hui (2 × 5 g).'};
-  if(S.m[t]!=null&&S.m[t]<CREA.FULL) return {k:'fill',t:'Prends 2 × 5 g (matin + soir) jusqu’à 95 %.'};
-  return {k:'keep',t:g>=5?'5 g pris : la réserve reste pleine.':'5 g aujourd’hui (ou un shaker) garde la réserve pleine.'};
+  if(g>=10) return {k:'done',t:'2 prises aujourd’hui : c’est le maximum utile.'};
+  if(gap) return {k:'gap',t:'2 jours sans prise : 2 prises aujourd’hui (matin + soir).'};
+  if(S.m[t]!=null&&S.m[t]<CREA.FULL) return {k:'fill',t:'Sous 95 % : 2 prises par jour (matin + soir) pour la remonter plus vite.'};
+  return {k:'keep',t:g>=5?'Prise du jour faite : la jauge reste pleine.':'1 prise aujourd’hui garde la jauge pleine.'};
 }
 // Semaine : mode fixé le LUNDI 0 h (≥ 95 % → Plein, sinon Remplissage) ; note créatine /2.
 // Jours gelés : leurs 3 points de perte sont retirés du calcul de la note (pas de la jauge) et l'objectif +25 est
@@ -400,9 +415,33 @@ function creaFixWeek1123(){
 // Saisie : tap = 0 → 5 → 10 → 0 g pour aujourd'hui (ou un jour passé, depuis la feuille « Créatine »)
 function creaSetDay(d,g){
   var e=ensureNutriDay(d); e.crea=Math.max(0,Math.min(10,Number(g)||0)); delete e.creaAuto;
+  if(Array.isArray(e.creaT)){ e.creaT=e.creaT.slice(0,Math.round(e.crea/5)); if(!e.creaT.length) delete e.creaT; }
   pruneNutriDay(d); saveDB(); renderBilanWeekNut();
 }
 function creaTapToday(){ var t=todayStr(), g=creaDose(t); creaSetDay(t,g>=10?0:g>=5?10:5); }
+// ── 29/11 (Adrien) : la créatine se compte en PRISES de 5 g ─────────────────────────────────────────────
+// « + » = 1 prise (5 g) aujourd'hui, avec l'heure (e.creaT, ms) ; 10 g un jour = 2 prises. Compteur de la semaine =
+// nombre de prises (20 g dans la semaine = 4/7). Toucher le chiffre = retirer la dernière prise. Plafond 4 prises / jour
+// (au-delà de 2 par jour, la réserve ne monte plus de toute façon).
+var CREA_PRISE=5, CREA_PRISES_MAX_DAY=4;
+function creaPrises(d){ return Math.round(creaDose(d)/CREA_PRISE); }
+function creaPrisesWeek(ws){ var t=todayStr(), n=0; for(var i=0;i<7;i++){ var d=rankAddDays(ws,i); if(d<=t) n+=creaPrises(d); } return n; }
+function creaTimesOf(d){ var e=DB.nutrition&&DB.nutrition[d]; return (e&&Array.isArray(e.creaT)?e.creaT:[]).slice(); }
+function creaAddPrise(d){
+  var g=creaDose(d); if(g>=CREA_PRISE*CREA_PRISES_MAX_DAY) return false;
+  var e=ensureNutriDay(d); e.crea=g+CREA_PRISE;
+  if(!Array.isArray(e.creaT)) e.creaT=[]; e.creaT.push(Date.now());
+  pruneNutriDay(d); saveDB(); renderBilanWeekNut(); return true;
+}
+function creaRemovePrise(d){
+  var g=creaDose(d); if(g<=0) return false;
+  var e=ensureNutriDay(d); e.crea=Math.max(0,g-CREA_PRISE);
+  if(Array.isArray(e.creaT)&&e.creaT.length){ e.creaT.pop(); if(!e.creaT.length) delete e.creaT; }
+  var a=creaAutoOf(e); if(a>e.crea){ if(e.crea>0) e.creaAuto=e.crea; else delete e.creaAuto; }
+  pruneNutriDay(d); saveDB(); renderBilanWeekNut(); return true;
+}
+// Dernier jour de la semaine (jusqu'à aujourd'hui) qui a une prise — c'est lui que « −1 » retire
+function creaLastPriseDay(ws){ var t=todayStr(); for(var i=6;i>=0;i--){ var d=rankAddDays(ws,i); if(d<=t&&creaDose(d)>0) return d; } return null; }
 function noteWeekClosed(ws){ return Date.now()>=new Date(rankAddDays(ws,6)+'T20:00:00').getTime(); }
 function noteRefreshAt(){ try{ return Number(localStorage.getItem('massup_refreshAt'))||0; }catch(e){ return 0; } }
 function noteCanGrave(ws){
@@ -541,7 +580,7 @@ function bilanNoteWeekV5(ws){
   // 27/11 : semaine du 23/11 (transition, ancien barème) → « Créatine /1 » = jours avec ≥ 5 g saisis (le Shaker y est converti).
   // Dès le 30/11 : Shaker /1 seulement s'il est activé (lait + collagène) au lundi ; créatine /2 seulement s'il y a une réserve.
   var creaOn=ws>=CREA.NOTE_FROM, cw=creaOn?creaWeek(ws):null, shkOn=creaOn&&shakerOnWeek(ws);
-  if(!creaOn&&ws>=CREA.LEGACY_TO) shk=creaDaysWeek(ws);
+  if(!creaOn&&ws>=CREA.LEGACY_TO) shk=creaPrisesWeek(ws); // 29/11 : en PRISES de 5 g (20 g = 4/7), plus en jours
   var pK=kd/7*3, pP=pd/7*2, pS=creaOn?(shkOn?Math.min(1,shk/CREA.SHK_GOAL):0):Math.min(1,shk/7), pC=cw?cw.pts:0;
   // Activité /4
   var stepMax=(ws>=STEPS_HALF_FROM&&ws<STEPS_FULL_START)?1:2;
@@ -552,7 +591,7 @@ function bilanNoteWeekV5(ws){
   // Malus
   var malus=[];
   // −0,5 par jour < 1 000 pas : seulement dès la semaine du 04/01 (07/12 → 04/01 le 09/11), comme la course
-  if(ws>=RUN_REQ_START&&typeof STEPS!=='undefined'){ for(var s=0;s<7;s++){ var sd=rankAddDays(ws,s); if(sd>=t) break; var sv=STEPS.stepsOf(sd);
+  if(ws>=STEPS_MALUS_START&&typeof STEPS!=='undefined'){ for(var s=0;s<7;s++){ var sd=rankAddDays(ws,s); if(sd>=t) break; var sv=STEPS.stepsOf(sd);
     if(sv!=null&&sv<1000) malus.push({l:new Date(sd+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' · '+Math.round(sv).toLocaleString('fr-FR')+' pas',p:0.5}); } }
   var runOn=ws>=RUN_REQ_START, runMiss=runOn&&run<1;
   if(noteWeekClosed(ws)&&!(DB.bodyWeight||[]).some(function(b){ return b.date>=ws&&b.date<=we; })) malus.push({l:'Aucune pesée dans la semaine',p:0.5});
@@ -1107,12 +1146,9 @@ function wrRender(){
   h+='</div></div>';
   h+=asSlideDots(7,i,'wrGoto');
   h+='<div class="as-foot">'+foot+'</div>';
-  body.innerHTML=h;
-  body.classList.remove('as-anim-fwd','as-anim-back');
-  void body.offsetWidth;
-  body.classList.add(_wrDir==='back'?'as-anim-back':'as-anim-fwd');
+  var _newWr=STEPS.renderScreen(body,h,'wr|'+WR.week+'|'+i,_wrDir); // corriger la créatine du bilan ne remonte plus la page
   _wrDir='fwd';
-  animCountUpAll(body);
+  if(_newWr) animCountUpAll(body);
 }
 
 // ══════════════════════════════════════════════════
@@ -1404,12 +1440,9 @@ function mrRender(){
   h+='</div></div>';
   h+=asSlideDots(5,i,'mrGoto');
   h+='<div class="as-foot">'+foot+'</div>';
-  body.innerHTML=h;
-  body.classList.remove('as-anim-fwd','as-anim-back');
-  void body.offsetWidth;
-  body.classList.add(_mrDir==='back'?'as-anim-back':'as-anim-fwd');
+  var _newMr=STEPS.renderScreen(body,h,'mr|'+MR.mk+'|'+i,_mrDir);
   _mrDir='fwd';
-  animCountUpAll(body);
+  if(_newMr) animCountUpAll(body);
 }
 
 // ── Mode gel (bloc autonome sous le calendrier, Progression) : vacances/blessure déclarées →

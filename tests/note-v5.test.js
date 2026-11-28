@@ -65,14 +65,14 @@ test("v5 : malus −0,5 sans pesée ; les jours sous 1 000 pas ne comptent qu'à
   const C = run("bilanNoteWeek('2026-11-09')");
   assert.equal(C.pil[1].c[2][2], 0, "shaker non coché = 0");
   // mécanisme testé avec une bascule fictive au 07/12 (la vraie date, 04/01, tombe en Sèche : autres seuils nutrition)
-  run("(RUN_REQ_START=STEPS_FULL_START='2026-12-07',DB.logs.forEach(function(l,i){ l.date=rankAddDays('2026-12-07',i*2); }),DB.rank.weekly={'2026-12-07':{v:3,shaker:7,run:1}},todayStr=function(){ return '2026-12-20'; },1)", { __low: { "2026-12-08": 640 } });
+  run("(RUN_REQ_START=STEPS_FULL_START=STEPS_MALUS_START='2026-12-07',DB.logs.forEach(function(l,i){ l.date=rankAddDays('2026-12-07',i*2); }),DB.rank.weekly={'2026-12-07':{v:3,shaker:7,run:1}},todayStr=function(){ return '2026-12-20'; },1)", { __low: { "2026-12-08": 640 } });
   assert.equal(run("bilanNoteWeek('2026-12-07').malus.length"), 2, "après la bascule : sans pesée + 1 jour sous 1 000 pas");
 });
 
 test("après la bascule : la course compte sur 1, les pas sur 2, sans malus en plus si la course manque", () => {
   const run = load();
-  assert.deepEqual(run("[RUN_REQ_START,STEPS_FULL_START]"), ["2027-01-04", "2027-01-04"], "bascule le lundi 04/01 (décision du 09/11)");
-  run("(RUN_REQ_START=STEPS_FULL_START='2026-12-07',DB.logs.forEach(function(l,i){ l.date=rankAddDays('2026-12-07',i*2); }),DB.rank.weekly={'2026-12-07':{v:3,shaker:7,run:0}},DB.bodyWeight=[{date:'2026-12-08',weight_kg:75}],todayStr=function(){ return '2026-12-20'; },DB.profile.suppl={lait:'2026-12-01',colla:'2026-12-01'},1)");
+  assert.deepEqual(run("[RUN_REQ_START,STEPS_FULL_START,STEPS_MALUS_START]"), ["2027-01-18", "2027-01-04", "2027-01-04"], "course + abdo : lundi 18/01 (décision du 29/11) ; pas : 04/01");
+  run("(RUN_REQ_START=STEPS_FULL_START=STEPS_MALUS_START='2026-12-07',DB.logs.forEach(function(l,i){ l.date=rankAddDays('2026-12-07',i*2); }),DB.rank.weekly={'2026-12-07':{v:3,shaker:7,run:0}},DB.bodyWeight=[{date:'2026-12-08',weight_kg:75}],todayStr=function(){ return '2026-12-20'; },DB.profile.suppl={lait:'2026-12-01',colla:'2026-12-01'},1)");
   const B = run("bilanNoteWeek('2026-12-07')");
   assert.equal(B.pil[2].m, 4);
   assert.equal(B.malus.length, 0);
@@ -266,7 +266,7 @@ test("shaker (26/11) : un shaker remplit lait, kiwi et collagène (démarré) ; 
   assert.equal(run("nutWeekCount('shaker','2026-12-07')"), 0, "Shaker désactivé sans lait ni collagène : le + ne fait rien");
   run("(nutTapWeek('kiwi'),1)");
   assert.equal(run("nutWeekCount('kiwi','2026-12-07')"), 1, "le kiwi seul se coche");
-  assert.deepEqual(run("[supplOn('vitd','2026-11-29'),supplOn('vitd','2026-11-30'),supplOn('zinc','2026-11-30'),supplOn('huile','2026-11-30')]"), [false, true, true, true]);
+  assert.deepEqual(run("[supplOn('vitd','2026-11-29'),supplOn('vitd','2026-11-30'),supplOn('zinc','2026-11-30'),supplOn('huile','2026-11-30')]"), [false, true, true, false], "29/11 : plus d'huile oméga 3 (c'était la D3)");
 });
 
 test("semaine du 23/11 (27/11) : l'ancien compteur devient 2 × 5 g de créatine, Shaker à 0 ; note créatine /1 = jours saisis", () => {
@@ -304,4 +304,20 @@ test("moyennes de protéines (27/11) : un jour plafonné à 2,2 g/kg, le chiffre
   assert.equal(vm2.runInContext("INTAKE.capVal('2026-11-26','prot',240)", ctx), 165);
   assert.equal(vm2.runInContext("INTAKE.capVal('2026-11-26','prot',140)", ctx), 140);
   assert.equal(vm2.runInContext("INTAKE.capVal('2026-11-26','kcal',5000)", ctx), 5000, "calories jamais plafonnées");
+});
+
+test("créatine (29/11) : compteur en PRISES de 5 g, heure gardée, −1 retire la dernière ; avant le 23/11 = nombre validé au bilan", () => {
+  const run = load();
+  run("(todayStr=function(){ return '2026-12-10'; },DB.nutrition={},renderBilanWeekNut=function(){},showToast=function(){},1)");
+  run("(creaAddPrise('2026-12-10'),creaAddPrise('2026-12-10'),creaAddPrise('2026-12-08'),1)");
+  assert.deepEqual(run("[creaDose('2026-12-10'),creaPrises('2026-12-10'),creaPrisesWeek('2026-12-07'),creaTimesOf('2026-12-10').length]"), [10, 2, 3, 2], "10 g un jour = 2 prises ; semaine = 3 prises");
+  run("(creaRemovePrise(creaLastPriseDay('2026-12-07')),1)");
+  assert.deepEqual(run("[creaPrisesWeek('2026-12-07'),creaTimesOf('2026-12-10').length]"), [2, 1], "−1 = la dernière prise (aujourd'hui)");
+  for (let i = 0; i < 5; i++) run("(creaAddPrise('2026-12-10'),1)");
+  assert.equal(run("creaPrises('2026-12-10')"), 4, "plafond 4 prises par jour");
+  // Avant le 23/11 : le nombre déclaré et validé au bilan fait foi (compteur brut 7, bilan 6 → 6 prises, du lundi au samedi)
+  run("(DB.nutrition={},function(){ for(var i=0;i<7;i++) ensureNutriDay(rankAddDays('2026-11-16',i)).shaker=true; }(),DB.noteGrav={'2026-11-16':{v:5,note:16,wkv:2,declared:true,shk:6}},1)");
+  assert.deepEqual(run("[creaDose('2026-11-21'),creaDose('2026-11-22')]"), [5, 0]);
+  run("(DB.noteGrav={},1)");
+  assert.equal(run("creaDose('2026-11-22')"), 5, "sans bilan validé : le compteur");
 });

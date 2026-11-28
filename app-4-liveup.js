@@ -637,8 +637,8 @@ function asMoodClass(){
 }
 function asRender(){
   var body=document.getElementById('asBody'); if(!body||!AS) return;
-  var renderKey=AS.step+'|'+(AS.phase||'')+'|'+(AS.step==='report'?(AS.repIdx||0):'');
-  var previousKey=body.getAttribute('data-render-key');
+  // Clé d'écran : l'exo en cours en fait partie (changer d'exo = nouvel écran) ; un bouton sur le même écran = même clé
+  var renderKey=AS.step+'|'+(AS.phase||'')+'|'+(AS.step==='report'?(AS.repIdx||0):AS.step==='exo'?(AS.cur||0):'');
   var html='';
   if(AS.step==='setup') html=asRenderSetup();
   else if(AS.step==='setup2') html=asRenderSetup2();
@@ -648,14 +648,9 @@ function asRender(){
   else if(AS.step==='stretchend') html=asRenderEnd(); // état hérité (étape supprimée le 04/08)
   else if(AS.step==='end') html=asRenderEnd();
   else if(AS.step==='report') html=asRenderReport();
-  if(typeof STEPS!=='undefined') STEPS.renderPreservingScroll(body,html,previousKey===renderKey);
-  else body.innerHTML=html;
-  body.setAttribute('data-render-key',renderKey);
-  body.classList.remove('as-anim-fwd','as-anim-back');
-  void body.offsetWidth;
-  body.classList.add(_asDir==='back'?'as-anim-back':'as-anim-fwd');
+  var _newScreen=STEPS.renderScreen(body,html,renderKey,_asDir);
   _asDir='fwd';
-  if(AS.step==='report') animCountUpAll(body); // chiffres qui montent sur le bilan
+  if(AS.step==='report'&&_newScreen) animCountUpAll(body); // chiffres qui montent sur le bilan (pas à chaque bouton)
   var ov=document.getElementById('asOverlay');
   if(ov){
     ov.classList.remove('as-exorest','as-mood-bad','as-mood-mid','as-mood-ok','as-mood-good','as-mood-top','as-t-push','as-t-pull','as-t-legs','as-t-maison');
@@ -918,7 +913,7 @@ function asRenderSetup2(){
     h+='<div class="as-sec-head"><span>'+s.icon+' '+s.name+'</span><span class="as-sec-lock">&#x1F512; ta s&#xE9;ance</span></div>';
     h+='<div class="as-lbl">Exercices <span class="as-lbl-hint">d&#xE9;coche ce que tu ne feras pas</span></div>';
     h+='<div class="as-exo-picks">';
-    vis.filter(function(e){return !e.bonus;}).forEach(function(e){
+    exoPillSort(vis.filter(function(e){return !e.bonus;}),null,s.t).forEach(function(e){
       var on=sel.chosen[e.key]!==false;
       h+='<button class="as-pick'+(on?' on':'')+'" onclick="asToggleExo(\''+e.key+'\',this)">'+exoPickMark(e)+e.name+'<span class="as-pick-tick">&#x2713;</span></button>';
     });
@@ -927,7 +922,7 @@ function asRenderSetup2(){
     if(bonusEx.length){
       h+='<div class="as-lbl">Bonus de la s&#xE9;ance <span class="as-lbl-hint">si t\'as le temps et l\'&#xE9;nergie</span></div>';
       h+='<div class="as-exo-picks">';
-      bonusEx.forEach(function(e){
+      exoPillSort(bonusEx,null,s.t).forEach(function(e){
         var on=sel.chosen[e.key]===true;
         h+='<button class="as-pick'+(on?' on':'')+' bonus" onclick="asToggleExo(\''+e.key+'\',this)">'+exoPickMark(e)+e.name+'<span class="as-pick-tick">&#x2713;</span></button>';
       });
@@ -941,7 +936,7 @@ function asRenderSetup2(){
       h+='<div class="as-sec-head"><span>&#x1F9B5; Ton exo jambes du jour</span><span class="as-sec-lock">'+(req.need?'obligatoire aujourd\'hui':'facultatif')+'</span></div>';
       h+='<div class="as-exo-picks" id="asLegsPicks">';
       var prev=asLastLegsPick();
-      asLegsKeys().forEach(function(k){
+      exoPillSortKeys(asLegsKeys(),'legs').forEach(function(k){
         var on=sel.legsMain===k;
         var wasLast=prev.length===1&&prev[0]===k;
         h+='<button class="as-pick legs'+(on?' on':'')+'" data-k="'+k+'" onclick="asPickLegsMain(\''+k+'\')">'+getExoName(k)+(wasLast?' <em class="as-pick-last">derni&#xE8;re fois</em>':'')+'<span class="as-pick-tick">&#x2713;</span></button>';
@@ -958,7 +953,7 @@ function asRenderSetup2(){
     h+='<div class="as-sec sec-req'+(reqA0.ok?' ok':'')+'" id="asAbdoZone" style="animation-delay:.12s">';
     h+='<div class="as-sec-head"><span>&#x1F525; Ton exo abdo du jour</span><span class="as-sec-lock">'+(reqA0.need?'obligatoire aujourd\'hui':'facultatif')+'</span></div>';
     h+='<div class="as-exo-picks">';
-    asAbdoOptions().forEach(function(e){
+    exoPillSort(asAbdoOptions()).forEach(function(e){
       var onA=(sel.extras||[]).indexOf(e.key)>=0;
       h+='<button class="as-pick legs'+(onA?' on':'')+'" data-k="'+e.key+'" onclick="asToggleExtra(\''+e.key+'\',this)">'+e.name+'<span class="as-pick-tick">&#x2713;</span></button>';
     });
@@ -1043,7 +1038,8 @@ function asCarteZoneHtml(){
   var h='<div class="as-sec-head"><span>&#x1F3AF; '+(carte?'Ta s&#xE9;ance &#xE0; la carte':'Principal &#x2194; bonus')+'</span><span class="as-sec-lock">&#x2B50; = principal (note /20)</span></div>';
   if(!keys.length) return h+'<div class="as-legs-hint">S&#xE9;lectionne tes exercices '+(carte?'en dessous':'au-dessus')+' &#x2014; ils appara&#xEE;tront ici. Un tap pour basculer principal &#x2194; bonus.</div>';
   h+='<div class="as-lbl">Un tap = principal &#x2194; bonus <span class="as-lbl-hint">machine HS ou prise ? ton rempla&#xE7;ant devient principal ici</span></div><div class="as-exo-picks">';
-  keys.forEach(function(k){
+  var _ss=sel.sid?DATA.find(function(x){ return x.id===sel.sid; }):null;
+  exoPillSortKeys(keys,_ss?_ss.t:null).forEach(function(k){
     var main=asSetupEffMain(k);
     var locked=asSetupMainLocked(k);
     h+='<button class="as-pick '+(main?'legs on':'bonus')+'" data-k="'+k+'" onclick="asToggleCarteMain(\''+k+'\')">'
@@ -1197,7 +1193,7 @@ function asSetup2BonusListHtml(){
       var list=opts.filter(function(o){return rankGroupOf(o.e.key)===lb;});
       if(!list.length) return;
       h+='<div class="as-lbl">'+lb+' <span class="as-lbl-hint">sous 15 s&#xE9;ries cette semaine</span></div><div class="as-exo-picks">';
-      list.forEach(function(o){ h+=pickBtn(o.e); });
+      exoPillSort(list,function(o){ return o.e; }).forEach(function(o){ h+=pickBtn(o.e); });
       h+='</div>';
     });
     return h||'<div class="as-bonus-empty">Rien &#xE0; proposer pour les muscles en retard.</div>';
@@ -1212,12 +1208,12 @@ function asSetup2BonusListHtml(){
         var l2=catOpts.filter(function(e){return (e.cat||'corps')===c.id;});
         if(!l2.length) return;
         h+='<div class="as-lbl">'+c.ico+' '+c.lbl+(c.id==='cardio'?' <span class="as-lbl-hint">+100 pts &#xB7; max 2/sem</span>':'')+'</div><div class="as-exo-picks">';
-        l2.forEach(function(e){ h+=pickBtn(e); });
+        exoPillSort(l2).forEach(function(e){ h+=pickBtn(e); });
         h+='</div>';
       });
     } else {
       h+='<div class="as-lbl">'+sx.icon+' '+sx.name+'</div><div class="as-exo-picks">';
-      catOpts.forEach(function(e){ h+=pickBtn(e); });
+      exoPillSort(catOpts,null,sx.t).forEach(function(e){ h+=pickBtn(e); });
       h+='</div>';
     }
   });
@@ -2039,6 +2035,19 @@ function asLiveGapGroups(){
   return RADAR_GROUPS.map(function(g){return g.label;})
     .filter(function(lb){ return lb!=='Abdos'&&((done[lb]||0)+(extra[lb]||0))<15; });
 }
+// 29/11 (Adrien : « je me perds entre tous les curls, un en 1re position, l'autre en 5e ») : partout où des pilules
+// d'exos sont listées, même ordre — par MUSCLE (ceux de la séance d'abord : PULL dos → biceps, PUSH pecs → épaules →
+// triceps), puis de A à Z. N'affecte jamais l'ordre d'exécution de la séance (écran « Prêt », burger).
+var EXO_PILL_PRIO={pull:['Dos','Biceps','Épaules'],push:['Pecs','Épaules','Triceps'],legs:['Jambes']};
+function exoPillSort(arr,get,st){
+  get=get||function(x){ return x; };
+  var order=(EXO_PILL_PRIO[st||(typeof AS!=='undefined'&&AS?AS.stype:'')]||[]).concat(RADAR_GROUPS.map(function(g){ return g.label; }));
+  var gi=function(k){ var i=order.indexOf(rankGroupOf(k)); return i<0?99:i; };
+  var nm=function(e){ return String(e.name||getExoName(e.key)||'').replace(/<[^>]*>/g,''); };
+  return (arr||[]).slice().sort(function(a,b){ var ea=get(a), eb=get(b), d=gi(ea.key)-gi(eb.key);
+    return d||nm(ea).localeCompare(nm(eb),'fr',{sensitivity:'base'}); });
+}
+function exoPillSortKeys(keys,st){ return exoPillSort(keys.map(function(k){ return {key:k}; }),null,st).map(function(o){ return o.key; }); }
 function asAddPickBtn(e,cls){
   return '<button class="as-pick '+(cls||'bonus')+'" onclick="asAddKey(\''+e.key+'\')">'+exoPickMark(e)+e.name+'<span class="as-pick-tick">&#xFF0B;</span></button>';
 }
@@ -2080,7 +2089,7 @@ function asLiveAddListHtml(){
       var list=opts.filter(function(o){return rankGroupOf(o.e.key)===lb;});
       if(!list.length) return;
       h+='<div class="as-lbl">'+lb+' <span class="as-lbl-hint">sous 15 s&#xE9;ries cette semaine</span></div><div class="as-exo-picks">';
-      list.forEach(function(o){ h+=asAddPickBtn(o.e); });
+      exoPillSort(list,function(o){ return o.e; }).forEach(function(o){ h+=asAddPickBtn(o.e); });
       h+='</div>';
     });
     return h||'<div class="as-bonus-empty">Rien &#xE0; proposer pour les muscles en retard.</div>';
@@ -2094,12 +2103,12 @@ function asLiveAddListHtml(){
         var l2=catOpts.filter(function(e){return (e.cat||'corps')===c.id;});
         if(!l2.length) return;
         h+='<div class="as-lbl">'+c.ico+' '+c.lbl+(c.id==='cardio'?' <span class="as-lbl-hint">+100 pts &#xB7; max 2/sem</span>':'')+'</div><div class="as-exo-picks">';
-        l2.forEach(function(e){ h+=asAddPickBtn(e); });
+        exoPillSort(l2).forEach(function(e){ h+=asAddPickBtn(e); });
         h+='</div>';
       });
     } else {
       h+='<div class="as-lbl">'+sx.icon+' '+sx.name+'</div><div class="as-exo-picks">';
-      catOpts.forEach(function(e){ h+=asAddPickBtn(e); });
+      exoPillSort(catOpts,null,sx.t).forEach(function(e){ h+=asAddPickBtn(e); });
       h+='</div>';
     }
   });
@@ -2120,7 +2129,7 @@ function asSheetAddView(){
     var mine=opts.filter(function(o){return o.sx.id===s.id;});
     if(mine.length){
       h+='<div class="as-sec sec-'+s.t+'"><div class="as-sec-head"><span>'+s.icon+' '+s.name+'</span><span class="as-sec-lock">en priorit&#xE9; &#x2014; ta s&#xE9;ance</span></div><div class="as-exo-picks">';
-      mine.forEach(function(o){ h+=asAddPickBtn(o.e); });
+      exoPillSort(mine,function(o){ return o.e; }).forEach(function(o){ h+=asAddPickBtn(o.e); });
       h+='</div></div>';
     }
   }
@@ -2129,7 +2138,7 @@ function asSheetAddView(){
     var legs=opts.filter(function(o){return o.sx.id==='s3';});
     if(legs.length){
       h+='<div class="as-sec sec-req ok"><div class="as-sec-head"><span>&#x1F9B5; Jambes</span></div><div class="as-exo-picks">';
-      legs.forEach(function(o){ h+=asAddPickBtn(o.e,'legs'); });
+      exoPillSort(legs,function(o){ return o.e; },'legs').forEach(function(o){ h+=asAddPickBtn(o.e,'legs'); });
       h+='</div></div>';
     }
   }
@@ -2137,7 +2146,7 @@ function asSheetAddView(){
   var abdos=opts.filter(function(o){return (o.e.cat||'')==='abdo'&&o.sx.id!==AS.sid;});
   if(abdos.length){
     h+='<div class="as-sec sec-req ok"><div class="as-sec-head"><span>&#x1F525; Abdos</span></div><div class="as-exo-picks">';
-    abdos.forEach(function(o){ h+=asAddPickBtn(o.e,'legs'); });
+    exoPillSort(abdos,function(o){ return o.e; }).forEach(function(o){ h+=asAddPickBtn(o.e,'legs'); });
     h+='</div></div>';
   }
   // ── Bloc 4 : tout le reste, filtrable (mêmes chips qu'au setup) ──
@@ -2726,7 +2735,7 @@ function asScoreExoRaw(x){
 // Exos qui notent le /20, après les exemptions du 03/11 (demandes Adrien) :
 // ① contexte « manque de temps » : un exo passé ne note pas, un exo écourté se juge sur ses séries FAITES
 //    (comme un bonus) — « des fois j'ai juste pas beaucoup de temps, j'y vais avant le travail » ;
-// ② abdo passé AVANT le 07/12 (RUN_REQ_START) : non noté (pas 0) — obligatoire et noté 0 dès le 07/12.
+// ② abdo passé AVANT RUN_REQ_START (18/01/2027 depuis le 29/11) : non noté (pas 0) — noté 0 ensuite.
 // Si tout est exempté, on garde la liste brute (la séance reste notée).
 function liveGradedExos(list,ctx,date){
   var ex=liveNotedExos(list), d=date||todayStr();

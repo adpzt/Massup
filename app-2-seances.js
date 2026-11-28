@@ -680,6 +680,27 @@ function init(){
     DB.profile.triCorde24Hide1911=true;
     saveDB();
   }
+  // 29/11 (Adrien) : le 28/11 il a fait le CURL MARTEAU mais l'a noté en « Marteau Croisé » → la séance passe sur
+  // curl_marteau, séries identiques (note recalculée : 13/20, inchangée). Le drapeau ne se pose que si la séance est
+  // trouvée (un appareil qui ne l'a pas encore la corrigera quand elle arrivera).
+  if(!DB.profile.marteauFix2811){
+    var _mf=(DB.logs||[]).find(function(l){ return l&&l.date==='2026-11-28'&&l.live&&(l.live.exos||[]).some(function(x){ return x&&x.key==='curl_marteau_croise'; }); });
+    if(_mf){
+      _mf.live.exos.forEach(function(x){ if(x&&x.key==='curl_marteau_croise'){ x.key='curl_marteau'; if(x.name) x.name='Curl Marteau'; delete x.uni; } });
+      _mf.sessions=(_mf.sessions||[]).map(function(t){ return t==='exo:curl_marteau_croise'?'exo:curl_marteau':t; });
+      try{ var _n=asNote20From(_mf.live.exos,_mf.live.context,_mf.date); if(_n!==_mf.live.note20){ _mf.live.note20Prev=_mf.live.note20; _mf.live.note20=_n; } }catch(e){}
+      DB.profile.marteauFix2811=true;
+      saveDB();
+    } else if((DB.logs||[]).some(function(l){ return l&&l.date==='2026-11-28'&&l.live&&(l.live.exos||[]).some(function(x){ return x&&x.key==='curl_marteau'; }); })){ DB.profile.marteauFix2811=true; saveDB(); }
+  }
+  // 29/11 (Adrien) : leg press à 105 kg × 12 à partir du 28/11 au soir (100 × 15 en dernière série = trop léger)
+  if(!DB.profile.legPress105){
+    var _lp=DB.weights.leg_press||[];
+    if(_lp.length&&_lp[_lp.length-1].date==='2026-11-28') _lp[_lp.length-1].val=105; else _lp.push({date:'2026-11-28',val:105});
+    DB.weights.leg_press=_lp; if(!DB.weightSetDate) DB.weightSetDate={}; DB.weightSetDate.leg_press='2026-11-28';
+    DB.profile.legPress105=true;
+    saveDB();
+  }
   setHeader();
   buildSeances();
   // Mise de côté (15/08) : masque les sections statiques du HTML selon les flags FEATURE_*

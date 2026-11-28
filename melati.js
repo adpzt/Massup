@@ -1861,8 +1861,7 @@ function asRenderIfOpen(){ var ov=$id('asOverlay'); if(ov&&ov.classList.contains
 // ── rendu ──
 function asRender(){
   var body=$id('asBody'); if(!body||!AS) return;
-  var renderKey=AS.step+'|'+(AS.phase||'')+'|'+(AS.step==='report'?(AS.repIdx||0):'');
-  var previousKey=body.getAttribute('data-render-key');
+  var renderKey=AS.step+'|'+(AS.phase||'')+'|'+(AS.step==='report'?(AS.repIdx||0):AS.step==='exo'?(AS.cur||0):'');
   var html='';
   if(AS.step==='setup') html=asRenderSetup();
   else if(AS.step==='setup2') html=asRenderSetup2();
@@ -1871,15 +1870,11 @@ function asRender(){
   else if(AS.step==='exo') html=asRenderExo();
   else if(AS.step==='end') html=asRenderEnd();
   else if(AS.step==='report') html=asRenderReport();
-  if(typeof STEPS!=='undefined') STEPS.renderPreservingScroll(body,html,previousKey===renderKey);
-  else body.innerHTML=html;
-  body.setAttribute('data-render-key',renderKey);
-  body.classList.remove('as-anim-fwd','as-anim-back');
-  void body.offsetWidth;
-  body.classList.add(_asDir==='back'?'as-anim-back':'as-anim-fwd');
+  // 29/11 (parité MASSUP) : même écran → défilements gardés partout, pas d'animation d'entrée rejouée (le « shake »)
+  var _newScreen=STEPS.renderScreen(body,html,renderKey,_asDir);
   _asDir='fwd';
   // Bilan : cartes qui apparaissent en cascade (one-shot, règle batterie) + note qui monte (MASSUP)
-  if(AS.step==='report'){
+  if(AS.step==='report'&&_newScreen){
     animCountUpAll(body);
     var items=body.querySelectorAll('.as-rep-exo,.as-rep-note');
     for(var i=0;i<items.length;i++){ items[i].style.animation='fadein .35s ease both'; items[i].style.animationDelay=(0.05*i)+'s'; }
@@ -3118,7 +3113,6 @@ function rpGoto(i){ if(!RP) return; var N=RP.kind==='week'?5:MEL_REP_TITLES.leng
 function rpRender(){
   var body=$id('rpBody'); if(!body||!RP) return;
   var renderKey=RP.kind+'|'+(RP.idx||0);
-  var previousKey=body.getAttribute('data-render-key');
   var h;
   if(RP.kind==='week') h=melWrRender(RP.mon,RP.idx);
   else {
@@ -3131,11 +3125,8 @@ function rpRender(){
       +(i<N-1?'<button class="as-cta" onclick="rpGoto('+(i+1)+')">Suivant ›<span class="as-cta-sub">'+MEL_REP_TITLES[i+1].toLowerCase()+'</span></button>'
         :'<button class="as-cta" onclick="rpClose()">Fermer</button>')+'</div>';
   }
-  if(typeof STEPS!=='undefined') STEPS.renderPreservingScroll(body,h,previousKey===renderKey);
-  else body.innerHTML=h;
-  body.setAttribute('data-render-key',renderKey);
-  body.classList.remove('as-anim-fwd','as-anim-back'); void body.offsetWidth; body.classList.add(RP.dir==='back'?'as-anim-back':'as-anim-fwd'); RP.dir='fwd';
-  animCountUpAll(body);
+  var _newRp=STEPS.renderScreen(body,h,renderKey,RP.dir); RP.dir='fwd';
+  if(_newRp) animCountUpAll(body);
 }
 // ══════════════════════ NOTE DE SEMAINE (règles Melati 28/09) ══════════════════════
 // Salle + salsa = 5 activités MINIMUM. Couleur = les salles : 4/4 GOLD · 3/4 VERT · 2 orange · 0-1 rouge.
@@ -3433,10 +3424,8 @@ function dzRow(id,ico,name,sub,tint){
 }
 var _dzDir='fwd';
 function dzApply(body,h){
-  body.innerHTML=h;
-  body.classList.remove('as-anim-fwd','as-anim-back');
-  void body.offsetWidth;
-  body.classList.add(_dzDir==='back'?'as-anim-back':'as-anim-fwd');
+  var k=DZ_RUN?'run|'+DZ_RUN.id+'|'+DZ_RUN.step+'|'+DZ_RUN.idx:DZ_PREV?'prev|'+DZ_PREV.id:'home';
+  STEPS.renderScreen(body,h,k,_dzDir);
   _dzDir='fwd';
 }
 function dzRender(){
