@@ -2006,7 +2006,9 @@ function asShMeta(x){
   var done=Math.min(x.sets.length,x.n), extra=x.sets.length>x.n?x.sets.length-x.n:0;
   return done+'/'+x.n+' s&#xE9;ries'+(extra?' &#xB7; +'+extra+' bonus':'')+(x.repT&&cntU(x)===x.unite?'':' &#xB7; '+x.weight+' '+x.unite);
 }
-function asShTag(x){ return exoIsCardio(x.key)?'':liveExoSide(x)?'<span class="as-b2-tag">bonus</span>':'<span class="as-b2-tag on">&#x2B50; principal</span>'; }
+// 29/11 (retour Adrien sur capture : « pas de ⋯, je veux voir le nom des exos, le tag principal est crop et trop gros ») :
+// statut = une petite étoile devant la ligne d'infos (principal) ou le mot « bonus » ; toucher le NOM déplie les actions.
+function asShTag(x){ return exoIsCardio(x.key)?'':liveExoSide(x)?'<em class="as-b2-bonus">bonus</em> &#xB7; ':'<span class="as-b2-star" title="Principal (note /20)">&#x2B50;</span>'; }
 function asShMenuHtml(x,i){
   if(_asShMenu!==i) return '';
   var b='';
@@ -2016,7 +2018,10 @@ function asShMenuHtml(x,i){
   if(asExoDeletable(x)) b+='<button class="danger" onclick="_asShMenu=null;asDeleteAt('+i+')">&#x2715; Retirer</button>';
   return b?'<div class="as-b2-menu">'+b+'</div>':'';
 }
-function asShMoreBtn(i){ return '<button class="as-b2-more" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')" title="Plus d&#x2019;actions">&#x22EF;</button>'; }
+// Le nom (et sa ligne d'infos) est un bouton : il déplie / replie les actions sous la ligne
+function asShName(x,i,sub){
+  return '<button type="button" class="as-b2-nm" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')"><b>'+x.name+'</b><small>'+(sub!=null?sub:asShTag(x)+asShMeta(x))+'</small></button>';
+}
 function asSheet(){
   var h='<div class="as-sheet'+(_asSheetOpen?' open':'')+'" id="asSheet" onclick="if(event.target===this)asToggleSheet(false)"><div class="as-sheet-in" id="asSheetIn">';
   h+='<div class="as-sheet-grab"></div>';
@@ -2032,16 +2037,16 @@ function asSheet(){
   // En cours
   if(cur&&cur.status==='pending'){
     h+='<div class="as-b2-sec">En cours</div>';
-    h+='<div class="as-b2-cur"><div class="as-b2-row is-cur"><span class="as-b2-ic" aria-hidden="true">&#x25B6;</span><span class="as-b2-nm"><b>'+cur.name+'</b><small>'+asShMeta(cur)+' '+asShTag(cur)+'</small></span>'+asShMoreBtn(AS.cur)+'</div>'+asShMenuHtml(cur,AS.cur)+'</div>';
+    h+='<div class="as-b2-cur"><div class="as-b2-row is-cur"><span class="as-b2-ic" aria-hidden="true">&#x25B6;</span>'+asShName(cur,AS.cur)+'</div>'+asShMenuHtml(cur,AS.cur)+'</div>';
   }
   // À suivre (réordonnable)
   var next=idx.filter(function(i){ return i!==AS.cur&&AS.exos[i].status==='pending'; });
   if(next.length){
-    h+='<div class="as-b2-sec">&#xC0; suivre <span>glisse &#x283F; pour r&#xE9;ordonner</span></div><div class="as-b2-list">';
+    h+='<div class="as-b2-sec">&#xC0; suivre <span>&#x283F; r&#xE9;ordonner &#xB7; touche un nom pour ses options</span></div><div class="as-b2-list">';
     next.forEach(function(i,k){ var x=AS.exos[i];
       h+='<div class="as-b2-item"><div class="as-b2-row" data-i="'+i+'"><span class="as-drag" onpointerdown="asDragStart(event,'+i+',\'.as-b2-row\')" title="Glisser pour r&#xE9;ordonner">&#x283F;</span>'
-        +'<span class="as-b2-nm"><b>'+x.name+'</b><small>'+asShMeta(x)+' '+asShTag(x)+'</small></span>'
-        +'<button class="as-b2-go" onclick="asJumpTo('+i+')" title="Faire maintenant" aria-label="Faire '+x.name.replace(/"/g,'')+' maintenant">&#x25B6;</button>'+asShMoreBtn(i)+'</div>'+asShMenuHtml(x,i)+'</div>';
+        +asShName(x,i)
+        +'<button class="as-b2-go" onclick="asJumpTo('+i+')" title="Faire maintenant" aria-label="Faire '+x.name.replace(/"/g,'')+' maintenant">&#x25B6;</button></div>'+asShMenuHtml(x,i)+'</div>';
     });
     h+='</div>';
   }
@@ -2050,8 +2055,8 @@ function asSheet(){
   if(done.length){
     h+='<div class="as-b2-sec">Faits</div><div class="as-b2-list">';
     done.forEach(function(i){ var x=AS.exos[i], ic=x.status==='done'?'&#x2705;':(x.pain?'&#x1FA79;':'&#x2702;&#xFE0F;');
-      h+='<div class="as-b2-item"><div class="as-b2-row is-done"><span class="as-b2-ic" aria-hidden="true">'+ic+'</span><span class="as-b2-nm"><b>'+x.name+'</b><small>'+asShMeta(x)+' '+asShTag(x)+'</small></span>'
-        +(x.status==='skipped'?'<button class="as-b2-go soft" onclick="asRedo('+i+')" title="Reprendre">&#x21BB;</button>':'')+asShMoreBtn(i)+'</div>'+asShMenuHtml(x,i)+'</div>';
+      h+='<div class="as-b2-item"><div class="as-b2-row is-done"><span class="as-b2-ic" aria-hidden="true">'+ic+'</span>'+asShName(x,i)
+        +(x.status==='skipped'?'<button class="as-b2-go soft" onclick="asRedo('+i+')" title="Reprendre">&#x21BB;</button>':'')+'</div>'+asShMenuHtml(x,i)+'</div>';
     });
     h+='</div>';
   }
@@ -2060,8 +2065,8 @@ function asSheet(){
   if(skip.length){
     h+='<div class="as-b2-sec">Pass&#xE9;s</div><div class="as-b2-list">';
     skip.forEach(function(i){ var x=AS.exos[i];
-      h+='<div class="as-b2-item"><div class="as-b2-row is-skip"><span class="as-b2-ic" aria-hidden="true">'+(x.pain?'&#x1FA79;':'&#x23ED;')+'</span><span class="as-b2-nm"><b>'+x.name+'</b><small>'+(liveExoSide(x)?'bonus &#xB7; z&#xE9;ro malus':'principal &#xB7; compte 0 dans la note')+'</small></span>'
-        +'<button class="as-b2-go soft" onclick="asRedo('+i+')" title="Reprendre">&#x21BB;</button>'+asShMoreBtn(i)+'</div>'+asShMenuHtml(x,i)+'</div>';
+      h+='<div class="as-b2-item"><div class="as-b2-row is-skip"><span class="as-b2-ic" aria-hidden="true">'+(x.pain?'&#x1FA79;':'&#x23ED;')+'</span>'+asShName(x,i,liveExoSide(x)?'bonus &#xB7; z&#xE9;ro malus':'&#x2B50; compte 0 dans la note')
+        +'<button class="as-b2-go soft" onclick="asRedo('+i+')" title="Reprendre">&#x21BB;</button></div>'+asShMenuHtml(x,i)+'</div>';
     });
     h+='</div>';
   }

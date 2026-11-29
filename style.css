@@ -2886,24 +2886,23 @@ span.bn-hero-bar i.n-gold,.bn-hero-bar i.n-blue{color:transparent;}
 .as-b2-sec span{letter-spacing:0;text-transform:none;font-weight:600;font-size:.62rem}
 .as-b2-list{display:flex;flex-direction:column;gap:.4rem}
 .as-b2-item{min-width:0}
-.as-b2-row{display:flex;align-items:center;gap:.55rem;min-height:56px;padding:.45rem .5rem .45rem .6rem;border-radius:var(--x-r-md);background:var(--x-glass);box-shadow:var(--x-inset);border:1px solid var(--gb);touch-action:pan-y}
+.as-b2-row{display:flex;align-items:center;gap:.5rem;min-height:56px;padding:.4rem .5rem .4rem .4rem;border-radius:var(--x-r-md);background:var(--x-glass);box-shadow:var(--x-inset);border:1px solid var(--gb);touch-action:pan-y}
 .as-b2-row.is-cur{border-color:color-mix(in srgb,var(--sess-c,var(--acc)) 60%,transparent);box-shadow:0 0 16px color-mix(in srgb,var(--sess-c,var(--acc)) 22%,transparent)}
 .as-b2-row.is-done .as-b2-nm b{color:var(--mut)}
 .as-b2-row.is-skip .as-b2-nm b{color:var(--mut)}
 .as-b2-row.dragging{z-index:5;position:relative;box-shadow:0 10px 24px rgba(0,0,0,.35)}
-.as-b2-row .as-drag{flex-shrink:0;width:28px;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--txt);opacity:1;font-size:1.1rem;cursor:grab;touch-action:none}
-.as-b2-ic{flex-shrink:0;width:28px;text-align:center;font-size:1rem}
+.as-b2-row .as-drag{flex-shrink:0;width:24px;min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--txt);opacity:1;font-size:1.1rem;cursor:grab;touch-action:none}
+.as-b2-ic{flex-shrink:0;width:24px;text-align:center;font-size:1rem}
 .as-b2-row.is-cur .as-b2-ic{color:var(--sess-c,var(--acc))}
-.as-b2-nm{flex:1;min-width:0}
-.as-b2-nm b{display:block;font-size:.84rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.as-b2-nm small{display:block;margin-top:.12rem;font-size:.66rem;font-weight:600;color:var(--mut);overflow-wrap:anywhere}
-.as-b2-tag{display:inline-block;margin-left:.15rem;padding:0 .4rem;border-radius:var(--x-r-pill);border:1px solid var(--gb);font-size:.6rem;font-weight:800;color:var(--mut);white-space:nowrap}
-.as-b2-tag.on{color:var(--txt);border-color:color-mix(in srgb,var(--yellow) 55%,transparent)}
-.as-b2-go,.as-b2-more{flex-shrink:0;width:44px;height:44px;border-radius:22px;border:1px solid var(--gb);background:var(--x-track);color:var(--txt);font-size:1rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.as-b2-nm{flex:1;min-width:0;min-height:44px;display:flex;flex-direction:column;justify-content:center;padding:.15rem 0;background:none;border:0;color:var(--txt);text-align:left;font:inherit;cursor:pointer}
+.as-b2-nm b{display:block;font-size:.86rem;font-weight:800;line-height:1.25;overflow-wrap:anywhere}
+.as-b2-nm small{display:block;margin-top:.15rem;font-size:.68rem;font-weight:600;color:var(--mut);overflow-wrap:anywhere}
+.as-b2-star{font-size:.62rem;margin-right:.3rem;vertical-align:.05em}
+.as-b2-bonus{font-style:normal;font-weight:800;color:var(--txt)}
+.as-b2-go{flex-shrink:0;width:44px;height:44px;border-radius:22px;border:1px solid var(--gb);background:var(--x-track);color:var(--txt);font-size:1rem;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
 .as-b2-go{background:var(--x-grad-fill);color:var(--x-on-grad);border-color:transparent}
 .as-b2-go.soft{background:var(--x-track);color:var(--txt);border-color:var(--gb)}
-.as-b2-more[aria-expanded="true"]{border-color:var(--txt)}
-.as-b2-go:active,.as-b2-more:active{transform:scale(.93)}
+.as-b2-go:active{transform:scale(.93)}
 .as-b2-menu{display:flex;flex-wrap:wrap;gap:.4rem;padding:.45rem .2rem .2rem;animation:fadein .2s ease both}
 .as-b2-menu button{flex:1 1 auto;min-height:44px;padding:.4rem .7rem;border-radius:var(--x-r-md);border:1px solid var(--gb);background:var(--x-track);color:var(--txt);font:800 .74rem 'Manrope',system-ui,sans-serif;cursor:pointer}
 .as-b2-menu button.danger{color:var(--red);border-color:color-mix(in srgb,var(--red) 45%,transparent)}
@@ -2912,3 +2911,4 @@ span.bn-hero-bar i.n-gold,.bn-hero-bar i.n-blue{color:transparent;}
 .as-b2-fold[aria-expanded="true"] .as-b2-fold-i{transform:rotate(90deg)}
 .as-b2-abort{display:block;width:100%;min-height:44px;margin-top:.4rem;background:transparent;border:0;color:var(--red);font:700 .72rem 'Manrope',system-ui,sans-serif;cursor:pointer}
 .as-still .as-b2-menu{animation:none}
+.as-b2-nm[aria-expanded="true"] b{color:var(--sess-c,var(--acc))}
