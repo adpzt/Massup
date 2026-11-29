@@ -29,7 +29,7 @@ var INTAKE=(function(){
     // (étiquettes sans micronutriments → 0), le chiffre trompe. Les données restent reçues (nu_potassium, nu_calcium) et dans l'export.
   ];
   var BY={}; NUT.forEach(function(n){ BY[n.k]=n; });
-  // Objectifs de la SAISON affichée (04/11, saison.js) : masse 3 000 kcal (06/11) · 410 G · 150 P · lipides 75/85 ; Sèche 2 450 kcal (2 600 max) ·
+  // Objectifs de la SAISON affichée (04/11, saison.js) : masse 3 000 kcal (06/11) · 400 G · 160 P (29/11) · lipides 75/85 ; Sèche 2 250 kcal (2 600 max, 29/11) ·
   // 160 P · lipides 65/75. Les valeurs de NUT ci-dessus = la masse ; syncGoals les ajuste avant chaque rendu (aperçu compris).
   var BASE={}; NUT.forEach(function(n){ BASE[n.k]={goal:n.goal,low:n.low,max:n.max,kind:n.kind}; });
   function syncGoals(){
@@ -286,7 +286,7 @@ var INTAKE=(function(){
     } else {
       h+='<section class="bl-sec in-history">'+historyHtml()+'</section>'+fifteenHtml();
       if(_status==='err') h+='<div class="bl-sec" style="padding-top:0"><div class="bl-errbar">La synchro Yazio a échoué · réessaie avec ↻ sur le Bilan</div></div>';
-      h+='<hr class="bl-hr"><button type="button" class="bl-link" onclick="INTAKE.close();nutriAOpen()"><span aria-hidden="true" style="font-size:18px">🍳</span><span>Idées de recettes</span><span class="bl-mut" aria-hidden="true">›</span></button>';
+      h+='<hr class="bl-hr"><button type="button" class="bl-link" onclick="INTAKE.close();nutriAOpen()"><span aria-hidden="true" style="font-size:18px">🍳</span><span>Cuisine · plats de la semaine</span><span class="bl-mut" aria-hidden="true">›</span></button>';
     }
     body.className='bl-page'+(fresh?' bl-screen-in':'');
     body.innerHTML=h;

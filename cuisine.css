@@ -1,0 +1,102 @@
+/* ═══ CUISINE — « Plats de la semaine » (29/11/2026, cuisine.js) ═══
+   Scopé #nutria, préfixe cu-. Tokens seulement (tokens.css + --na-* de nutria.css), sombre et clair.
+   La fiche recette se lit téléphone posé sur le plan de travail : gros texte, grosses cibles. */
+
+/* Onglets : Cuisine · Recettes · Calcul. Profil, Journée et Semaine restent joignables par les plis « Outils » / « Mes bases ». */
+#nutria .tab[data-p="profil"],#nutria .tab[data-p="journee"],#nutria .tab[data-p="semaine"]{display:none;}
+#nutria .tab[data-p="cuisine"].on{color:var(--na-heat);}
+#nutria #na-p-cuisine .eyebrow{color:var(--na-heat);}
+
+/* ── Liste ── */
+#nutria .cu-head .eyebrow{margin-bottom:4px;}
+#nutria .cu-sub{margin:0;font-size:13px;color:var(--mut);font-weight:600;}
+#nutria .cu-empty{margin:4px 0 0;font-size:14px;line-height:1.5;color:var(--txt);}
+#nutria .cu-import{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;margin-top:12px;
+  border-radius:var(--x-r-md);background:var(--na-heat-14);border:1px solid var(--na-heat-35);color:var(--na-heat);font-size:14px;font-weight:800;}
+#nutria .cu-list{display:flex;flex-direction:column;gap:10px;margin-top:14px;}
+#nutria .cu-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;width:100%;text-align:left;
+  padding:13px 14px;border-radius:var(--x-r-lg);background:var(--x-glass);box-shadow:var(--x-inset);border:1px solid var(--gb);}
+#nutria .cu-card.cu-today{border:1.5px solid var(--na-heat);background:var(--na-glass-warm),var(--x-glass);padding-top:15px;}
+/* Plat passé = « grisé » sans opacité (contraste AA tenu) : bordure pointillée, textes en --mut */
+#nutria .cu-card.cu-past{background:none;box-shadow:none;border-style:dashed;}
+#nutria .cu-card.cu-past .cu-slots,#nutria .cu-card.cu-past .cu-title,#nutria .cu-card.cu-past .cu-meta b{color:var(--mut);}
+#nutria .cu-card.cu-past .cu-title{font-weight:700;}
+#nutria .cu-badge{align-self:flex-start;margin-bottom:3px;padding:3px 9px;border-radius:var(--x-r-pill);background:var(--na-heat);color:var(--bg);
+  font-size:10.5px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;}
+#nutria .cu-slots{font-size:12px;font-weight:800;color:var(--na-heat);letter-spacing:.01em;overflow-wrap:anywhere;}
+#nutria .cu-title{font-size:16px;font-weight:800;line-height:1.3;color:var(--txt);overflow-wrap:anywhere;}
+#nutria .cu-meta{font-size:12.5px;color:var(--mut);font-weight:600;}
+#nutria .cu-meta b{font-size:14px;color:var(--txt);}
+#nutria .cu-meta b.cu-over{color:var(--red);}
+#nutria .cu-out{margin-top:10px;display:flex;flex-direction:column;gap:6px;}
+#nutria .cu-outrow{display:flex;gap:8px;align-items:flex-start;padding:10px 12px;border-radius:var(--x-r-md);border:1px dashed var(--gb);font-size:13px;color:var(--mut);}
+#nutria .cu-outrow b{color:var(--txt);}
+#nutria .cu-frigo{margin:12px 2px 0;font-size:13px;line-height:1.5;color:var(--mut);overflow-wrap:anywhere;}
+#nutria .cu-frigo b{color:var(--txt);}
+#nutria .cu-link{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:46px;margin-top:12px;padding:0 14px;
+  border-radius:var(--x-r-md);background:var(--x-glass-quiet);border:1px solid var(--gb);font-size:14px;font-weight:700;color:var(--txt);text-align:left;}
+#nutria .cu-link span:last-child{color:var(--mut);font-size:18px;}
+#nutria .cu-tools .cu-link{margin-top:8px;}
+#nutria .cu-tools .cu-link:first-child{margin-top:0;}
+
+/* ── Import ── */
+#nutria .cu-imp{margin-top:12px;}
+#nutria .cu-ta{display:block;width:100%;min-height:120px;padding:10px 12px;border-radius:var(--x-r-md);border:1px solid var(--gb);
+  background:var(--x-glass-quiet);color:var(--txt);font:500 16px/1.4 ui-monospace,Menlo,monospace;resize:vertical;}
+#nutria .cu-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;}
+#nutria .cu-btn{flex:1 1 auto;min-height:44px;padding:0 14px;border-radius:var(--x-r-md);border:1px solid var(--gb);background:var(--x-glass-quiet);font-size:14px;font-weight:800;color:var(--txt);}
+#nutria .cu-btn--go{background:var(--na-heat);border-color:var(--na-heat);color:var(--bg);}
+#nutria .cu-err{margin:10px 0 0;padding:10px 12px;border-radius:var(--x-r-md);background:var(--x-red-10);color:var(--red);font-size:13px;font-weight:700;overflow-wrap:anywhere;}
+#nutria .cu-ok{margin-top:10px;padding:12px;border-radius:var(--x-r-md);background:var(--na-heat-08);border:1px solid var(--na-heat-35);}
+#nutria .cu-ok p{margin:0 0 10px;font-size:14px;line-height:1.45;}
+#nutria .cu-ok .cu-btn{width:100%;}
+
+/* ── Plis ── */
+#nutria .cu-fold{margin-top:12px;border-radius:var(--x-r-lg);background:var(--x-glass);box-shadow:var(--x-inset);border:1px solid var(--gb);}
+#nutria .cu-fold>summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:50px;padding:0 14px;font-size:15px;font-weight:800;cursor:pointer;}
+#nutria .cu-fold>summary::-webkit-details-marker{display:none;}
+#nutria .cu-fold>summary::after{content:"▾";color:var(--mut);transition:transform .2s;}
+#nutria .cu-fold[open]>summary::after{transform:rotate(180deg);}
+#nutria .cu-fold__in{padding:0 14px 14px;}
+#nutria .cu-bt{margin:14px 0 4px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--na-heat);}
+#nutria .cu-fold__in>.cu-bt:first-child{margin-top:2px;}
+#nutria .cu-hint{margin:8px 0 0;}
+/* Sauces dans le pli : pastille sans fond teinté (le fond teinté de .sl passait sous AA) */
+#nutria .cu-fold .sl{background:none;border:1.5px solid currentColor;}
+#nutria .cu-fold .sl small{color:var(--mut);opacity:1;font-size:9px;}
+
+/* ── Fiche recette (lue en cuisinant) ── */
+#nutria .cu-bar{margin:0 0 10px;}
+#nutria .cu-back{min-height:44px;padding:0 14px 0 10px;border-radius:var(--x-r-pill);background:var(--x-glass-quiet);border:1px solid var(--gb);font-size:14px;font-weight:800;color:var(--txt);}
+#nutria .cu-rec .cu-slots{margin:0;font-size:13px;}
+#nutria .cu-h{margin:4px 0 2px;font-size:24px;line-height:1.2;font-weight:900;overflow-wrap:anywhere;}
+#nutria .cu-rec .cu-sub{font-size:15px;}
+#nutria .cu-bt--mac{margin-top:14px;}
+#nutria .cu-mac{margin-top:4px;border-top:0;padding-top:0;gap:8px;}
+#nutria .cu-mac .m{padding:10px 4px;border-radius:var(--x-r-md);background:var(--x-glass-quiet);border:1px solid var(--gb);text-align:center;}
+#nutria .cu-mac .m b{font-size:26px;line-height:1.1;}
+#nutria .cu-mac .m small{font-size:11px;}
+#nutria .cu-eb{margin:22px 0 6px;font-size:12px;}
+#nutria .cu-ing{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 2px;border-bottom:1px dotted var(--gb);text-align:left;font-size:17px;font-weight:500;color:var(--txt);}
+#nutria .cu-ing b{font-weight:800;}
+#nutria .cu-ingt{flex:1;overflow-wrap:anywhere;line-height:1.35;}
+#nutria .cu-box{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:8px;border:2px solid var(--mut);font-size:15px;font-weight:900;color:var(--bg);}
+#nutria .cu-ing.on .cu-box,#nutria .cu-step.on .cu-n{background:var(--na-heat);border-color:var(--na-heat);color:var(--bg);}
+#nutria .cu-ing.on .cu-ingt,#nutria .cu-step.on .cu-stx{color:var(--mut);text-decoration:line-through;text-decoration-thickness:1px;}
+#nutria .cu-sauce{margin-top:16px;padding:12px 14px 6px;border-radius:var(--x-r-lg);border:1.5px solid var(--na-heat-35);background:var(--na-heat-08);}
+#nutria .cu-sauce__t{margin:0 0 2px;font-size:16px;font-weight:900;color:var(--na-heat);overflow-wrap:anywhere;}
+#nutria .cu-sauce .cu-ing:last-child{border-bottom:0;}
+#nutria .cu-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+#nutria .cu-step{display:flex;gap:12px;align-items:flex-start;width:100%;padding:12px;border-radius:var(--x-r-md);background:var(--x-glass-quiet);border:1px solid var(--gb);text-align:left;}
+#nutria .cu-n{flex:none;display:grid;place-items:center;width:32px;height:32px;border-radius:50%;border:2px solid var(--na-heat);color:var(--na-heat);font-size:17px;font-weight:900;}
+#nutria .cu-stx{flex:1;font-size:17px;line-height:1.45;font-weight:500;color:var(--txt);overflow-wrap:anywhere;}
+#nutria .cu-tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;}
+#nutria .cu-tags .lvl{flex-direction:row;min-width:0;max-width:none;padding:5px 10px;font-size:16px;font-weight:900;}
+#nutria .cu-tags .lvl::after{display:none;}
+#nutria .cu-min{padding:5px 10px;border-radius:var(--x-r-sm);background:var(--x-glass-quiet);border:1px solid var(--gb);font-size:15px;font-weight:800;color:var(--txt);text-decoration:none;}
+#nutria .cu-notes{margin-top:16px;padding:12px 14px;border-radius:var(--x-r-lg);border:1.5px solid var(--x-orange);background:var(--x-glass-quiet);}
+#nutria .cu-notes .cu-sauce__t{color:var(--x-orange);}
+#nutria .cu-notes p{margin:6px 0 0;font-size:16px;line-height:1.45;overflow-wrap:anywhere;}
+#nutria .cu-keep{width:100%;min-height:48px;margin-top:18px;border-radius:var(--x-r-md);border:1px solid var(--na-heat-35);background:var(--na-heat-08);color:var(--na-heat);font-size:15px;font-weight:800;}
+#nutria .cu-keep.on{background:var(--x-glass-quiet);color:var(--txt);border-color:var(--gb);}
+#nutria .cu-wake{text-align:center;margin-top:14px;}

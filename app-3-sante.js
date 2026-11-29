@@ -1291,6 +1291,17 @@ function mergeBackupIntoDB(bk){
       Object.keys(bk.nutriA.day).forEach(function(d){ if(!DB.nutriA.day[d]) DB.nutriA.day[d]=bk.nutriA.day[d]; }); }
     if(bk.nutriA.favs){ if(!DB.nutriA.favs) DB.nutriA.favs=[];
       bk.nutriA.favs.forEach(function(f){ if(DB.nutriA.favs.indexOf(f)<0) DB.nutriA.favs.push(f); }); }
+    // Plats de la semaine (29/11, cuisine.js) : par semaine et par plat gardé, la version la plus récente (at) gagne ;
+    // un retrait de « mes recettes » est un off:true daté (tombstone) → il ne revient pas par la fusion.
+    if(bk.nutriA.pw&&typeof bk.nutriA.pw==='object'){
+      if(!DB.nutriA.pw||typeof DB.nutriA.pw!=='object') DB.nutriA.pw={};
+      ['weeks','keep'].forEach(function(f){
+        var src=bk.nutriA.pw[f]; if(!src||typeof src!=='object') return;
+        if(!DB.nutriA.pw[f]) DB.nutriA.pw[f]={};
+        var dst=DB.nutriA.pw[f];
+        Object.keys(src).forEach(function(k){ var b=src[k], a=dst[k]; if(!b||typeof b!=='object') return; if(!a||(b.at||0)>(a.at||0)) dst[k]=b; });
+      });
+    }
   }
   // Profil : le snapshot ne remplace que ce qui est vide localement
   if(bk.profile){ Object.keys(bk.profile).forEach(function(k){ if(DB.profile[k]===undefined||DB.profile[k]===''||DB.profile[k]===0) DB.profile[k]=bk.profile[k]; }); }
@@ -1644,7 +1655,7 @@ function exportCoachDossier(opts){
     ['Poids','Départ '+(bw[0]?bw[0].weight_kg+' kg le '+bw[0].date:'?')+' · dernier '+(last?last.weight_kg+' kg le '+last.date:'?')+'. Composition (borne de salle, 31/08/2026, conditions non standardisées) : 21,3 % de gras affiché (fourchette réaliste 17-22 %), jambes à 97 % de la norme, bras au-dessus.'],
     ['Blessures','Poignet gauche : ancienne fracture de la styloïde ulnaire → prises neutres, pas de supination jusqu\'à ~novembre 2026. Genou : douleur en flexion chargée par épisodes. Coude gauche : douleur interne signalée fin septembre / début octobre. Détail daté : onglet Douleurs.'],
     ['Programme','Rotation PUSH / PULL / LEGS + exos « à la carte ». Règles de l\'app : depuis le 27/10/2026, 1 exo jambes (PUSH/PULL) et 1 exo abdo ne sont obligatoires que si la séance précédente n\'en avait pas (exo du jour alors principal) ; 5 exos minimum. Détail : onglet Exercices.'],
-    ['Nutrition','Depuis le 02/11/2026 : totaux du jour notés dans Yazio (via l\'app Santé), onglet « Nutrition ». Un jour absent = rien noté dans Yazio ce jour-là (Adrien ne l\'a pas utilisé tous les jours avant fin octobre 2026). Objectifs : 3 000 kcal et 410 g de glucides depuis le 06/11 (avant : 2 900 kcal, 360 g), 150 g protéines, lipides ~70 g (80 max). Les recettes du module nutrition de l\'app ne sont pas exportées. Onglets : « Nutrition » (jour par jour : macros, % des kcal, g/kg, micros dont calcium), « Nutrition semaines » (moyennes, jours au-dessus des seuils, créatine / plats maison / vitamine D3 / collagène DÉCLARÉS à la semaine) et « Nutrition synthèse » (7 / 15 / 30 / 90 jours / tout, semaine vs week-end). Une journée « envoyée en cours de journée » est incomplète : exclue des moyennes. Calcium et potassium : Yazio ne les connaît que pour une partie des aliments, le total est sous-estimé.'],
+    ['Nutrition','Depuis le 02/11/2026 : totaux du jour notés dans Yazio (via l\'app Santé), onglet « Nutrition ». Un jour absent = rien noté dans Yazio ce jour-là (Adrien ne l\'a pas utilisé tous les jours avant fin octobre 2026). Objectifs : 3 000 kcal depuis le 06/11 (avant : 2 900 kcal) ; glucides 400 g et protéines 160 g depuis le 29/11 (410 g et 150 g du 06/11 au 28/11, 360 g avant) ; lipides 75 g max dès le 01/12 (85 avant). Les recettes du module nutrition de l\'app ne sont pas exportées. Onglets : « Nutrition » (jour par jour : macros, % des kcal, g/kg, micros dont calcium), « Nutrition semaines » (moyennes, jours au-dessus des seuils, créatine / plats maison / vitamine D3 / collagène DÉCLARÉS à la semaine) et « Nutrition synthèse » (7 / 15 / 30 / 90 jours / tout, semaine vs week-end). Une journée « envoyée en cours de journée » est incomplète : exclue des moyennes. Calcium et potassium : Yazio ne les connaît que pour une partie des aliments, le total est sous-estimé.'],
     ['Charges','En kg. Haltères : kg par main (« kg/main », « kg/côté »). Exos au poids du corps ou en temps : la « charge » est l\'objectif (reps, s, min).'],
     ['Assistance','Traction assistée et Dips assistée : la charge est l\'ASSISTANCE de la machine → moins = plus fort (colonne « Assistance (moins = mieux) »).'],
     ['Ressenti','Par série : facile = 4 reps ou plus en réserve · ok = 2-3 en réserve · dur = 1 en réserve · echec = plus une seule possible. Un raté se lit dans « Écart cible » < 0.'],
@@ -1810,7 +1821,7 @@ function exportCoachDossier(opts){
   function nzBwDay(d){ var v=null; bw.forEach(function(b){ if(b.date===d) v=b.weight_kg; }); return v; }
   var NZK=['kcal','glu','prot','lip','fib','sucre','sat','sodium','potassium','calcium'];
   var NZL={kcal:'Calories (kcal)',glu:'Glucides (g)',prot:'Protéines (g)',lip:'Lipides (g)',fib:'Fibres (g)',sucre:'Sucres (g)',sat:'Graisses saturées (g)',sodium:'Sodium (mg)',potassium:'Potassium (mg)',calcium:'Calcium (mg)'};
-  var NZG={kcal:'3 000 (2 900 avant le 06/11) · seuil 2 600',glu:'410 (360 avant le 06/11) · seuil 300',prot:'150 · seuil 130',lip:'75 visés · 85 max',fib:'30 · seuil 20',sucre:'130 max (sucres totaux)',sat:'30 max',sodium:'2 300 max',potassium:'3 500 (repère, Yazio le sous-estime)',calcium:'1 000 (orange sous 800 ; Yazio le sous-estime)'};
+  var NZG={kcal:'3 000 (2 900 avant le 06/11) · seuil 2 600',glu:'400 depuis le 29/11 (410 du 06/11 au 28/11, 360 avant) · seuil 300',prot:'160 depuis le 29/11 (150 avant) · seuil 140',lip:'75 max dès le 01/12 (85 avant)',fib:'30 · seuil 20',sucre:'130 max (sucres totaux)',sat:'30 max',sodium:'2 300 max',potassium:'3 500 (repère, Yazio le sous-estime)',calcium:'1 000 (orange sous 800 ; Yazio le sous-estime)'};
   sheets.push({name:'Nutrition',cols:[{h:'Date',w:11},{h:'Jour',w:6},{h:'Journée complète',w:9},{h:'Calories (kcal)',w:10},{h:'Glucides (g)',w:9},{h:'Protéines (g)',w:9},{h:'Lipides (g)',w:9},{h:'% kcal glucides',w:8},{h:'% kcal protéines',w:8},{h:'% kcal lipides',w:8},{h:'Protéines (g/kg)',w:8},{h:'Fibres (g)',w:8},{h:'Sucres (g)',w:8},{h:'Graisses saturées (g)',w:10},{h:'Sodium (mg)',w:9},{h:'Potassium (mg)',w:10},{h:'Calcium (mg)',w:9},{h:'Objectif kcal du jour',w:9},{h:'Objectif kcal atteint',w:9},{h:'Écart à l\'objectif (kcal)',w:9},{h:'Protéines ≥ 135 g',w:9},{h:'Poids du jour (kg)',w:9}],
     rows:nuDays.map(function(d){ var kc=nu(d,'kcal'), pr=nu(d,'prot'), w=nzBw(d), g=nzKGoal(d);
       return [d,jour(d),d>=today?'en cours':nzDone(d)?'oui':'envoyée en cours de journée',kc,nu(d,'glu'),pr,nu(d,'lip'),nzPct(d,'glu',4),nzPct(d,'prot',4),nzPct(d,'lip',9),pr!=null&&w?Math.round(pr/w*100)/100:null,

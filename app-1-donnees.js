@@ -117,7 +117,7 @@ var DB = {
   bodyMeas: {},    // mensurations (02/11) : date -> {bras, poitrine, taille, cuisse (cm), at:ms} ou {del:1, at} — la plus récente gagne
   recHidden: {},   // perfs retirées des classements par Adrien (01/11) : key -> {logId: {h:1|0, at:ms}} — la plus récente gagne
   evolution: {},   // évolutions de charge en cours (15/08) : key -> {from, to, hi} — hi = nb de séries au poids haut (en fin d'exo)
-  nutriA: {day:{},favs:[]} // mode NUTRITION prise de masse (23/08) : day['YYYY-MM-DD'] -> {pdj,dej,din,snacks[],shaker} · favs = ids recettes
+  nutriA: {day:{},favs:[],pw:{weeks:{},keep:{}}} // pw (29/11) = plats de la semaine importés (cuisine.js) · mode NUTRITION prise de masse (23/08) : day['YYYY-MM-DD'] -> {pdj,dej,din,snacks[],shaker} · favs = ids recettes
 };
 
 // ── MISE DE CÔTÉ (15/08/2026, demande Adrien) : rank, objectifs de charges, radar des notes ──

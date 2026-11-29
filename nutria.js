@@ -256,6 +256,7 @@ var NUTRIA=(function(){
     return out+' '+rest;
   }
   function ouvrir(id,keep,v){
+    if(String(id).indexOf('pw:')===0&&typeof CUISINE!=='undefined'){ fermer(); CUISINE.openKept(String(id).slice(3)); return; }
     var r=rById(id); if(!r) return; cur=r;
     if(!keep){ portA=2; portM=0; varFec=(v&&v.f)||null; varProt=(v&&v.p)||null; }
     var v=applyVar(r,varFec,varProt);
@@ -408,11 +409,12 @@ var NUTRIA=(function(){
     if(dk>200){ n-=Math.ceil((dk-200)/150); ex.push({ok:false,t:'Il te manque '+dk+' kcal sur les '+C.kcal+'. C’est TON risque n°1 : les journées où tu ne manges pas assez. Un snack glucides ou le shaker filet de sécurité règle ça.'}); }
     else if(t.k>3400){ n-=1; ex.push({ok:false,t:'Journée haute ('+t.k+' kcal). Isolée, ce n’est rien — c’est la moyenne de la semaine qui compte. Ne compense pas demain.'}); }
     else ex.push({ok:true,t:'Calories au niveau ('+t.k+' / '+C.kcal+').'});
-    if(t.g<330){ n-=Math.ceil((330-t.g)/30); ex.push({ok:false,t:'Glucides à '+t.g+' g / '+C.gMin+'. C’est LE levier — monte le féculent (150–200 g sec sur le plat) ou ajoute une compote / banane / biscuits cuillère.'}); }
+    var gLo=C.gMin-30;
+    if(t.g<gLo){ n-=Math.ceil((gLo-t.g)/30); ex.push({ok:false,t:'Glucides à '+t.g+' g / '+C.gMin+'. C’est LE levier — monte le féculent (150–200 g sec sur le plat) ou ajoute une compote / banane / biscuits cuillère.'}); }
     else ex.push({ok:true,t:'Glucides au niveau ('+t.g+' g / '+C.gMin+') — la priorité n°1 est remplie.'});
     if(t.l>C.lMax){ n-=Math.ceil((t.l-C.lMax)/15); ex.push({ok:false,t:'Lipides à '+t.l+' g (max '+C.lMax+'). Vérifie les sauces crémeuses — 1 à 2 par semaine, pas plus.'}); }
     else ex.push({ok:true,t:'Lipides sous contrôle ('+t.l+' g / '+C.lMax+' max).'});
-    if(t.p<135){ n-=1; ex.push({ok:false,t:'Protéines à '+t.p+' g / '+C.pMin+' — rare chez toi. Une boîte de thon ou 2 œufs et c’est réglé.'}); }
+    if(t.p<(C.pFloor||140)){ n-=1; ex.push({ok:false,t:'Protéines à '+t.p+' g / '+C.pMin+' — rare chez toi. Une boîte de thon ou 2 œufs et c’est réglé.'}); }
     else ex.push({ok:true,t:'Protéines couvertes ('+t.p+' g) — le non-sujet habituel.'});
     return {n:Math.max(1,Math.min(10,n)),ex:ex};
   }
@@ -610,6 +612,8 @@ var NUTRIA=(function(){
       document.querySelectorAll('#nutria .pane').forEach(function(x){x.classList.remove('on');});
       b.classList.add('on'); $('na-p-'+b.dataset.p).classList.add('on'); $('nutria').scrollTop=0;
       if(b.dataset.p==='semaine'&&typeof NP!=='undefined') NP.renderWeek();
+      // Cuisine (29/11) : page d'accueil de l'onglet ; les autres volets s'ouvrent depuis ses « Outils »
+      if(typeof CUISINE!=='undefined'){ if(b.dataset.p==='cuisine') CUISINE.show(); else CUISINE.leave(); }
     };});
     document.querySelectorAll('#nutria [data-fam]').forEach(function(b){ b.onclick=function(){
       document.querySelectorAll('#nutria [data-fam]').forEach(function(x){x.classList.remove('on');});
@@ -627,7 +631,7 @@ var NUTRIA=(function(){
       document.querySelectorAll('#nutria .chip').forEach(function(c){ c.classList.toggle('on',filtres.has(c.dataset.f)); });
       renderListe();
     };
-    $('na-list').onclick=function(e){ var b=e.target.closest('.rc'); if(b) ouvrir(b.dataset.id,false,{p:b.dataset.vp||null,f:b.dataset.vf||null}); };
+    $('na-list').onclick=function(e){ var b=e.target.closest('.rc'); if(b&&String(b.dataset.id).indexOf('pw:')===0&&typeof CUISINE!=='undefined'){ CUISINE.openKept(b.dataset.id.slice(3)); return; } if(b) ouvrir(b.dataset.id,false,{p:b.dataset.vp||null,f:b.dataset.vf||null}); };
     $('na-have').onclick=function(){ haveOpen=!haveOpen; renderPantry(); };
     $('na-pantry').onclick=function(e){
       var c=e.target.closest('[data-hclear]'); if(c){ have.clear(); renderListe(); return; }
@@ -731,25 +735,40 @@ var NUTRIA=(function(){
     },
     refresh:function(){ _pc=null; renderListe(); renderJournee(); var wp=$('na-p-semaine'); if(wp&&wp.classList.contains('on')) NP.renderWeek(); }
   };
+  /* Plats de la semaine gardés (⭐, cuisine.js) → catalogue Recettes, id « pw:<id> » (29/11) */
+  function syncKept(){
+    for(var i=R.length-1;i>=0;i--) if(R[i].pw) R.splice(i,1);
+    if(typeof CUISINE==='undefined') return;
+    CUISINE.keptList().forEach(function(p){ var m=p.macros_portion||{};
+      var ing=p.ingredients.concat(p.sauce?p.sauce.ingredients:[]).map(function(g){ return (g.quantite+' '+g.nom).trim(); });
+      R.push({id:'pw:'+p.id,n:p.titre,emoji:'⭐',plats:p.portions||2,t:p.temps_min||20,kcal:m.kcal,p:m.proteines,g:m.glucides,l:m.lipides,noswapf:true,pw:true,star:false,
+        ing:ing,s:p.etapes.map(function(e){ return [e.plaque==null?0:e.plaque,e.texte]; }),notes:p.notes||[]});
+    });
+    _pc=null;
+  }
+  function applyCibles(){ if(typeof CUISINE!=='undefined') CUISINE.applyTo(C); }
   function init(){
     if(inited) return; inited=true;
     if(typeof NP!=='undefined') NP.init(NP_AD);
     renderProfil(); renderSauces(); renderSnacks(); bind();
   }
   function open(){
-    init(); ensure();
+    init(); ensure(); applyCibles();
     if(typeof NP!=='undefined') NP.sync();
+    syncKept(); renderProfil();
     renderListe(); renderJournee(); renderCalc();
+    // Toujours sur « Plats de la semaine » à l'ouverture (29/11)
+    if(typeof CUISINE!=='undefined'){ CUISINE._view({t:'list'}); var tc=document.querySelector('#nutria .tab[data-p="cuisine"]'); if(tc) tc.click(); }
     $('nutria').classList.add('on');
     document.body.style.overflow='hidden';
     var m=$('settingsModal'); if(m) m.classList.remove('open');
   }
   function close(){
-    fermer();
+    fermer(); if(typeof CUISINE!=='undefined') CUISINE.leave();
     $('nutria').classList.remove('on');
     document.body.style.overflow='';
   }
-  return {open:open,close:close,_totals:jTotals,_note:noteJour,_calc:calcTotals,_scale:scaleIng,_var:applyVar,_sugg:suggest,_sce:isSauceIng,_filtre:filtre,_have:have,_setQ:function(v){q=v;},_needs:needs};
+  return {_syncKept:function(){ syncKept(); renderListe(); },_cibles:function(){ applyCibles(); renderJournee(); renderCalc(); },open:open,close:close,_totals:jTotals,_note:noteJour,_calc:calcTotals,_scale:scaleIng,_var:applyVar,_sugg:suggest,_sce:isSauceIng,_filtre:filtre,_have:have,_setQ:function(v){q=v;},_needs:needs};
 })();
 function nutriAOpen(){ NUTRIA.open(); }
 function nutriAClose(){ NUTRIA.close(); }

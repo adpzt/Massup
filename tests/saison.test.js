@@ -29,7 +29,7 @@ test("bascule : masse jusqu'au 03/01/2027, Sèche dès le lundi 04/01/2027", () 
   assert.equal(run("SAISON.realIdAt('2027-01-03')"), "masse");
   assert.equal(run("SAISON.realIdAt('2027-01-04')"), "seche");
   assert.equal(run("SAISON.idAt('2026-11-04')"), "masse");
-  assert.equal(run("SAISON.cfg('2027-02-01').nut.kcal.goal"), 2450);
+  assert.equal(run("SAISON.cfg('2027-02-01').nut.kcal.goal"), 2250);
 });
 
 test("aperçu : la semaine en cours s'affiche en Sèche, les semaines passées et les séances restent en masse", () => {

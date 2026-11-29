@@ -201,6 +201,9 @@ var BILAN=(function(){
     var wk=null; try{ wk=wrPendingWeek(); }catch(e){}
     if(wk) L.push(['📊','Bilan de la semaine prêt',dshort(wk),"wrOpen('"+wk+"')"]);
     else { var ww=null; try{ ww=wrWaitWeek(); }catch(e){} if(ww){ var wi=wrWaitInfo(ww); L.push(['📊','Bilan de la semaine',wi.lbl,wi.act]); } } // 09/11 · 23/11 : nuit du dimanche puis ↻
+    // 29/11 : plat de la semaine prévu ce soir (cuisine.js) → ouvre directement sa fiche
+    var tp=null; try{ tp=(typeof CUISINE!=='undefined')?CUISINE.todayPlat():null; }catch(e){}
+    if(tp){ var tt=String(tp.titre).split(/[,(]/)[0].trim(); L.push(['🍳','À cuisiner ce soir',tt.length>22?tt.slice(0,21)+'…':tt,'CUISINE.openToday()']); }
     var mk=null; try{ mk=mrPendingMonth(); }catch(e){}
     if(mk) L.push(['🗓️','Bilan du mois prêt',mrMonthLabel(mk).split(' ')[0],"mrOpen('"+mk+"')"]);
     if(!L.length) return '';

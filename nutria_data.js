@@ -10,7 +10,9 @@
 var NUTA=(function(){
 
 /* Cibles révisées 24/08 (2e vague) : journée idéale = 360 g gluc · 150 g prot · 80 g lip */
-var CIBLES={kcal:2900,pMin:150,pMax:150,gMin:360,gMax:360,lMax:80,platKMin:900,platKMax:1200,platLMax:35,platGMin:130,platPMin:50};
+/* 29/11 : valeurs de départ seulement — cuisine.js (CUISINE.applyTo) les remplace à chaque ouverture par les cibles du jour
+   (palier lipides 01/12, sèche 04/01) ou celles de la semaine importée. */
+var CIBLES={kcal:3000,pMin:160,pMax:160,pFloor:140,gMin:400,gMax:400,lMax:85,platKMin:1150,platKMax:1400,platLMax:35,platGMin:130,platPMin:50};
 
 /* Base SANS le beurre — le beurre est une option à cocher dans la Journée.
    parts = éléments sélectionnables un à un dans la Journée (retour Adrien 24/08 :
@@ -27,8 +29,9 @@ var PDJ={id:'pdj',n:'Petit-déjeuner',emoji:'🍳',kcal:655,p:38,g:99,l:22,
   {id:'pancake',n:'Pancake protéiné',emoji:'🥞',k:149,p:9.2,g:21.5,l:2.7,def:0,max:6}],
  beurre:{n:'10–15 g de beurre',k:90,l:10}};
 
-var SHAKER={id:'shaker',n:'Shaker (filet de sécurité)',emoji:'🥤',kcal:540,p:35,g:73,l:10,
- items:['300 ml lait d’amande (toujours — pas de lait demi-écrémé)','70 g flocons d’avoine','30 g whey vanille ou fraise','1 banane','40 g fruits rouges surgelés','5 g créatine si pas déjà prise']};
+/* Shaker V3 (29/11, Prise2mass/nutrition.md §7.1) — l'ancien au lait d'amande (540 kcal) était faux */
+var SHAKER={id:'shaker',n:'Shaker',emoji:'🥤',kcal:460,p:36,g:65,l:8,
+ items:['300 ml boisson soja enrichie en calcium (Alpro)','1 banane (~115 g)','40–50 g fruits rouges surgelés','25 g flocons d’avoine','30 g whey framboise','5 g créatine','+ 1 dose de collagène · 1 kiwi à part']};
 
 /* Recettes — s: [niveau, texte] · niveau : 'rc' rice cooker · 1–9 plaque vitro · 0 hors feu / prépa */
 var R=[
