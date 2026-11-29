@@ -688,13 +688,13 @@ var BILAN=(function(){
         +(n>1?'<path d="'+line+'" class="bl-cch__line" pathLength="1"/>':'')
         +dots+xl+'</svg>';
       // Jours : 14 derniers, groupés par semaine ; sous la date, l'heure des prises ; à droite − n +
-      var hm=function(ms){ var dt=new Date(ms); return dt.getHours()+'h'+String(dt.getMinutes()).padStart(2,'0'); };
+      var hmT=function(ms){ var dt=new Date(ms); return dt.getHours()+'h'+String(dt.getMinutes()).padStart(2,'0'); };
       var list='', wsPrev=null;
       for(var j=0;j<14;j++){ var dj=addD(nd,-j); if(CS.e[dj]==null&&dj!==nd) break;
         var wsj=rankMonday(dj);
         if(wsj!==wsPrev){ list+='<div class="bl-cday__w">'+(wsj===rankMonday(nd)?'Cette semaine':'Semaine du '+dshort(wsj))+'</div>'; wsPrev=wsj; }
         var pj=creaPrises(dj), tj=creaTimesOf(dj).sort(function(a,b){ return a-b; }), ej=DB.nutrition[dj]||{};
-        var sub=tj.length?tj.map(hm).join(' · '):''; // seulement les heures réellement notées
+        var sub=tj.length?tj.map(hmT).join(' · '):''; // seulement les heures réellement notées
         list+='<div class="bl-cday'+(pj?' is-on':'')+'"><div class="bl-cday__l"><div class="bl-cday__d">'+(dj===nd?'Aujourd’hui':dlab(dj))+'</div>'+(sub?'<div class="bl-cday__t">'+sub+'</div>':'')+'</div>'
           +'<div class="bl-cday__st" role="group" aria-label="Prises de créatine '+(dj===nd?'aujourd’hui':dlab(dj))+'">'
           +'<button type="button" class="bl-cday__b" onclick="BILAN.creaStep(\''+dj+'\',-1)" aria-label="Retirer une prise"'+(pj<=0?' disabled':'')+'>−</button>'
@@ -803,8 +803,9 @@ var BILAN=(function(){
     var k=SLEEP._night(), e=(DB.sleepLog||{})[k]||{};
     if(SLEEP._duration(e.bed,e.wake)!=null) return;
     var key='massup_nightAsk', t=today();
-    try{ if(localStorage.getItem(key)===t) return; localStorage.setItem(key,t); }catch(err){ return; }
-    setTimeout(function(){ if(!S.sheet&&!S.screen) openSheet('nuit'); },350);
+    try{ if(localStorage.getItem(key)===t) return; }catch(err){ return; }
+    // 29/11 : marqué « demandé » seulement une fois la feuille ouverte (un plantage ne grille plus la demande du jour)
+    setTimeout(function(){ if(S.sheet||S.screen) return; openSheet('nuit'); if(S.sheet==='nuit'){ try{ localStorage.setItem(key,t); }catch(err){} } },350);
   }
 
   /* ── Actions ── */
