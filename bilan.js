@@ -19,6 +19,10 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-11-29c',t:'Mode duo dans le LiveUp (29 novembre)',items:[
+      ['🔗','Menu ☰ → touche le nom d’un exo → « En duo avec » → choisis le 2e. L’app alterne une série chacun : 30 s pour changer de poste après le 1er, ton repos normal après le 2e.'],
+      ['✅','Chaque exo garde ses séries, son poids et sa note. Quand l’un a fini, l’autre continue seul. « Défaire le duo » au même endroit.']
+    ]},
     {id:'2026-11-29b',t:'LiveUp et créatine (29 novembre, suite)',items:[
       ['🧤','Au lancement d’un LiveUp : « Enfile tes gants », 3-4 rappels, et 1-2 exos utiles à ajouter en fin de séance (pecs et épaules en PULL, biceps et face pull en PUSH).'],
       ['☰','Nouveau menu burger : en cours, à suivre (⠿ pour réordonner, ▶ pour y aller), faits, passés. Les autres actions sont dans « ⋯ ».'],

@@ -24,6 +24,9 @@ var AS_FEELS=[
   {v:'dur',ico:'&#x1F975;',lbl:'Dur'},
   {v:'echec',ico:'&#x1F4A5;',lbl:'&#xC0; l\'&#xE9;chec'}
 ];
+// 29/11 (Adrien) : mode DUO (superset) — 2 exos qui alternent une série chacun. Après A : 30 s pour changer de poste ;
+// après B : le repos normal (le plus long des deux). Chaque exo garde ses séries, son poids et sa note.
+var AS_DUO_SWITCH=30;
 var AS_INTER_REST=120; // passé 90→120 s le 05/08 (grille « récup optimale », PCr ~85-90% à 2 min)
 var AS_HYPE=[
   'Chaque rep te rapproche du toi de janvier.',
@@ -1623,7 +1626,8 @@ function asRenderIntro(x){
   var h='<div class="as-intro">';
   if(AS.introIdx===0){
     var hasImg=x.img&&IMGS[x.img];
-    h+='<div class="as-exo-kicker">Exercice '+(AS.cur+1)+'</div>';
+    var _ip=asDuoPartner(x);
+    h+='<div class="as-exo-kicker">Exercice '+(AS.cur+1)+(_ip>=0?' &#xB7; &#x1F517; duo avec '+AS.exos[_ip].name:'')+'</div>';
     h+='<div class="as-exo-name xl">'+x.name+'</div>';
     h+='<div class="as-exo-target">'+x.n+' s&#xE9;rie'+(x.n>1?'s':'')+' &#xD7; '+(x.rHi?fsRangeStr(x)+' reps':cntFmt(x,x.reps))+(x.uni?'/c&#xF4;t&#xE9;':'')
       +(x.rest>0?' &#xB7; repos '+(x.rest>=90?formatTime(x.rest):x.rest+'s'):'')+'</div>';
@@ -1669,7 +1673,8 @@ function asRenderWork(x){
   asEnsureWorkTimer(x);
   asEvoSync(x);
   var h='<div class="as-work">';
-  h+='<div class="as-exo-kicker">'+AS.sname+'</div>';
+  var _wp=asDuoPartner(x);
+  h+='<div class="as-exo-kicker">'+(_wp>=0?'&#x1F517; Duo avec '+AS.exos[_wp].name:AS.sname)+'</div>';
   h+='<div class="as-exo-name lg">'+x.name+'</div>';
   if(x.evo&&!x.bonusMode) h+='<div class="as-evo-chip">&#x26A1; &#xC9;volution '+x.evo.from+'&#x2192;'+x.evo.to+' '+x.unite+' &#xB7; plan '+asEvoPlanStr(x)+'</div>';
   if(x.bonusMode){
@@ -1724,6 +1729,31 @@ function asDefReps(x){
   if(x&&!x.repT&&(!x.cnt||x.cnt==='reps')){ var r=null; try{ r=asCurReps(x); }catch(e){} if(r>0) return r; }
   return x?x.reps:null;
 }
+
+// ── Mode DUO (29/11) : lien réciproque x.duo = clé du partenaire. A = celui qui vient en premier dans la liste. ──
+function asDuoPartner(x){
+  if(!x||!x.duo||!AS||!AS.exos) return -1;
+  for(var i=0;i<AS.exos.length;i++){ var e=AS.exos[i]; if(e!==x&&e.key===x.duo&&e.duo===x.key) return i; }
+  return -1;
+}
+// Le partenaire attend encore des séries (pas terminé, pas passé, pas en séries bonus)
+function asDuoActive(x){ var pi=asDuoPartner(x); return pi>=0&&AS.exos[pi].status==='pending'&&!x.bonusMode?pi:-1; }
+function asDuoLink(i,j){
+  var a=AS.exos[i], b=AS.exos[j]; if(!a||!b||a===b) return;
+  [a,b].forEach(function(x){ var pi=asDuoPartner(x); if(pi>=0) delete AS.exos[pi].duo; delete x.duo; });
+  a.duo=b.key; b.duo=a.key;
+  // B se place juste après A (ils se suivent dans la liste)
+  var curObj=AS.exos[AS.cur];
+  AS.exos.splice(AS.exos.indexOf(b),1); AS.exos.splice(AS.exos.indexOf(a)+1,0,b);
+  AS.cur=Math.max(0,AS.exos.indexOf(curObj));
+  _asShMenu=null; asSave(); asRender();
+  showToast('&#x1F517; Duo cr&#xE9;&#xE9; &#xB7; une s&#xE9;rie chacun');
+}
+function asDuoUnlink(i){
+  var x=AS.exos[i]; if(!x) return; var pi=asDuoPartner(x);
+  if(pi>=0) delete AS.exos[pi].duo; delete x.duo;
+  _asShMenu=null; asSave(); asRender(); showToast('Duo d&#xE9;fait');
+}
 function asSetDone(){
   var x=AS.exos[AS.cur];
   updateWorkoutPushTimer(null);
@@ -1733,7 +1763,9 @@ function asSetDone(){
   var isLastSet=!x.bonusMode&&AS.setIdx>=x.n;
   var hasNext=asPendingAfter()>=0;
   asSound('set');
-  if(!isLastSet) asStartRest(x.rest,'ask');
+  var _dp=asDuoActive(x);
+  if(_dp>=0){ var _isA=AS.exos.indexOf(x)<_dp; asStartRest(_isA?AS_DUO_SWITCH:Math.max(x.rest||0,AS.exos[_dp].rest||0),'ask'); } // duo : 30 s après A, repos complet après B
+  else if(!isLastSet) asStartRest(x.rest,'ask');
   else if(hasNext) asStartRest(AS_INTER_REST,'ask');
   else { AS.phase='ask'; asStopRest(); }
   asSave(); asRender();
@@ -1889,6 +1921,14 @@ function asValidateSet(){
     asSave(); asRender(); return;
   }
   var isLastSet=x.sets.length+(x.skippedSets||0)>=x.n;
+  // Duo : on bascule sur le partenaire (son 1er passage commence par son intro : poids, consignes)
+  var _dp=asDuoActive(x);
+  if(_dp>=0){
+    if(isLastSet) x.status='done';
+    var y=AS.exos[_dp]; AS.cur=_dp; AS.setIdx=asNextSetIdx(y); AS.introIdx=0;
+    AS.phase=(y.sets.length||(y.skippedSets||0))?(AS.restEnd?'rest':'work'):'intro';
+    asSave(); asRender(); return;
+  }
   if(!isLastSet){
     AS.setIdx=asNextSetIdx(x);
     AS.phase=AS.restEnd?'rest':'work';
@@ -1920,7 +1960,7 @@ function asRenderRest(x,inter){
     +'<circle id="as-ring-fg" cx="60" cy="60" r="54" fill="none" stroke="'+(inter?'var(--yellow)':'var(--sess-c,var(--acc))')+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(AS.restTotal?(C*(1-rem/AS.restTotal)).toFixed(1):0)+'" transform="rotate(-90 60 60)"/></svg>'
     +'<div class="as-ring-center"><div class="as-ring-time" id="as-rest-time">'+formatTime(rem)+'</div><div class="as-ring-sub">'+(inter&&nxt?'ensuite&#x202F;:':'prochaine s&#xE9;rie')+'</div></div></div>';
   if(inter&&nxt) h+='<div class="as-next-exo">&#x1F449; '+nxt.name+'</div>';
-  else if(!inter) h+='<div class="as-next-exo dim">'+(x.bonusMode?'S&#xE9;rie bonus':'S&#xE9;rie '+AS.setIdx+'/'+x.n)+' &#xB7; '+x.weight+' '+x.unite+'</div>';
+  else if(!inter) h+='<div class="as-next-exo'+(x.duo?'':' dim')+'">'+(x.duo?'&#x1F517; '+x.name+' &#xB7; ':'')+(x.bonusMode?'S&#xE9;rie bonus':'S&#xE9;rie '+AS.setIdx+'/'+x.n)+' &#xB7; '+x.weight+' '+x.unite+'</div>';
   // 01/11 (Adrien) : boutons d'abord, puis la barre de séries ; la bulle de stats « depuis tes débuts » est retirée du repos
   h+='<div class="as-rest-btns"><button class="as-ghost-btn" onclick="asAddRest(30)">+30s</button>'
     +(inter?'<button class="as-ghost-btn" onclick="asOneMoreSet()">&#x21BB; S&#xE9;ries bonus</button>':'')
@@ -2014,13 +2054,21 @@ function asShMenuHtml(x,i){
   var b='';
   if(!exoIsCardio(x.key)) b+='<button onclick="_asShMenu=null;asToggleMainAt('+i+')">'+(liveExoSide(x)?'&#x2B50; Compter en principal':'&#x1F381; Passer en bonus')+'</button>';
   if(x.status==='pending'&&!liveExoSide(x)) b+='<button onclick="_asShMenu=null;asSkipAt('+i+')">&#x23ED; Passer l&#x2019;exo</button>';
+  if(x.status==='pending'&&!exoIsCardio(x.key)){
+    if(asDuoPartner(x)>=0) b+='<button onclick="asDuoUnlink('+i+')">&#x1F517; D&#xE9;faire le duo</button>';
+    else {
+      var cand=AS.exos.map(function(e,k){ return k; }).filter(function(k){ var e=AS.exos[k]; return k!==i&&e.status==='pending'&&!exoIsCardio(e.key)&&asDuoPartner(e)<0; });
+      if(cand.length) b+='<div class="as-b2-duo"><span>&#x1F517; En duo avec</span>'+cand.map(function(k){ return '<button onclick="asDuoLink('+i+','+k+')">'+AS.exos[k].name+'</button>'; }).join('')+'</div>';
+    }
+  }
   if(x.status==='done') b+='<button onclick="_asShMenu=null;asBonusAt('+i+')">&#xFF0B; S&#xE9;ries bonus</button>';
   if(asExoDeletable(x)) b+='<button class="danger" onclick="_asShMenu=null;asDeleteAt('+i+')">&#x2715; Retirer</button>';
   return b?'<div class="as-b2-menu">'+b+'</div>':'';
 }
 // Le nom (et sa ligne d'infos) est un bouton : il déplie / replie les actions sous la ligne
 function asShName(x,i,sub){
-  return '<button type="button" class="as-b2-nm" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')"><b>'+x.name+'</b><small>'+(sub!=null?sub:asShTag(x)+asShMeta(x))+'</small></button>';
+  var pi=asDuoPartner(x), duo=pi>=0?'<span class="as-b2-duotag">&#x1F517; duo avec '+AS.exos[pi].name+'</span>':'';
+  return '<button type="button" class="as-b2-nm" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')"><b>'+x.name+'</b>'+duo+'<small>'+(sub!=null?sub:asShTag(x)+asShMeta(x))+'</small></button>';
 }
 function asSheet(){
   var h='<div class="as-sheet'+(_asSheetOpen?' open':'')+'" id="asSheet" onclick="if(event.target===this)asToggleSheet(false)"><div class="as-sheet-in" id="asSheetIn">';

@@ -2912,3 +2912,8 @@ span.bn-hero-bar i.n-gold,.bn-hero-bar i.n-blue{color:transparent;}
 .as-b2-abort{display:block;width:100%;min-height:44px;margin-top:.4rem;background:transparent;border:0;color:var(--red);font:700 .72rem 'Manrope',system-ui,sans-serif;cursor:pointer}
 .as-still .as-b2-menu{animation:none}
 .as-b2-nm[aria-expanded="true"] b{color:var(--sess-c,var(--acc))}
+/* Mode duo (29/11) */
+.as-b2-duo{flex:1 1 100%;display:flex;flex-wrap:wrap;align-items:center;gap:.35rem}
+.as-b2-duo>span{flex:1 1 100%;font-size:.66rem;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-top:.15rem}
+.as-b2-duo button{flex:1 1 auto}
+.as-b2-duotag{display:block;margin-top:.1rem;font-size:.68rem;font-weight:800;color:var(--sess-c,var(--acc));overflow-wrap:anywhere}
