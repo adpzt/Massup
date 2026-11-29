@@ -427,21 +427,26 @@ var CREA_PRISE=5, CREA_PRISES_MAX_DAY=4;
 function creaPrises(d){ return Math.round(creaDose(d)/CREA_PRISE); }
 function creaPrisesWeek(ws){ var t=todayStr(), n=0; for(var i=0;i<7;i++){ var d=rankAddDays(ws,i); if(d<=t) n+=creaPrises(d); } return n; }
 function creaTimesOf(d){ var e=DB.nutrition&&DB.nutrition[d]; return (e&&Array.isArray(e.creaT)?e.creaT:[]).slice(); }
+// 29/11 (Adrien : « à 1 h ou 2 h du mat, c'est comme le jour d'avant, je ne dors pas encore ») : avant 5 h, une prise
+// compte pour la veille. L'heure n'est gardée que pour une prise notée sur le moment (pas une correction après coup).
+var CREA_NIGHT_H=5;
+function creaNowDay(){ var t=todayStr(); return new Date().getHours()<CREA_NIGHT_H?rankAddDays(t,-1):t; }
 function creaAddPrise(d){
   var g=creaDose(d); if(g>=CREA_PRISE*CREA_PRISES_MAX_DAY) return false;
   var e=ensureNutriDay(d); e.crea=g+CREA_PRISE;
-  if(!Array.isArray(e.creaT)) e.creaT=[]; e.creaT.push(Date.now());
+  if(d===creaNowDay()){ if(!Array.isArray(e.creaT)) e.creaT=[]; e.creaT.push(Date.now()); }
   pruneNutriDay(d); saveDB(); renderBilanWeekNut(); return true;
 }
 function creaRemovePrise(d){
   var g=creaDose(d); if(g<=0) return false;
   var e=ensureNutriDay(d); e.crea=Math.max(0,g-CREA_PRISE);
-  if(Array.isArray(e.creaT)&&e.creaT.length){ e.creaT.pop(); if(!e.creaT.length) delete e.creaT; }
+  if(Array.isArray(e.creaT)&&e.creaT.length>Math.round(e.crea/CREA_PRISE)){ e.creaT.pop(); }
+  if(Array.isArray(e.creaT)&&!e.creaT.length) delete e.creaT;
   var a=creaAutoOf(e); if(a>e.crea){ if(e.crea>0) e.creaAuto=e.crea; else delete e.creaAuto; }
   pruneNutriDay(d); saveDB(); renderBilanWeekNut(); return true;
 }
 // Dernier jour de la semaine (jusqu'à aujourd'hui) qui a une prise — c'est lui que « −1 » retire
-function creaLastPriseDay(ws){ var t=todayStr(); for(var i=6;i>=0;i--){ var d=rankAddDays(ws,i); if(d<=t&&creaDose(d)>0) return d; } return null; }
+function creaLastPriseDay(ws){ var t=creaNowDay()>todayStr()?creaNowDay():todayStr(); for(var i=6;i>=0;i--){ var d=rankAddDays(ws,i); if(d<=t&&creaDose(d)>0) return d; } return null; }
 function noteWeekClosed(ws){ return Date.now()>=new Date(rankAddDays(ws,6)+'T20:00:00').getTime(); }
 function noteRefreshAt(){ try{ return Number(localStorage.getItem('massup_refreshAt'))||0; }catch(e){ return 0; } }
 function noteCanGrave(ws){

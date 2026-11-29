@@ -178,7 +178,7 @@ function asMakeExo(key,extra,eDef,sDef){
   var ev=asEvoOf(key);
   // Fourchette de reps (système « une seule charge », 28/10) : le bas = la cible, le haut = rHi
   var rg=(!e.repTarget&&REP_RANGE[key])?REP_RANGE[key].r:null;
-  return {key:key,name:e.name,img:e.img||null,cue:e.cue||'',bless:e.bless||'',
+  return {key:key,name:e.name,img:e.img||null,cue:e.cue||'',bless:e.bless||'',focus:e.focus||null,
     tips:(e.tips||[]).slice(0,3),errs:(e.errs||[]).slice(0,2),
     unite:e.unite||'kg',cnt:e.cnt||null,rest:e.rest||60,inc:e.inc||1,repT:!!e.repTarget,uni:!!e.uni,
     n:t.n,reps:rg?rg[0]:t.reps,rHi:rg?rg[1]:null,w0:getCurrentWeight(key),weight:ev?ev.to:getCurrentWeight(key),
@@ -617,6 +617,7 @@ function asRenderBubble(){
   if(!AS||open){ b.style.display='none'; return; }
   var txt;
   if(AS.step==='setup'||AS.step==='ready') txt='LiveUp en pr&#xE9;paration';
+  else if(AS.step==='brief') txt=(AS.sname||'LiveUp')+' &#xB7; c&#x2019;est parti';
   else if(AS.step==='warmup') txt=(AS.sname||'LiveUp')+' &#xB7; &#xE9;chauffement';
   else if(AS.step==='stretchend') txt='Bilan du LiveUp en attente'; // état hérité d'avant le 04/08
   else if(AS.step==='end'||AS.step==='report') txt='Bilan du LiveUp en attente';
@@ -643,6 +644,7 @@ function asRender(){
   if(AS.step==='setup') html=asRenderSetup();
   else if(AS.step==='setup2') html=asRenderSetup2();
   else if(AS.step==='ready') html=asRenderReady();
+  else if(AS.step==='brief') html=asRenderBrief();
   else if(AS.step==='warmup') html=asRenderWarmup();
   else if(AS.step==='exo') html=asRenderExo();
   else if(AS.step==='stretchend') html=asRenderEnd(); // état hérité (étape supprimée le 04/08)
@@ -1426,10 +1428,53 @@ function asGoReal(){
   initReminders();
   DB.reminders.workoutStartedDate=todayStr();
   saveDB();
-  AS.startTs=Date.now(); AS.step='warmup'; AS.cur=0; AS.setIdx=1; AS.phase='intro'; AS.introIdx=0;
+  // 29/11 (Adrien) : avant l'échauffement, un écran « brief » — enfile tes gants, 3 rappels, 1-2 exos à ajouter en fin de séance
+  var _brief=AS.sid&&AS.sid!=='sm';
+  AS.startTs=Date.now(); AS.step=_brief?'brief':'warmup'; AS.cur=0; AS.setIdx=1; AS.phase='intro'; AS.introIdx=0;
   asSound('go');
   asSave(); asRender();
 }
+// ── Étape BRIEF (29/11, demande Adrien) : « enfile tes gants » + rappels simples + exos utiles à ajouter en fin de séance ──
+// Suggestions : muscles prioritaires pour SON corps qui ne travaillent PAS dans la séance du jour (frais, donc
+// 4 séries pleinement utiles) — PULL : pecs (il en veut plus) + épaules latérales (le V) ; PUSH : biceps (bras =
+// priorité n°1) + face pull (arrière d'épaule, posture). Un tap = ajouté en BONUS à la fin de la liste.
+var AS_BRIEF_SUGG={
+  pull:[['pecdeck','Pecs','ta priorité · ils sont frais pendant un PULL'],['elev_lat','Épaules','la largeur du V · bras par bras en appui']],
+  push:[['curl_incline_neutre','Biceps','les bras d’abord · le biceps est frais pendant un PUSH'],['face_pull','Épaules','arrière d’épaule et posture · libre pendant un PUSH']],
+  legs:[['curl_incline_neutre','Biceps','les bras d’abord'],['elev_lat','Épaules','la largeur du V']]
+};
+function asBriefTips(){
+  var keys=AS.exos.map(function(x){ return x.key; }), main=AS.exos.filter(function(x){ return !liveExoSide(x); }).length, t=[];
+  t.push(['&#x1F3AF;','Objectif : '+main+' exo'+(main>1?'s':'')+' principaux','Reste dans la fourchette, l’échec seulement à la dernière série.']);
+  if(keys.indexOf('face_pull')>=0) t.push(['&#x1F525;','Ne lâche pas la fin','Le face pull compte autant que le 1er exo : s’il est pris, glisse-le entre deux séries.']);
+  else t.push(['&#x1F525;','Ne lâche pas la fin','Les derniers exos comptent autant que le premier.']);
+  t.push(['&#x1F9E4;','Poignets droits, coudes calés','La charge propre avant la charge lourde : tes articulations te diront merci.']);
+  try{ if(typeof creaNowDay==='function'&&creaPrises(creaNowDay())===0) t.push(['&#x1F48A;','Créatine','Pas encore prise aujourd’hui : 5 g avant ou après la séance.']); }catch(e){}
+  return t;
+}
+function asRenderBrief(){
+  var h=asHeader('C&#x2019;est parti',AS.sname||'',false);
+  h+='<div class="as-scroll"><div class="as-brief">';
+  h+='<div class="as-brief-hero"><div class="as-brief-glove" aria-hidden="true">&#x1F9E4;</div><div class="as-brief-t">Enfile tes gants</div></div>';
+  h+='<div class="as-lbl">Rappels</div><div class="as-brief-tips">';
+  asBriefTips().forEach(function(r,i){ h+='<div class="as-brief-tip" style="animation-delay:'+(0.5+0.12*i).toFixed(2)+'s"><span aria-hidden="true">'+r[0]+'</span><div><b>'+r[1]+'</b><small>'+r[2]+'</small></div></div>'; });
+  h+='</div>';
+  var sug=(AS_BRIEF_SUGG[AS.stype]||[]).filter(function(r){ var i=findExoIndex(r[0]); return i&&i.exo&&!AS.exos.some(function(x){ return x.key===r[0]&&!x.added; }); });
+  if(sug.length){
+    var vol={}; try{ vol=muscleVolume(rankMonday(todayStr()),todayStr()); }catch(e){}
+    h+='<div class="as-lbl">En plus, à la fin <span class="as-lbl-hint">ajouté en bonus, hors note</span></div><div class="as-brief-sugg">';
+    sug.forEach(function(r){
+      var on=AS.exos.some(function(x){ return x.key===r[0]; }), n=Math.round(vol[r[1]]||0);
+      h+='<div class="as-brief-s"><div style="min-width:0"><b>'+getExoName(r[0])+'</b><small>'+r[1]+' : '+n+' série'+(n>1?'s':'')+' cette semaine · '+r[2]+'</small></div>'
+        +(on?'<span class="as-brief-ok">&#x2713; ajouté</span>':'<button class="as-cta-mini" onclick="asAddKey(\''+r[0]+'\')">&#xFF0B; Ajouter</button>')+'</div>';
+    });
+    h+='</div>';
+  }
+  h+='</div></div>';
+  h+='<div class="as-foot"><button class="as-cta" onclick="asBriefDone()">&#xC9;chauffement &#x203A;<span class="as-cta-sub">5 min, pas plus</span></button></div>';
+  return h;
+}
+function asBriefDone(){ AS.step='warmup'; asSave(); asRender(); }
 // ── Étape ÉCHAUFFEMENT (02/08 — même esprit que les étirements de fin) ──
 function asRenderWarmup(){
   var first=AS.exos[0];
@@ -1596,6 +1641,8 @@ function asRenderIntro(x){
         h+='<div class="as-record-chip first">&#x1F3C6; Premi&#xE8;re fois &#x2014; la perf du jour pose le record.</div>';
       }
     }catch(e){}
+    // 29/11 (Adrien) : consigne « focus » mise en avant en BLEU (ex. élévation bras par bras en appui) — reflet one-shot
+    if(x.focus) h+='<div class="as-focus" role="note"><b>&#x1F535; '+x.focus[0]+'</b><span>'+x.focus[1]+'</span></div>';
     if(hasImg) h+='<div class="as-demo"><img src="'+IMGS[x.img]+'" alt="'+x.name+'" loading="lazy"/></div>';
     h+='<div class="as-cue">&#x27A1; '+x.cue+(x.bless?'<div class="cue-bless">&#x1FA79; '+x.bless+'</div>':'')+'</div>';
     h+='<div class="as-lbl" style="text-align:center;">Poids de travail <span class="as-lbl-hint">cette s&#xE9;ance seulement &#xB7; r&#xE9;f. '+x.w0+' '+x.unite+'</span></div>'+asWeightRow(x);
@@ -1948,6 +1995,28 @@ function asFinishWorkout(){
 // le rituel posture y devient une routine quotidienne, et l'abdo du jour se choisit AU SETUP.)
 
 // ── Sheet liste exos (v3 02/08 : drag & drop, croix rouge, vue ajout, 3 boutons) ──
+// ── Menu burger v2 (29/11, Adrien : « tu peux faire mieux en logique et en présentation » ; v1 archivée dans
+// archive/liveup_burger_v1_2026-11-29/). Logique : EN COURS (carte) → À SUIVRE (dans l'ordre, ⠿ pour réordonner,
+// ▶ pour y aller) → FAITS → PASSÉS. Une seule grosse action par ligne ; le reste (principal ↔ bonus, passer, retirer)
+// dans « ⋯ » qui se déplie sous la ligne. Volume de la semaine replié. Mêmes fonctions qu'avant (asJumpTo, asSkipAt…).
+var _asShMenu=null, _asShVol=false;
+function asShMenu(i){ _asShMenu=_asShMenu===i?null:i; asRender(); }
+function asShVol(){ _asShVol=!_asShVol; asRender(); }
+function asShMeta(x){
+  var done=Math.min(x.sets.length,x.n), extra=x.sets.length>x.n?x.sets.length-x.n:0;
+  return done+'/'+x.n+' s&#xE9;ries'+(extra?' &#xB7; +'+extra+' bonus':'')+(x.repT&&cntU(x)===x.unite?'':' &#xB7; '+x.weight+' '+x.unite);
+}
+function asShTag(x){ return exoIsCardio(x.key)?'':liveExoSide(x)?'<span class="as-b2-tag">bonus</span>':'<span class="as-b2-tag on">&#x2B50; principal</span>'; }
+function asShMenuHtml(x,i){
+  if(_asShMenu!==i) return '';
+  var b='';
+  if(!exoIsCardio(x.key)) b+='<button onclick="_asShMenu=null;asToggleMainAt('+i+')">'+(liveExoSide(x)?'&#x2B50; Compter en principal':'&#x1F381; Passer en bonus')+'</button>';
+  if(x.status==='pending'&&!liveExoSide(x)) b+='<button onclick="_asShMenu=null;asSkipAt('+i+')">&#x23ED; Passer l&#x2019;exo</button>';
+  if(x.status==='done') b+='<button onclick="_asShMenu=null;asBonusAt('+i+')">&#xFF0B; S&#xE9;ries bonus</button>';
+  if(asExoDeletable(x)) b+='<button class="danger" onclick="_asShMenu=null;asDeleteAt('+i+')">&#x2715; Retirer</button>';
+  return b?'<div class="as-b2-menu">'+b+'</div>':'';
+}
+function asShMoreBtn(i){ return '<button class="as-b2-more" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')" title="Plus d&#x2019;actions">&#x22EF;</button>'; }
 function asSheet(){
   var h='<div class="as-sheet'+(_asSheetOpen?' open':'')+'" id="asSheet" onclick="if(event.target===this)asToggleSheet(false)"><div class="as-sheet-in" id="asSheetIn">';
   h+='<div class="as-sheet-grab"></div>';
@@ -1956,45 +2025,57 @@ function asSheet(){
     h+='</div></div>';
     return h;
   }
-  var doneCt=AS.exos.filter(function(x){return x.status==='done';}).length;
-  h+='<div class="as-sheet-title"><span>Ton LiveUp<small>'+doneCt+'/'+AS.exos.length+' exos termin&#xE9;s &#xB7; '+asElapsedMin()+' min</small></span><button class="as-hbtn" onclick="asToggleSheet(false)">&#x2715;</button></div>';
-  AS.exos.forEach(function(x,i){
-    var side=liveExoSide(x);
-    var extraSets=x.sets.length>x.n?x.sets.length-x.n:0;
-    var st=x.status==='done'?'&#x2705;':x.status==='skipped'?(x.pain?'&#x1FA79;':'&#x23ED;'):(i===AS.cur?'&#x25B6;':String(i+1));
-    // Bonus jamais barrés (02/08) ; un écourté COMPTÉ non plus (16/08 — 2/4 séries = du vrai travail)
-    var cls=(i===AS.cur?' cur':'')+(x.status==='done'?' is-done':'')+(x.status==='skipped'&&!side&&!liveExoCounted(x)?' is-skip':'');
-    // Pastille statut tappable (31/08, demande Adrien) : ⭐ = principal (note /20), « bonus » sinon —
-    // un tap la bascule, même en pleine séance (machine HS → le remplaçant devient principal).
-    var pill=exoIsCardio(x.key)?'':' <button class="as-shmain'+(side?'':' on')+'" onclick="asToggleMainAt('+i+')" title="Basculer principal / bonus">'+(side?'bonus':'&#x2B50; principal')+'</button>';
-    h+='<div class="as-shrow'+cls+'" data-i="'+i+'">'
-      +'<span class="as-drag" onpointerdown="asDragStart(event,'+i+')" title="Glisser pour r&#xE9;ordonner">&#x283F;</span>'
-      +'<span class="as-shst">'+st+'</span>'
-      +'<span class="as-shname"><span class="as-shtop">'+x.name+pill+'</span><small>'+Math.min(x.sets.length,x.n)+'/'+x.n+' s&#xE9;ries'+(extraSets?' &#xB7; +'+extraSets+' bonus':'')+' &#xB7; '+x.weight+' '+x.unite+'</small></span>'
-      +'<span class="as-shbtns">'
-      +(x.status==='pending'&&i!==AS.cur?'<button class="go" onclick="asJumpTo('+i+')" title="Faire maintenant">&#x25B6;</button>':'')
-      +(x.status==='pending'&&i!==AS.cur&&!side?'<button onclick="asSkipAt('+i+')" title="Sauter">&#x23ED;</button>':'')
-      +(x.status==='done'?'<button class="go" onclick="asBonusAt('+i+')" title="S&#xE9;ries bonus">&#xFF0B;</button>':'')
-      +(x.status==='skipped'?'<button onclick="asRedo('+i+')" title="Reprendre">&#x21BB;</button>':'')
-      +(asExoDeletable(x)?'<button class="del" onclick="asDeleteAt('+i+')" title="Retirer de la s&#xE9;ance">&#x2715;</button>':'')
-      +'</span></div>';
-  });
-  // ── Hypertrophie de la séance : l'avancée par muscle en HOLO ──
-  // 16/08 (demande Adrien) : le holo montre TOUTE la séance prévue, pas seulement les séries
-  // faites — chaque exo encore prévu pèse ses séries PROGRAMMÉES, un exo passé/écourté ne pèse
-  // que ses séries faites, un exo annulé sans série ne pèse rien.
+  var doneCt=AS.exos.filter(function(x){return x.status==='done';}).length, tot=AS.exos.length;
+  h+='<div class="as-sheet-title"><span>Ton LiveUp<small>'+doneCt+'/'+tot+' exos faits &#xB7; '+asElapsedMin()+' min</small></span><button class="as-hbtn" onclick="asToggleSheet(false)" aria-label="Fermer">&#x2715;</button></div>';
+  h+='<div class="as-b2-prog" aria-hidden="true"><i style="width:'+(tot?Math.round(doneCt/tot*100):0)+'%"></i></div>';
+  var cur=AS.exos[AS.cur], idx=AS.exos.map(function(x,i){ return i; });
+  // En cours
+  if(cur&&cur.status==='pending'){
+    h+='<div class="as-b2-sec">En cours</div>';
+    h+='<div class="as-b2-cur"><div class="as-b2-row is-cur"><span class="as-b2-ic" aria-hidden="true">&#x25B6;</span><span class="as-b2-nm"><b>'+cur.name+'</b><small>'+asShMeta(cur)+' '+asShTag(cur)+'</small></span>'+asShMoreBtn(AS.cur)+'</div>'+asShMenuHtml(cur,AS.cur)+'</div>';
+  }
+  // À suivre (réordonnable)
+  var next=idx.filter(function(i){ return i!==AS.cur&&AS.exos[i].status==='pending'; });
+  if(next.length){
+    h+='<div class="as-b2-sec">&#xC0; suivre <span>glisse &#x283F; pour r&#xE9;ordonner</span></div><div class="as-b2-list">';
+    next.forEach(function(i,k){ var x=AS.exos[i];
+      h+='<div class="as-b2-item"><div class="as-b2-row" data-i="'+i+'"><span class="as-drag" onpointerdown="asDragStart(event,'+i+',\'.as-b2-row\')" title="Glisser pour r&#xE9;ordonner">&#x283F;</span>'
+        +'<span class="as-b2-nm"><b>'+x.name+'</b><small>'+asShMeta(x)+' '+asShTag(x)+'</small></span>'
+        +'<button class="as-b2-go" onclick="asJumpTo('+i+')" title="Faire maintenant" aria-label="Faire '+x.name.replace(/"/g,'')+' maintenant">&#x25B6;</button>'+asShMoreBtn(i)+'</div>'+asShMenuHtml(x,i)+'</div>';
+    });
+    h+='</div>';
+  }
+  // Faits (terminés + écourtés avec des séries)
+  var done=idx.filter(function(i){ var x=AS.exos[i]; return x.status==='done'||(x.status==='skipped'&&x.sets.length); });
+  if(done.length){
+    h+='<div class="as-b2-sec">Faits</div><div class="as-b2-list">';
+    done.forEach(function(i){ var x=AS.exos[i], ic=x.status==='done'?'&#x2705;':(x.pain?'&#x1FA79;':'&#x2702;&#xFE0F;');
+      h+='<div class="as-b2-item"><div class="as-b2-row is-done"><span class="as-b2-ic" aria-hidden="true">'+ic+'</span><span class="as-b2-nm"><b>'+x.name+'</b><small>'+asShMeta(x)+' '+asShTag(x)+'</small></span>'
+        +(x.status==='skipped'?'<button class="as-b2-go soft" onclick="asRedo('+i+')" title="Reprendre">&#x21BB;</button>':'')+asShMoreBtn(i)+'</div>'+asShMenuHtml(x,i)+'</div>';
+    });
+    h+='</div>';
+  }
+  // Passés (aucune série)
+  var skip=idx.filter(function(i){ var x=AS.exos[i]; return x.status==='skipped'&&!x.sets.length; });
+  if(skip.length){
+    h+='<div class="as-b2-sec">Pass&#xE9;s</div><div class="as-b2-list">';
+    skip.forEach(function(i){ var x=AS.exos[i];
+      h+='<div class="as-b2-item"><div class="as-b2-row is-skip"><span class="as-b2-ic" aria-hidden="true">'+(x.pain?'&#x1FA79;':'&#x23ED;')+'</span><span class="as-b2-nm"><b>'+x.name+'</b><small>'+(liveExoSide(x)?'bonus &#xB7; z&#xE9;ro malus':'principal &#xB7; compte 0 dans la note')+'</small></span>'
+        +'<button class="as-b2-go soft" onclick="asRedo('+i+')" title="Reprendre">&#x21BB;</button>'+asShMoreBtn(i)+'</div>'+asShMenuHtml(x,i)+'</div>';
+    });
+    h+='</div>';
+  }
+  // Volume de la semaine (replié)
   try{
-    var _hyStart=rankMonday(todayStr());
-    var _hyBase=muscleVolume(_hyStart,todayStr());
-    var _hyLive=AS.savedLogId?{}:asLivePlannedVol();
-    h+='<div class="as-sheet-hype"><div class="as-sheet-hype-title">Hypertrophie hebdo <small>plein = d&#xE9;j&#xE0; fait &#xB7; <span class="holo-txt">holo = s&#xE9;ance pr&#xE9;vue</span></small></div>'
-      +muscleVolumeBarsHtml(_hyBase,_hyLive,true,'holo')+'</div>';
+    var _hyStart=rankMonday(todayStr()), _hyBase=muscleVolume(_hyStart,todayStr()), _hyLive=AS.savedLogId?{}:asLivePlannedVol();
+    h+='<button class="as-b2-fold" aria-expanded="'+_asShVol+'" onclick="asShVol()"><span>&#x1F4CA; Volume de la semaine</span><span class="as-b2-fold-i" aria-hidden="true">&#x203A;</span></button>';
+    if(_asShVol) h+='<div class="as-sheet-hype"><div class="as-sheet-hype-title">Hypertrophie hebdo <small>plein = d&#xE9;j&#xE0; fait &#xB7; <span class="holo-txt">holo = s&#xE9;ance pr&#xE9;vue</span></small></div>'+muscleVolumeBarsHtml(_hyBase,_hyLive,true,'holo')+'</div>';
   }catch(e){}
   h+='<div class="as-sheet-foot">'
-    +'<button class="as-cta-mini" onclick="asSheetShowAdd(true)">&#xFF0B; Ajouter</button>'
+    +'<button class="as-cta-mini" onclick="asSheetShowAdd(true)">&#xFF0B; Ajouter un exo</button>'
     +'<button class="as-ghost-btn" onclick="asFinishNow()">&#x1F3C1; Terminer</button>'
-    +'<button class="as-ghost-btn danger" onclick="asAbort()">Abandonner</button>'
-    +'</div>';
+    +'</div>'
+    +'<button class="as-b2-abort" onclick="asAbort()">Abandonner la s&#xE9;ance</button>';
   h+='</div></div>';
   return h;
 }
@@ -2183,7 +2264,7 @@ function asAddKey(key){
   showToast('&#xFF0B; '+x.name+' ajout&#xE9; &#xE0; ta s&#xE9;ance');
 }
 function asToggleSheet(open){
-  _asSheetOpen=!!open;
+  _asSheetOpen=!!open; if(!open) _asShMenu=null;
   var wasAdd=_asSheetAdd;
   if(!open) _asSheetAdd=false;
   var sh=document.getElementById('asSheet');
@@ -2261,7 +2342,7 @@ function asDragStart(ev,i,sel){
   if(_asDrag) return;
   sel=sel||'.as-shrow';
   var row=ev.target&&ev.target.closest?ev.target.closest(sel):null; if(!row) return;
-  var parent=row.parentNode;
+  var parent=(row.closest&&row.closest('.as-b2-list'))||row.parentNode; // burger v2 : lignes enveloppées (menu ⋯ dessous)
   var rows=Array.prototype.slice.call(parent.querySelectorAll(sel));
   var from=rows.indexOf(row); if(from<0) return;
   var r0=row.getBoundingClientRect();
@@ -2303,7 +2384,16 @@ function asDragEnd(){
   document.removeEventListener('touchmove',asDragBlockScroll);
   d.row.classList.remove('dragging');
   d.rows.forEach(function(r){ r.style.transform=''; });
-  if(d.to!==d.from&&d.from<AS.exos.length&&d.to<AS.exos.length){
+  var _di=d.rows.map(function(r){ return r.getAttribute('data-i'); });
+  if(d.to!==d.from&&_di.every(function(v){ return v!=null; })){
+    // 29/11 (burger v2) : on ne réordonne que les lignes « À suivre » → on permute ce sous-ensemble à ses places
+    var slots=_di.map(Number), objs=slots.map(function(k){ return AS.exos[k]; });
+    var mv=objs.splice(d.from,1)[0]; objs.splice(d.to,0,mv);
+    var sorted=slots.slice().sort(function(a,b){ return a-b; }), curObj=AS.exos[AS.cur];
+    sorted.forEach(function(k,j){ AS.exos[k]=objs[j]; });
+    AS.cur=AS.exos.indexOf(curObj); if(AS.cur<0) AS.cur=0;
+    asSave();
+  } else if(d.to!==d.from&&d.from<AS.exos.length&&d.to<AS.exos.length){
     var moved=AS.exos.splice(d.from,1)[0];
     AS.exos.splice(d.to,0,moved);
     if(d.curKey){ AS.exos.forEach(function(x,k){ if(x.key===d.curKey) AS.cur=k; }); }

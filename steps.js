@@ -523,6 +523,7 @@ var STEPS=(function(){
     var same=key!=null&&body.getAttribute('data-render-key')===String(key);
     renderPreservingScroll(body,html,same);
     if(key!=null) body.setAttribute('data-render-key',String(key));
+    if(body.classList) body.classList.toggle('as-still',same); // .as-still : les animations d'entrée des éléments ne rejouent pas
     if(same) return false;
     body.classList.remove('as-anim-fwd','as-anim-back');
     void body.offsetWidth;

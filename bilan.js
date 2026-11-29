@@ -19,6 +19,12 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-11-29b',t:'LiveUp et créatine (29 novembre, suite)',items:[
+      ['🧤','Au lancement d’un LiveUp : « Enfile tes gants », 3-4 rappels, et 1-2 exos utiles à ajouter en fin de séance (pecs et épaules en PULL, biceps et face pull en PUSH).'],
+      ['☰','Nouveau menu burger : en cours, à suivre (⠿ pour réordonner, ▶ pour y aller), faits, passés. Les autres actions sont dans « ⋯ ».'],
+      ['🔋','Feuille Créatine : batterie, courbe du dimanche soir, jours plus simples avec l’heure de tes prises. Une prise avant 5 h compte pour la veille.'],
+      ['🔵','Élévation latérale : bras par bras, en appui (consigne en bleu au début de l’exo). Rowing appui pectoral passé en bonus.']
+    ]},
     {id:'2026-11-29',t:'Créatine en prises de 5 g (29 novembre)',items:[
       ['💊','Créatine /7 = tes PRISES de 5 g de la semaine : + = 1 prise (l’heure est gardée), 10 g un jour = 2 prises. Touche le chiffre pour retirer la dernière.'],
       ['🔋','Touche la jauge : explication du calcul, et jour par jour tes prises avec − / +. Avant le 23/11, on reprend le nombre que tu as validé dans chaque bilan de semaine.'],
@@ -248,7 +254,8 @@ var BILAN=(function(){
   // Ligne « Créatine » /7 — 29/11 (Adrien) : en PRISES de 5 g, comme tous les autres compteurs. « + » = 1 prise aujourd'hui
   // (heure gardée) ; 10 g un jour = 2 prises ; toucher le chiffre = retirer la dernière prise ; remise à 0 = lundi.
   function creaRow(mon){
-    var t=today(), n=creaPrisesWeek(mon), pt=creaPrises(t), full=pt>=CREA_PRISES_MAX_DAY;
+    var t=creaNowDay(); mon=rankMonday(t); // avant 5 h : la veille (et sa semaine)
+    var n=creaPrisesWeek(mon), pt=creaPrises(t), full=pt>=CREA_PRISES_MAX_DAY;
     var done=n>=7, cls=done?'is-done':n===0?'is-zero':'';
     var val=n>0?'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+'" onclick="BILAN.creaDec()" aria-label="Créatine : '+n+' prises sur 7 cette semaine. Toucher pour retirer la dernière">'+n+u('/7')+'</button>'
       :'<span class="bl-num bl-obj__v is-zero">0'+u('/7')+'</span>';
@@ -639,45 +646,63 @@ var BILAN=(function(){
       }).join('')+'</div><button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="margin-top:26px;min-height:56px;font-size:16px" onclick="BILAN.save()">Enregistrer ✓</button>';
     }
     if(S.sheet==='crea'){
-      var t=today(), CS=creaSeries(), p=CS.e[t], W=creaWeek(rankMonday(t)), st=CS.start;
+      // 29/11 (Adrien : « graphe pas beau, pavé inutile, jours pas jolis ») : batterie qui se charge à l'ouverture, 2 lignes
+      // d'essentiel, courbe 8 semaines ZOOMÉE sur 80-100 % (là où il vivra), jours groupés par semaine avec l'heure des prises.
+      var t=today(), CS=creaSeries(), p=CS.e[t], W=creaWeek(rankMonday(t)), st=CS.start, nd=creaNowDay();
       if(p==null) return head('💊 Créatine')+'<p class="bl-meta">Point de départ après aujourd’hui : règle-le dans Profil.</p>';
-      // Graphique : % en fin de journée sur les 8 dernières semaines (56 jours), repères 95 % et 85 %
-      var pts=[], d0=addD(t,-55), W0=320, H0=120;
-      for(var i=0;i<56;i++){ var dd=addD(d0,i), v=CS.e[dd]; if(v!=null) pts.push((i/55*W0).toFixed(1)+','+(H0-v/100*H0).toFixed(1)); }
-      var yl=function(v){ return (H0-v/100*H0).toFixed(1); };
-      var chart='<svg class="bl-crea-ch" viewBox="0 0 '+W0+' '+H0+'" preserveAspectRatio="none" role="img" aria-label="Réserve de créatine sur 8 semaines : '+Math.round(p)+' % aujourd’hui">'
-        +'<line x1="0" x2="'+W0+'" y1="'+yl(95)+'" y2="'+yl(95)+'" class="is-ok"/><line x1="0" x2="'+W0+'" y1="'+yl(85)+'" y2="'+yl(85)+'" class="is-mid"/>'
-        +(pts.length>1?'<polyline points="'+pts.join(' ')+'"/>':'')+'</svg>'
-        +'<div class="bl-crea-ch__x"><span>'+dshort(d0)+'</span><span>— 95 % · - - 85 %</span><span>aujourd’hui</span></div>';
-      var wk=!W?'':W.mode==='plein'
-        ?'Plein (≥ 95 % lundi 0 h, '+Math.round(W.mon)+NB+'%) : objectif ≥ 95 % dimanche soir. À ce jour : '+Math.round(W.noteSun)+NB+'%.'
-        :'Remplissage (lundi 0 h : '+Math.round(W.mon)+NB+'%) : objectif +'+Math.round(W.target)+' points ou 95 %. À ce jour : '+(W.gain>=0?'+':'')+Math.round(W.gain)+' points.';
-      // 29/11 (Adrien : « je comprends pas comment c'est calculé ») : jour par jour en PRISES de 5 g, avec l'heure de chaque
-      // prise notée par « + » ; − / + corrigent un jour. Avant le 23/11 : nombre de prises validé dans le bilan de la semaine.
-      var hm=function(ms){ var dt=new Date(ms); return String(dt.getHours()).padStart(2,'0')+'h'+String(dt.getMinutes()).padStart(2,'0'); };
-      var list='';
-      for(var j=0;j<14;j++){ var dj=addD(t,-j); if(CS.e[dj]==null) break;
-        var pj=creaPrises(dj), ej=DB.nutrition[dj]||{}, tj=creaTimesOf(dj), fz=typeof rankInPause==='function'&&rankInPause(dj);
-        var src=dj<CREA.LEGACY_TO&&ej.crea==null?(pj?'ancien compteur, jour estimé':''):tj.length?tj.map(hm).join(' · '):ej.creaAuto?'shaker':pj?'heure non notée':'';
-        list+='<div class="bl-crea-day"><div style="min-width:0"><div class="bl-crea-day__d">'+(j===0?'Aujourd’hui':dlab(dj))+' · '+(pj?pj+NB+'prise'+(pj>1?'s':'')+' ('+(pj*5)+NB+'g)':'rien')+'</div><div class="bl-meta">'+(src?src+' · ':'')+'jauge '+Math.round(CS.e[dj])+NB+'% le soir'+(fz?' · gelé':'')+'</div></div>'
-          +'<div class="bl-crea-seg" role="group" aria-label="Prises de créatine '+(j===0?'aujourd’hui':dlab(dj))+'">'
-          +'<button type="button" onclick="BILAN.creaStep(\''+dj+'\',-1)" aria-label="Retirer une prise"'+(pj<=0?' disabled':'')+'>−</button>'
-          +'<span class="bl-crea-seg__v" aria-hidden="true">'+pj+'</span>'
-          +'<button type="button" onclick="BILAN.creaStep(\''+dj+'\',1)" aria-label="Ajouter une prise"'+(pj>=CREA_PRISES_MAX_DAY?' disabled':'')+'>+</button></div></div>';
+      var cc=creaColor(p), pr=Math.round(p);
+      var bat='<div class="bl-cbat is-'+cc+'" role="img" aria-label="Réserve de créatine : '+pr+' %">'
+        +'<div class="bl-cbat__body"><i class="bl-cbat__fill" style="width:calc((100% - 8px) * '+(Math.max(3,p)/100).toFixed(3)+')"></i><b class="bl-cbat__tick" aria-hidden="true"></b><span class="bl-cbat__bolt" aria-hidden="true">⚡</span></div>'
+        +'<span class="bl-cbat__cap" aria-hidden="true"></span></div>';
+      var nW=creaPrisesWeek(rankMonday(nd));
+      var l1='Cette semaine : '+nW+' prise'+(nW>1?'s':'')+(W?(W.mode==='plein'?' · objectif ≥ 95 % dimanche soir':' · objectif +'+nf(W.target)+' pts'):'')+'.';
+      var l2='−3 % par jour, +7 % par prise. Au-dessus de 100 %, le surplus est éliminé.';
+      // Courbe : 1 point par semaine (dimanche soir) + aujourd'hui, courbe lissée, axe 80 → 100 % (en dessous : collé en bas).
+      // (Au jour le jour, la jauge fait −3 / +7 et dessine des dents de scie illisibles quand elle est pleine.)
+      var W0=320, H0=158, T=22, B=128, Y0=80, x0=40, x1=W0-16;
+      var yv=function(v){ return B-(Math.max(Y0,Math.min(100,v))-Y0)/(100-Y0)*(B-T); };
+      var mon0=rankMonday(t), wk=[];
+      for(var k=7;k>=1;k--){ var sun=addD(mon0,-7*(k-1)-1); if(CS.e[sun]!=null) wk.push({d:sun,v:CS.e[sun],l:dshort(addD(sun,-6))}); }
+      wk.push({d:t,v:p,l:'auj.'});
+      var n=wk.length, pts=wk.map(function(o,k){ return [n>1?x0+k/(n-1)*(x1-x0):(x0+x1)/2,yv(o.v),o]; });
+      var line='';
+      pts.forEach(function(q,k){ if(!k){ line='M'+q[0].toFixed(1)+' '+q[1].toFixed(1); return; }
+        var p0=pts[k-1], cx=(p0[0]+q[0])/2; line+=' C'+cx.toFixed(1)+' '+p0[1].toFixed(1)+' '+cx.toFixed(1)+' '+q[1].toFixed(1)+' '+q[0].toFixed(1)+' '+q[1].toFixed(1); });
+      var area=n>1?line+' L'+pts[n-1][0].toFixed(1)+' '+B+' L'+pts[0][0].toFixed(1)+' '+B+' Z':'';
+      var gy=function(v,lbl,cls){ return '<line x1="'+x0+'" x2="'+x1+'" y1="'+yv(v).toFixed(1)+'" y2="'+yv(v).toFixed(1)+'" class="'+cls+'"/><text x="2" y="'+(yv(v)+4).toFixed(1)+'">'+lbl+'</text>'; };
+      var dots='', xl='';
+      pts.forEach(function(q,k){ var last=k===n-1, c=creaColor(q[2].v);
+        dots+=(last?'<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="9" class="bl-cch__pulse"/>':'')
+          +'<circle cx="'+q[0].toFixed(1)+'" cy="'+q[1].toFixed(1)+'" r="'+(last?5:3.5)+'" class="bl-cch__dot is-'+c+'"/>'
+          +'<text x="'+q[0].toFixed(1)+'" y="'+(q[1]-9).toFixed(1)+'" text-anchor="middle" class="bl-cch__v'+(last?' is-last':'')+'">'+Math.round(q[2].v)+'</text>';
+        if((n-1-k)%2===0) xl+='<text x="'+q[0].toFixed(1)+'" y="'+(H0-6)+'" text-anchor="'+(last?'end':'middle')+'">'+q[2].l+'</text>'; });
+      var chart='<svg class="bl-cch" viewBox="0 0 '+W0+' '+H0+'" role="img" aria-label="Réserve de créatine chaque dimanche soir sur 8 semaines : '+wk.map(function(o){ return Math.round(o.v)+' %'; }).join(', ')+'">'
+        +'<defs><linearGradient id="blCchA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="bl-cch__s1"/><stop offset="1" class="bl-cch__s2"/></linearGradient></defs>'
+        +'<rect x="'+x0+'" y="'+yv(100).toFixed(1)+'" width="'+(x1-x0)+'" height="'+(yv(95)-yv(100)).toFixed(1)+'" class="bl-cch__full"/>'
+        +gy(100,'100','bl-cch__g')+gy(95,'95','bl-cch__g95')+gy(90,'90','bl-cch__g')+gy(85,'85','bl-cch__g')+gy(80,'≤ 80','bl-cch__g')
+        +(area?'<path d="'+area+'" class="bl-cch__area" fill="url(#blCchA)"/>':'')
+        +(n>1?'<path d="'+line+'" class="bl-cch__line" pathLength="1"/>':'')
+        +dots+xl+'</svg>';
+      // Jours : 14 derniers, groupés par semaine ; sous la date, l'heure des prises ; à droite − n +
+      var hm=function(ms){ var dt=new Date(ms); return dt.getHours()+'h'+String(dt.getMinutes()).padStart(2,'0'); };
+      var list='', wsPrev=null;
+      for(var j=0;j<14;j++){ var dj=addD(nd,-j); if(CS.e[dj]==null&&dj!==nd) break;
+        var wsj=rankMonday(dj);
+        if(wsj!==wsPrev){ list+='<div class="bl-cday__w">'+(wsj===rankMonday(nd)?'Cette semaine':'Semaine du '+dshort(wsj))+'</div>'; wsPrev=wsj; }
+        var pj=creaPrises(dj), tj=creaTimesOf(dj).sort(function(a,b){ return a-b; }), ej=DB.nutrition[dj]||{};
+        var sub=tj.length?tj.map(hm).join(' · '):''; // seulement les heures réellement notées
+        list+='<div class="bl-cday'+(pj?' is-on':'')+'"><div class="bl-cday__l"><div class="bl-cday__d">'+(dj===nd?'Aujourd’hui':dlab(dj))+'</div>'+(sub?'<div class="bl-cday__t">'+sub+'</div>':'')+'</div>'
+          +'<div class="bl-cday__st" role="group" aria-label="Prises de créatine '+(dj===nd?'aujourd’hui':dlab(dj))+'">'
+          +'<button type="button" class="bl-cday__b" onclick="BILAN.creaStep(\''+dj+'\',-1)" aria-label="Retirer une prise"'+(pj<=0?' disabled':'')+'>−</button>'
+          +'<span class="bl-cday__n'+(pj?'':' is-zero')+'">'+pj+'</span>'
+          +'<button type="button" class="bl-cday__b" onclick="BILAN.creaStep(\''+dj+'\',1)" aria-label="Ajouter une prise"'+(pj>=CREA_PRISES_MAX_DAY?' disabled':'')+'>+</button></div></div>';
       }
-      var nW=creaPrisesWeek(rankMonday(t));
       return head('💊 Créatine')
-        +'<div class="bl-crea-big"><span class="bl-num '+CREA_CLS[creaColor(p)]+'">'+Math.round(p)+NB+'%</span></div>'
-        +'<p class="bl-crea-p"><b>Cette semaine : '+nW+' prise'+(nW>1?'s':'')+' de 5'+NB+'g sur 7.</b> '+creaAdvice().t+'</p>'
-        +(wk?'<p class="bl-crea-p">'+wk+'</p>':'')
-        +'<div class="bl-lbl" style="margin-top:18px">Comment ça marche</div>'
-        +'<p class="bl-crea-p">Tes muscles stockent de la créatine. Sans complément, ils en ont environ '+CREA.BASE+NB+'g ; remplis à fond, environ '+(CREA.BASE+CREA.CAP)+NB+'g. <b>La jauge montre où tu en es entre les deux</b> : 0'+NB+'% = '+CREA.BASE+NB+'g, 100'+NB+'% = '+(CREA.BASE+CREA.CAP)+NB+'g (les '+CREA.CAP+NB+'g que le complément peut ajouter, pas une quantité à avaler).</p>'
-        +'<p class="bl-crea-p">Chaque jour, le corps en élimine environ 1'+NB+'g : <b>−3'+NB+'%</b>, quoi qu’il arrive. Une prise de 5'+NB+'g en garde environ la moitié : <b>+7'+NB+'%</b>. Une 2e prise le même jour : <b>+5'+NB+'%</b>. Au-delà de 2 prises par jour, plus rien.</p>'
-        +'<p class="bl-crea-p">En pratique : 1 prise par jour = +4'+NB+'% net par jour (pleine en ~4 semaines depuis zéro) · il faut au moins <b>3 prises par semaine juste pour ne pas descendre</b> · 7 prises par semaine la gardent pleine.</p>'
-        +'<div class="bl-lbl" style="margin-top:18px">8 dernières semaines</div>'+chart
+        +'<div class="bl-chero"><div class="bl-chero__v bl-num is-'+cc+'">'+pr+u('%')+'</div>'+bat+'</div>'
+        +'<p class="bl-crea-p"><b>'+l1+'</b><br><span class="bl-meta">'+l2+'</span></p>'
+        +'<div class="bl-lbl" style="margin-top:20px">8 dernières semaines <span class="bl-meta">· dimanche soir</span></div>'+chart
         +'<div class="bl-lbl" style="margin-top:20px">Jour par jour</div>'+list
-        +'<p class="bl-meta bl-crea-p" style="margin-top:16px">Avant le 23/11, seul le nombre de prises de la semaine était noté : on reprend celui que tu as validé dans le bilan de la semaine, placé du lundi au dimanche. '
-        +(st.set?'Point de départ : '+Math.round(st.pct)+NB+'% le '+dshort(st.date)+' (Profil).':'Point de départ : jauge vide le 1er août (à régler dans Profil si un coach te donne un chiffre).')+'</p>';
+        +(st.set?'':'<p class="bl-meta bl-crea-p" style="margin-top:14px">Départ estimé (jauge vide le 1er août) · réglable dans Profil.</p>');
     }
     if(S.sheet==='news'){
       // Toutes les nouveautés pas encore vues sur cet appareil (la plus récente en premier)
@@ -828,10 +853,11 @@ var BILAN=(function(){
     // 29/11 : + = 1 prise de 5 g. Un 2e appui en moins d'une seconde est ignoré (double-tap involontaire).
     crea:function(){
       var now=Date.now(); if(now-(S.creaAt||0)<900) return; S.creaAt=now;
-      S.pop='crea'; if(creaAddPrise(today())){ var p=creaPrises(today()); showToast('💊 +5 g · '+p+' prise'+(p>1?'s':'')+' aujourd’hui ('+(p*5)+' g)'); }
+      var d=creaNowDay(); S.pop='crea';
+      if(creaAddPrise(d)){ var p=creaPrises(d); showToast('💊 +5 g · '+p+' prise'+(p>1?'s':'')+(d===today()?' aujourd’hui':' (compte pour '+dlab(d)+')')); }
     },
     creaDec:function(){
-      var d=creaLastPriseDay(rankMonday(today())); if(!d) return;
+      var d=creaLastPriseDay(rankMonday(creaNowDay())); if(!d) return;
       if(!confirm('Retirer 1 prise de créatine (5 g) — '+(d===today()?'aujourd’hui':dlab(d))+' ?')) return;
       S.pop=null; creaRemovePrise(d);
     },

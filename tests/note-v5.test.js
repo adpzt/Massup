@@ -308,13 +308,14 @@ test("moyennes de protéines (27/11) : un jour plafonné à 2,2 g/kg, le chiffre
 
 test("créatine (29/11) : compteur en PRISES de 5 g, heure gardée, −1 retire la dernière ; avant le 23/11 = nombre validé au bilan", () => {
   const run = load();
-  run("(todayStr=function(){ return '2026-12-10'; },DB.nutrition={},renderBilanWeekNut=function(){},showToast=function(){},1)");
+  run("(todayStr=function(){ return '2026-12-10'; },creaNowDay=function(){ return '2026-12-10'; },DB.nutrition={},renderBilanWeekNut=function(){},showToast=function(){},1)");
   run("(creaAddPrise('2026-12-10'),creaAddPrise('2026-12-10'),creaAddPrise('2026-12-08'),1)");
   assert.deepEqual(run("[creaDose('2026-12-10'),creaPrises('2026-12-10'),creaPrisesWeek('2026-12-07'),creaTimesOf('2026-12-10').length]"), [10, 2, 3, 2], "10 g un jour = 2 prises ; semaine = 3 prises");
   run("(creaRemovePrise(creaLastPriseDay('2026-12-07')),1)");
   assert.deepEqual(run("[creaPrisesWeek('2026-12-07'),creaTimesOf('2026-12-10').length]"), [2, 1], "−1 = la dernière prise (aujourd'hui)");
   for (let i = 0; i < 5; i++) run("(creaAddPrise('2026-12-10'),1)");
   assert.equal(run("creaPrises('2026-12-10')"), 4, "plafond 4 prises par jour");
+  assert.equal(run("creaTimesOf('2026-12-08').length"), 0, "prise ajoutée après coup sur un autre jour : pas d'heure");
   // Avant le 23/11 : le nombre déclaré et validé au bilan fait foi (compteur brut 7, bilan 6 → 6 prises, du lundi au samedi)
   run("(DB.nutrition={},function(){ for(var i=0;i<7;i++) ensureNutriDay(rankAddDays('2026-11-16',i)).shaker=true; }(),DB.noteGrav={'2026-11-16':{v:5,note:16,wkv:2,declared:true,shk:6}},1)");
   assert.deepEqual(run("[creaDose('2026-11-21'),creaDose('2026-11-22')]"), [5, 0]);
