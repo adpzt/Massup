@@ -490,11 +490,14 @@ var BILAN=(function(){
 
   function notesHtml(B0,curWs){
     var sa=saison(), rows=[];
-    function det(B){ return fmtSeances(B.salle)+'/'+B.goal+' séance'+(B.goal>1?'s':''); }
+    function det(B){ return B.salleOff?'❄️ semaine gelée':fmtSeances(B.salle)+'/'+B.goal+' séance'+(B.goal>1?'s':''); }
+    // 07/12 (Adrien : « dans mon récap des notes j'ai même pas la semaine ») : une semaine sans séance avait été cachée
+    // (avant la v5, elle n'avait pas vraiment de note). Dès la v5 (nutrition, pas, nuits), toute semaine a une note → affichée.
+    function shown(B){ return !!(B&&(B.salle||B.v===5)); }
     // 09/11 (Adrien : « pas de spoil ») : plus de « Cette semaine » en tête — elle n'est pas finie. La semaine écoulée
     // reste cachée (🔒) tant que son bilan n'a pas été ouvert : il se découvre dans le bilan du dimanche soir.
     var ws=rankAddDays(curWs,-7), B=bilanNoteWeek(ws);
-    if(B.salle){
+    if(shown(B)){
       var pend=null; try{ pend=wrPendingWeekRaw(); }catch(e){}
       if(pend===ws){ var rdy=false; try{ rdy=wrDataReady(ws); }catch(e){} var wi=rdy?null:wrWaitInfo(ws); rows.push(['Sem. du '+dshort(ws),rdy?'bilan à découvrir':wi.lbl+', puis ton bilan',0,rdy?"wrOpen('"+ws+"')":wi.act,true]); }
       else rows.push(['Sem. du '+dshort(ws),det(B)+(B.graved?' · gravée':''),B.note,"BILAN.note('"+ws+"')"]);
@@ -503,7 +506,7 @@ var BILAN=(function(){
     var M=null; try{ M=bilanNoteMonth(pmk); }catch(e){}
     if(M&&M.salle) rows.push([mrMonthLabel(pmk),'mois · '+M.salle+' séances',M.note,"mrOpen('"+pmk+"',true)"]);
     var older=[], season=rankCurrentSeason();
-    for(var j=2;j<=30;j++){ var w2=rankAddDays(curWs,-7*j); if(season&&w2<season.start) break; var B2=bilanNoteWeek(w2); if(B2.salle&&saison(w2).id!==saison(rankAddDays(w2,7)).id) older.push(['Saison 1 · Prise de masse','archivée, relisible',null,'']); if(B2.salle) older.push(['Sem. du '+dshort(w2),det(B2)+(B2.graved?' · gravée':''),B2.note,"BILAN.note('"+w2+"')"]); }
+    for(var j=2;j<=30;j++){ var w2=rankAddDays(curWs,-7*j); if(season&&w2<season.start) break; var B2=bilanNoteWeek(w2); if(shown(B2)&&saison(w2).id!==saison(rankAddDays(w2,7)).id) older.push(['Saison 1 · Prise de masse','archivée, relisible',null,'']); if(shown(B2)) older.push(['Sem. du '+dshort(w2),det(B2)+(B2.graved?' · gravée':''),B2.note,"BILAN.note('"+w2+"')"]); }
     if(S.allw) rows=rows.concat(older);
     var row=function(r){ if(r[2]==null) return '<div class="bl-nsep">'+r[0]+' <span class="bl-mut">· '+r[1]+'</span></div>'; return '<button type="button" class="bl-nrow" onclick="'+r[3]+'"><div style="min-width:0"><div class="bl-nrow__n">'+r[0]+'</div><div class="bl-nrow__s">'+r[1]+'</div></div><div class="bl-num bl-nrow__v"'+(r[4]?'':' style="color:var(--bl-note-'+noteN(r[2])+')"')+'>'+(r[4]?'<span aria-label="note cachée">🔒</span>':fr(r[2],1)+u('/20'))+'<span class="bl-mut bl-nrow__a" aria-hidden="true">›</span></div></button>'; };
     return '<button type="button" class="bl-fold" aria-expanded="'+S.notes+'" aria-controls="blNotes" onclick="BILAN.toggle(\'notes\')"><span aria-hidden="true" style="font-size:18px">🏆</span><span>Notes</span><span class="bl-fold__i" aria-hidden="true">›</span></button>'

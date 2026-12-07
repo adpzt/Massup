@@ -677,8 +677,8 @@ function renderBilanNotes(){
   for(var i=1;i<=2;i++){
     var ws=rankAddDays(curWs,-7*i);
     var B=bilanNoteWeek(ws);
-    if(!B.salle) continue;
-    h+=row('Sem. du '+formatDateShort(ws),fmtSeances(B.salle)+'/'+B.goal+' s&#xE9;ances'+(B.avg!=null?' &#xB7; ex&#xE9;c. '+String(Math.round(B.avg*10)/10).replace('.',',')+'/20':''),B.note,'wrOpen(\''+ws+'\',true)');
+    if(!B.salle&&B.v!==5) continue; // 07/12 : dès la v5, une semaine sans séance (ex. gelée) a une note → affichée
+    h+=row('Sem. du '+formatDateShort(ws),B.salleOff?'&#x2744; semaine gel&#xE9;e':fmtSeances(B.salle)+'/'+B.goal+' s&#xE9;ances'+(B.avg!=null?' &#xB7; ex&#xE9;c. '+String(Math.round(B.avg*10)/10).replace('.',',')+'/20':''),B.note,'wrOpen(\''+ws+'\',true)');
   }
   // ── Le dernier mois fermé ──
   var pm=new Date(parseInt(today.slice(0,4),10),parseInt(today.slice(5,7),10)-2,1);
@@ -694,8 +694,8 @@ function renderBilanNotes(){
     var ws2=rankAddDays(curWs,-7*j);
     if(ws2<season.start) break;
     var B2=bilanNoteWeek(ws2);
-    if(!B2.salle) continue;
-    older+=row(formatDateShort(ws2),fmtSeances(B2.salle)+'/'+B2.goal,B2.note,'wrOpen(\''+ws2+'\',true)',true);
+    if(!B2.salle&&B2.v!==5) continue;
+    older+=row(formatDateShort(ws2),B2.salleOff?'&#x2744; gel&#xE9;e':fmtSeances(B2.salle)+'/'+B2.goal,B2.note,'wrOpen(\''+ws2+'\',true)',true);
   }
   if(older){
     h+='<button class="bn-more" onclick="bnToggleMore()">'+(_bnMore?'&#x25BE; Masquer les anciennes semaines':'&#x25B8; Toutes les semaines de la saison')+'</button>';

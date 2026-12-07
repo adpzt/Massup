@@ -18,13 +18,22 @@
   // 07/12 (Adrien : le clavier « mot de passe » s'ouvre quand il fait une capture d'écran, sur le verdict de la
   // semaine) : la capture iOS ne déclenche pas visibilitychange mais blur/focus de la fenêtre, et iOS redonne alors
   // le focus au dernier champ — souvent un champ de connexion caché. Deux verrous de plus :
-  //  1. les champs de l'écran de connexion sont DÉSACTIVÉS tant qu'il est caché (un champ désactivé ne peut pas
-  //     prendre le focus, et iOS n'y propose plus ses mots de passe) ;
+  //  1. l'écran de connexion caché n'a plus de champs dans la page (voir syncLogin) ;
   //  2. tout champ caché qui reçoit le focus le perd aussitôt, et blur/focus de la fenêtre retirent le focus.
+  // 07/12 (suite, Adrien : « toujours le bug du clavier », clavier e-mail avec @) : désactiver ne suffisait pas →
+  // tant que l'écran de connexion est caché, son formulaire est SORTI de la page (remplacé par un repère) ; il est remis
+  // à sa place dès que l'écran réapparaît (déconnexion). Les champs ne servent qu'à la connexion (supabase.js, melati.js).
+  var lf=null, mark=null;
   function syncLogin(){
     var ls=document.getElementById('login-screen'); if(!ls) return;
     var off=!ls.getClientRects().length;
-    Array.prototype.forEach.call(ls.querySelectorAll('input'),function(i){ if(i.disabled!==off) i.disabled=off; });
+    if(off&&!mark){
+      var f=document.getElementById('login-form'); if(!f||!f.parentNode) return;
+      var a=document.activeElement; if(a&&f.contains(a)) try{ a.blur(); }catch(e){}
+      mark=document.createComment('login-form'); f.parentNode.replaceChild(mark,f); lf=f;
+    } else if(!off&&mark){
+      if(mark.parentNode) mark.parentNode.replaceChild(lf,mark); mark=null; lf=null;
+    }
   }
   function watchLogin(){
     var ls=document.getElementById('login-screen'); if(!ls) return;
