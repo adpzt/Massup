@@ -206,32 +206,42 @@ test("réservoir de créatine (26/11) : perte −3/jour, gains 5 g = +7 / 10 g =
   assert.equal(run("creaAt('2026-12-02')"), 4);
 });
 
-test("créatine (26/11) : mode fixé lundi 0 h, note Plein / Remplissage, jours gelés retirés de la note mais pas de la jauge", () => {
+test("créatine (07/12) : note sur la jauge réelle du dimanche soir (≥ 95 → 2 · 90-94 → 1 · < 90 → 0), le gel ne la protège plus", () => {
   const run = load();
   run("(todayStr=function(){ return '2026-12-13'; },DB.nutrition={},DB.rank.pauses=[],1)");
-  // PLEIN : 100 % le lundi 0 h, aucune prise → dimanche 79 % → 0/2 ; sinon (r−80)/15×2
+  // 100 % le lundi 0 h, aucune prise → dimanche 79 % → 0/2
   run("(DB.profile.creaStart={date:'2026-12-07',pct:100},1)");
   let W = run("creaWeek('2026-12-07')");
   assert.equal(W.mode, "plein"); assert.equal(W.noteSun, 79); assert.equal(W.pts, 0);
-  run("(ensureNutriDay('2026-12-10').crea=10,1)"); // +12 → 91 dimanche → (91−80)/15×2 = 1,47
+  run("(ensureNutriDay('2026-12-10').crea=10,1)"); // +12 → 91 → 1/2
   W = run("creaWeek('2026-12-07')");
-  assert.equal(W.noteSun, 91); assert.equal(W.pts, 1.47);
-  // 2 jours gelés, aucune prise : la note ne perd pas leurs 6 points (85 → 0,67/2), la jauge si (79)
-  run("(DB.nutrition={},DB.rank.pauses=[{start:'2026-12-08',end:'2026-12-09',type:'vacances'}],1)");
+  assert.equal(W.noteSun, 91); assert.equal(W.pts, 1);
+  run("(ensureNutriDay('2026-12-12').crea=5,1)"); // +7 → 98 → 2/2
+  assert.equal(run("creaWeek('2026-12-07').pts"), 2);
+  // cas réel de la semaine du 30/11 : 7 jours gelés, 2 prises → jauge 89 % → 0/2 (avant : « 100 % », 2/2)
+  run("(DB.nutrition={},DB.rank.pauses=[{start:'2026-12-07',end:'2026-12-13',type:'vacances'}],1)");
+  run("(ensureNutriDay('2026-12-07').crea=5,ensureNutriDay('2026-12-12').crea=5,1)");
   W = run("creaWeek('2026-12-07')");
-  assert.equal(W.sun, 79); assert.equal(W.noteSun, 85); assert.equal(W.pts, 0.67); assert.equal(W.frozen, 2);
-  // REMPLISSAGE : 50 % lundi 0 h ; 10 g/jour → +9/jour → objectif +25 atteint → 2/2
+  assert.equal(W.noteSun, 93 - 4); assert.equal(W.sun, 89); assert.equal(W.pts, 0); assert.equal(W.frozen, 7);
+  // remplissage : même barème (50 % + 10 g/jour → 100 % → 2/2)
   run("(DB.rank.pauses=[],DB.nutrition={},DB.profile.creaStart={date:'2026-12-07',pct:50},1)");
   run("((function(){ for(var i=0;i<7;i++) ensureNutriDay(rankAddDays('2026-12-07',i)).crea=10; })(),1)");
   W = run("creaWeek('2026-12-07')");
-  assert.equal(W.mode, "remp"); assert.equal(W.ok, true); assert.equal(W.pts, 2);
-  // 5 g sur 3 jours seulement : gain = 3×7 − 21 = 0 → 0/2 ; 5 g tous les jours : +28 → atteint
-  run("(DB.nutrition={},function(){ for(var i=0;i<3;i++) ensureNutriDay(rankAddDays('2026-12-07',i)).crea=5; }(),1)");
-  assert.equal(run("creaWeek('2026-12-07').pts"), 0);
-  // objectif réduit au prorata des jours non gelés (7 jours gelés → objectif 0 → 2/2)
-  run("(DB.rank.pauses=[{start:'2026-12-07',end:'2026-12-13',type:'blessure'}],1)");
-  W = run("creaWeek('2026-12-07')");
-  assert.equal(W.target, 0); assert.equal(W.pts, 2);
+  assert.equal(W.mode, "remp"); assert.equal(W.pts, 2);
+});
+
+test("gel (07/12) : dès le 30/11, objectif de séances au prorata ; semaine entièrement gelée → Salle hors note", () => {
+  const run = load();
+  run("(getWeekGoal=function(){ return 3; },DB.rank.pauses=[{start:'2026-11-30',end:'2026-12-06',type:'vacances'}],1)");
+  assert.equal(run("gelWeekGoal('2026-11-30')"), 0);
+  run("(DB.rank.pauses=[{start:'2026-12-07',end:'2026-12-09',type:'vacances'}],1)");
+  assert.equal(run("gelWeekGoal('2026-12-07')"), 2, "3 × 4/7 = 1,7 → 2");
+  run("(DB.rank.pauses=[],1)");
+  assert.equal(run("gelWeekGoal('2026-12-07')"), 3);
+  run("(todayStr=function(){ return '2026-12-13'; },DB.logs=[],DB.nutrition={},DB.profile.creaStart={date:'2026-12-07',pct:100},DB.rank.pauses=[{start:'2026-12-07',end:'2026-12-13',type:'vacances'}],1)");
+  const B = run("bilanNoteWeekV5('2026-12-07')");
+  assert.equal(B.salleOff, 1); assert.equal(B.pil[0].off, 1); assert.equal(B.pil[0].m, 0);
+  assert.ok(B.maxRaw < 10, "Salle retirée du total");
 });
 
 test("créatine (26/11) : tap 0 → 5 → 10 → 0 ; un shaker ajoute 5 g aujourd'hui, retirés si le shaker revient à 0", () => {
@@ -289,7 +299,7 @@ test("gravure (27/11) : dès le 30/11, la note attend la validation du bilan (fi
   run("(DB.rank.weekly={},1)");
   assert.equal(ok("2026-12-09T00:30:00"), true, "filet : mercredi 0 h");
   // départ de la semaine suivante = réserve du dimanche gravée, même si un vieux jour est corrigé après
-  run("(todayStr=function(){ return '2026-12-08'; },DB.nutrition={},DB.noteGrav={'2026-11-30':{v:5,note:15,crea:{sun:88,done:true}}},1)");
+  run("(todayStr=function(){ return '2026-12-08'; },DB.nutrition={},DB.noteGrav={'2026-11-30':{v:5,gelv:2,note:15,crea:{sun:88,done:true}}},1)");
   assert.equal(run("creaWeek('2026-12-07').mon"), 88);
   assert.equal(run("creaWeek('2026-12-07').mode"), "remp");
 });

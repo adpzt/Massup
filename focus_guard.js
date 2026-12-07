@@ -15,9 +15,31 @@
   }
   function drop(){ var a=field(); if(a) try{ a.blur(); }catch(e){} }
   function dropHidden(){ var a=field(); if(a&&!shown(a)) try{ a.blur(); }catch(e){} }
-  document.addEventListener('visibilitychange',function(){ if(document.hidden) drop(); else dropHidden(); });
+  // 07/12 (Adrien : le clavier « mot de passe » s'ouvre quand il fait une capture d'écran, sur le verdict de la
+  // semaine) : la capture iOS ne déclenche pas visibilitychange mais blur/focus de la fenêtre, et iOS redonne alors
+  // le focus au dernier champ — souvent un champ de connexion caché. Deux verrous de plus :
+  //  1. les champs de l'écran de connexion sont DÉSACTIVÉS tant qu'il est caché (un champ désactivé ne peut pas
+  //     prendre le focus, et iOS n'y propose plus ses mots de passe) ;
+  //  2. tout champ caché qui reçoit le focus le perd aussitôt, et blur/focus de la fenêtre retirent le focus.
+  function syncLogin(){
+    var ls=document.getElementById('login-screen'); if(!ls) return;
+    var off=!ls.getClientRects().length;
+    Array.prototype.forEach.call(ls.querySelectorAll('input'),function(i){ if(i.disabled!==off) i.disabled=off; });
+  }
+  function watchLogin(){
+    var ls=document.getElementById('login-screen'); if(!ls) return;
+    syncLogin();
+    try{ new MutationObserver(syncLogin).observe(ls,{attributes:true,attributeFilter:['style','class','hidden']}); }catch(e){}
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',watchLogin); else watchLogin();
+  document.addEventListener('focusin',function(e){
+    var t=e.target; if(t&&TXT.test(t.tagName)&&!shown(t)) try{ t.blur(); }catch(x){}
+  },true);
+  window.addEventListener('blur',drop);
+  window.addEventListener('focus',function(){ syncLogin(); dropHidden(); });
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) drop(); else { syncLogin(); dropHidden(); } });
   window.addEventListener('pagehide',drop);
-  window.addEventListener('pageshow',dropHidden);
+  window.addEventListener('pageshow',function(){ syncLogin(); dropHidden(); });
   // Barre d'onglets : changer d'écran ferme le clavier (le champ de l'écran quitté devient invisible)
   document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.bni')){ drop(); setTimeout(dropHidden,0); } },true);
   window.FOCUS_GUARD={drop:drop,dropHidden:dropHidden};

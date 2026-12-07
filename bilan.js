@@ -618,6 +618,7 @@ var BILAN=(function(){
       +'<div style="position:relative;height:0"><i style="position:absolute;left:'+Math.min(100,tot/20*100).toFixed(1)+'%;top:-14px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--txt)"></i></div>'
       +'<div class="bl-scale__l"><span>0</span><span>8</span><span>12</span><span>14</span><span>18</span></div></section><hr class="bl-hr">'
       +'<section class="bl-sec" style="padding-top:6px">'+D.pil.map(function(P){
+        if(P.off) return '<div class="bl-pil"><div class="bl-pil__h"><span class="bl-pil__n">'+P.i+' '+P.l+'</span><span class="bl-mut">hors note</span></div></div>';
         return '<div class="bl-pil"><div class="bl-pil__h"><span class="bl-pil__n">'+P.i+' '+P.l+'</span><span class="bl-num" style="font-size:23px">'+fr(P.p,1)+u('/'+P.m)+'</span></div>'
           +'<div class="bl-trk bl-trk--lg" style="margin-top:10px"><i class="'+(P.p>=P.m?'is-done':'')+'" style="width:'+Math.min(100,P.p/P.m*100).toFixed(0)+'%"></i></div>'
           +P.c.map(function(c){ return '<div class="bl-crit"><span>'+c[0]+'</span><span class="bl-mut">'+c[1]+'</span><span class="bl-crit__p">'+fr(c[2],1)+'/'+c[3]+'</span></div>'; }).join('')+'</div>';
@@ -662,7 +663,7 @@ var BILAN=(function(){
         +'<div class="bl-cbat__body"><i class="bl-cbat__fill" style="width:calc((100% - 8px) * '+(Math.max(3,p)/100).toFixed(3)+')"></i><b class="bl-cbat__tick" aria-hidden="true"></b><span class="bl-cbat__bolt" aria-hidden="true">⚡</span></div>'
         +'<span class="bl-cbat__cap" aria-hidden="true"></span></div>';
       var nW=creaPrisesWeek(rankMonday(nd));
-      var l1='Cette semaine : '+nW+' prise'+(nW>1?'s':'')+(W?(W.mode==='plein'?' · objectif ≥ 95 % dimanche soir':' · objectif +'+nf(W.target)+' pts'):'')+'.';
+      var l1='Cette semaine : '+nW+' prise'+(nW>1?'s':'')+(W?' · note : ≥ 95 % dimanche soir = 2/2, 90-94 % = 1/2':'')+'.';
       var l2='−3 % par jour, +7 % par prise. Au-dessus de 100 %, le surplus est éliminé.';
       // Courbe : 1 point par semaine (dimanche soir) + aujourd'hui, courbe lissée, axe 80 → 100 % (en dessous : collé en bas).
       // (Au jour le jour, la jauge fait −3 / +7 et dessine des dents de scie illisibles quand elle est pleine.)

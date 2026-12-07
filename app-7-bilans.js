@@ -319,7 +319,7 @@ var NOTE_V5={kcalDay:2600,protDay:135,sleepMin:420};
 // Dose du jour = DB.nutrition[jour].crea (g, saisie 0 / 5 / 10, corrigeable) ; avant le 26/11, un jour « shaker » (ancien
 // compteur créatine) = 5 g. Point de départ : DB.profile.creaStart {date, pct} = réserve au DÉBUT de ce jour (Profil) ;
 // sans lui, estimation depuis le 01/08 à 0 %. Un shaker compte toujours 5 g (nutTapWeek). Note : dès la semaine du 30/11.
-var CREA={CAP:35,BASE:120,LOSS:3,FULL:95,ORANGE:85,FROM:'2026-11-26',LEGACY_TO:'2026-11-23',NOTE_FROM:'2026-11-30',EST_FROM:'2026-08-01',SHK_GOAL:5,FILL_GOAL:25};
+var CREA={CAP:35,BASE:120,LOSS:3,FULL:95,ORANGE:85,FROM:'2026-11-26',LEGACY_TO:'2026-11-23',NOTE_FROM:'2026-11-30',EST_FROM:'2026-08-01',SHK_GOAL:5,FILL_GOAL:25,NOTE_MID:90};
 // Compléments 1/jour démarrés d'office (27/11, Adrien : « zinc à partir de lundi et huile aussi », « D3 à partir de lundi 30 aussi »).
 // Les autres (lait Alpro, collagène) démarrent quand Adrien touche « Reçu » (DB.profile.suppl[k] = date).
 var SUPPL_FROM={zinc:'2026-11-30',vitd:'2026-11-30'}; // 29/11 : « huile oméga 3 » retirée (malentendu : l'huile d'Adrien = sa D3)
@@ -372,9 +372,10 @@ function creaAdvice(){
   if(S.m[t]!=null&&S.m[t]<CREA.FULL) return {k:'fill',t:'Sous 95 % : 2 prises par jour (matin + soir) pour la remonter plus vite.'};
   return {k:'keep',t:g>=5?'Prise du jour faite : la jauge reste pleine.':'1 prise aujourd’hui garde la jauge pleine.'};
 }
-// Semaine : mode fixé le LUNDI 0 h (≥ 95 % → Plein, sinon Remplissage) ; note créatine /2.
-// Jours gelés : leurs 3 points de perte sont retirés du calcul de la note (pas de la jauge) et l'objectif +25 est
-// réduit au prorata des jours non gelés. Semaine en cours : valeurs à ce jour (provisoire).
+// Semaine : mode fixé le LUNDI 0 h (≥ 95 % → Plein, sinon Remplissage : affichage et conseils seulement) ; note créatine /2.
+// 07/12 (Adrien) : la note se lit sur la JAUGE RÉELLE du dimanche soir — ≥ 95 % → 2 · 90-94 % → 1 · < 90 % → 0 (% arrondi
+// comme à l'écran). Le gel ne protège plus la créatine (avant : la perte des jours gelés était effacée pour la note →
+// « 100 % » affiché alors que la jauge était à 89 %). Semaine en cours : valeurs à ce jour (provisoire).
 function creaWeek(ws){
   var S=creaSeries(), t=todayStr(), st=S.start, first=ws, mon0=S.m[ws];
   // Point de départ réglé en cours de semaine : la semaine démarre ce jour-là, à cette valeur (objectif au prorata)
@@ -387,12 +388,11 @@ function creaWeek(ws){
   var r=mon0, frozen=0, counted=0, last=null;
   for(var d=first; d<=rankAddDays(ws,6)&&d<=t; d=rankAddDays(d,1)){
     var fz=typeof rankInPause==='function'&&rankInPause(d); if(fz) frozen++; counted++;
-    r=creaClamp(r-(fz?0:CREA.LOSS)+creaGain(creaDose(d))); last=d; }
+    r=creaClamp(r-CREA.LOSS+creaGain(creaDose(d))); last=d; }
   if(!last) last=first;
   var span=7-Math.round((new Date(first+'T12:00:00')-new Date(ws+'T12:00:00'))/86400000);
   var sun=S.e[last]!=null?S.e[last]:r, mode=mon0>=CREA.FULL?'plein':'remp', gain=r-mon0, target=CREA.FILL_GOAL*Math.max(0,span-frozen)/7, pts, ok;
-  if(mode==='plein'){ ok=r>=CREA.FULL; pts=ok?2:Math.max(0,(r-80)/15)*2; }
-  else { ok=gain>=target||r>=CREA.FULL; pts=ok?2:(target>0?Math.max(0,gain/target)*2:2); }
+  var rr=Math.round(r); ok=rr>=CREA.FULL; pts=ok?2:rr>=CREA.NOTE_MID?1:0;
   var r1=function(x){ return Math.round(x*10)/10; };
   return {mode:mode,mon:r1(mon0),sun:r1(sun),noteSun:r1(r),gain:r1(gain),target:r1(target),frozen:frozen,ok:ok,pts:Math.min(2,Math.round(pts*100)/100),done:last===rankAddDays(ws,6),from:first};
 }
@@ -466,6 +466,7 @@ function noteGravValid(ws,g){
   if(ws>=NOTE_V5_START&&g.v!==5) return false;
   if(ws>=NOTE_REGRADE_FROM&&ws<'2026-11-02'&&g.rgv!==2) return false; // gravée avant la regravure du 03/11
   if(ws>=WR_MORNING_FROM&&ws<'2026-11-23'&&g.wkv!==2) return false; // 23/11 (accord d'Adrien) : semaine du 16/11 regravée une fois (dimanche + nuit du dimanche)
+  if(ws>=GEL_PRORATA_FROM&&g.gelv!==2) return false; // 07/12 (Adrien) : gel = Salle au prorata + créatine sur la jauge réelle → semaine du 30/11 regravée une fois
   if(ws>=ASSID_SOFT_START&&ws<'2026-11-09'&&g.asv!==2) return false; // 09/11 (Adrien : « depuis la semaine dernière ») : semaine du 02/11 gravée avec l'ancienne assiduité → regravée une fois
   return true;
 }
@@ -566,7 +567,7 @@ function bilanNoteWeekV5(ws){
   var logs=(DB.logs||[]).filter(function(l){ return l.date>=ws&&l.date<=we; });
   var ans=DB.rank&&DB.rank.weekly&&DB.rank.weekly[ws];
   // Salle /10
-  var v=weekValue(logs), goal=gelWeekGoal(ws);
+  var v=weekValue(logs), goal=gelWeekGoal(ws), salleOn=goal>0; // 07/12 : semaine entièrement gelée → Salle hors note
   var pts=[[0,0],[goal-2,1],[goal-1,ws>=ASSID_SOFT_START?3.5:2.5],[goal,5]], pA=0;
   if(v>=goal) pA=5; else for(var i=1;i<pts.length;i++){ if(v<=pts[i][0]){ var a=pts[i-1],b=pts[i]; pA=v<=a[0]?a[1]:a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]); break; } }
   pA=Math.max(0,pA);
@@ -601,16 +602,18 @@ function bilanNoteWeekV5(ws){
   var runOn=ws>=RUN_REQ_START, runMiss=runOn&&run<1;
   if(noteWeekClosed(ws)&&!(DB.bodyWeight||[]).some(function(b){ return b.date>=ws&&b.date<=we; })) malus.push({l:'Aucune pesée dans la semaine',p:0.5});
   var mal=malus.reduce(function(a,m){ return a+m.p; },0);
-  var maxRaw=10+5+(creaOn?(cw?2:0)+(shkOn?1:0):1)+stepMax+1+(runOn?1:0), raw=pA+pQ+pK+pP+pS+pC+(pSteps||0)+pN+(runOn?pR:0), tot=raw*20/maxRaw;
+  if(!salleOn){ pA=0; pQ=0; }
+  var maxRaw=(salleOn?10:0)+5+(creaOn?(cw?2:0)+(shkOn?1:0):1)+stepMax+1+(runOn?1:0), raw=pA+pQ+pK+pP+pS+pC+(pSteps||0)+pN+(runOn?pR:0), tot=raw*20/maxRaw;
   var nf1=function(x){ return String(Math.round(x)).replace('.',','); };
-  var creaLbl=!cw?'pas de donnée':cw.mode==='plein'?'Plein · '+(cw.done?'dim. ':'')+nf1(cw.noteSun)+' %':'Remplissage · '+(cw.gain>=0?'+':'')+nf1(cw.gain)+'/'+nf1(cw.target)+' pts';
+  var creaLbl=!cw?'pas de donnée':'jauge '+(cw.done?'dim. ':'à ce jour ')+nf1(cw.noteSun)+' %';
   var pil=[
-    {k:'salle',i:'🏋️',l:'Salle',m:10,c:[['Assiduité',fmtSeances(v)+'/'+goal+' séances',pA,5],['Qualité',avg!=null?'moy. '+String(r1(avg)).replace('.',',')+'/20':'pas de note',pQ,5]]},
+    salleOn?{k:'salle',i:'🏋️',l:'Salle',m:10,c:[['Assiduité',fmtSeances(v)+'/'+goal+' séances',pA,5],['Qualité',avg!=null?'moy. '+String(r1(avg)).replace('.',',')+'/20':'pas de note',pQ,5]]}
+      :{k:'salle',i:'❄️',l:'Salle · semaine gelée',m:0,off:1,c:[]},
     {k:'nut',i:'🍽️',l:'Nutrition',m:creaOn?5+(cw?2:0)+(shkOn?1:0):6,c:[[NZ.kcalHi!=null?'Jours dans le déficit ('+NZ.kcalLo.toLocaleString('fr-FR')+'-'+NZ.kcalHi.toLocaleString('fr-FR')+' kcal)':'Jours ≥ '+NZ.kcalLo.toLocaleString('fr-FR')+' kcal',kd+'/7',pK,3],['Jours ≥ '+NZ.protDay+' g de protéines',pd+'/7',pP,2]].concat(creaOn?(cw?[['Créatine',creaLbl,pC,2]]:[]).concat(shkOn?[['Shaker',shk+'/'+CREA.SHK_GOAL,pS,1]]:[]):[['Créatine',shk+'/7',pS,1]])},
     {k:'act',i:'👟',l:'Activité',m:stepMax+1+(runOn?1:0),c:[['Pas',sw&&sw.sum?Math.round(sw.sum).toLocaleString('fr-FR')+'/50 000':'non renseignés',pSteps||0,stepMax],['Nuits ≥ 7 h',nights+'/7',pN,1]].concat(runOn?[['Course',(run>=1?1:0)+'/1',pR,1]]:[])}
   ];
   pil.forEach(function(P){ P.c=P.c.map(function(c){ return [c[0],c[1],r1(c[2]),c[3]]; }); P.p=r1(P.c.reduce(function(a,c){ return a+c[2]; },0)); });
-  return {v:5,sz:SZ?SZ.id:'masse',note:Math.max(0,Math.min(20,Math.round((tot-mal)*2)/2)),pil:pil,malus:malus,scaled:maxRaw<20?1:0,maxRaw:maxRaw,
+  return {v:5,sz:SZ?SZ.id:'masse',note:Math.max(0,Math.min(20,Math.round((tot-mal)*2)/2)),pil:pil,malus:malus,scaled:maxRaw<20?1:0,maxRaw:maxRaw,gelv:2,salleOff:salleOn?0:1,
     salle:v,goal:goal,avg:avg,stepAvg:sw?sw.avg:null,shk:shk,run:run,maison:ans?(ans.maison||0):nutWeekCount('maison',ws),
     kcalDays:kd,protDays:pd,nights:nights,crea:cw,shkOn:shkOn,blood:malus.filter(function(m){ return /pas$/.test(m.l); }).length,runReq:runOn,runMiss:runMiss,declared:!!ans};
 }
@@ -1126,7 +1129,7 @@ function wrRender(){
       h+='<div class="wr-hook">'+(B.note>=18?'C\'est exactement &#xE7;a, une semaine de prise de masse r&#xE9;ussie.':B.note>=14?'Grosse semaine. On encha&#xEE;ne.':B.note>=11?'Semaine solide. La marche au-dessus se joue sur les d&#xE9;tails ci-dessous.':B.note>=8?'Semaine en retrait &#x2014; identifie LE maillon faible et corrige-le d&#xE8;s lundi.':'Semaine rat&#xE9;e. Pas de discours&#x202F;: une s&#xE9;ance programm&#xE9;e MAINTENANT et on repart.')+'</div>';
       // v5 (03/11) : les 3 piliers et les malus, dans le même détail que l'écran « pourquoi j'ai X » du Bilan
       if(B.v===5){ var _D=noteWeekDetail(B), _f=function(x){ return String(Math.round(x*10)/10).replace('.',','); };
-        h+='<div class="wr-breakdown">'+_D.pil.map(function(P){ return '<div class="wr-b-row"><span>'+P.i+' '+P.l+' &#x2014; '+P.c.map(function(c){ return c[1]; }).join(' &#xB7; ')+'</span><span>'+_f(P.p)+' /'+P.m+'</span></div>'; }).join('')
+        h+='<div class="wr-breakdown">'+_D.pil.map(function(P){ if(P.off) return '<div class="wr-b-row"><span>'+P.i+' '+P.l+'</span><span>hors note</span></div>'; return '<div class="wr-b-row"><span>'+P.i+' '+P.l+' &#x2014; '+P.c.map(function(c){ return c[1]; }).join(' &#xB7; ')+'</span><span>'+_f(P.p)+' /'+P.m+'</span></div>'; }).join('')
           +_D.malus.map(function(m){ return '<div class="wr-b-row"><span>&#x1FA78; '+m.l+'</span><span style="color:var(--x-note-1)">&#x2212;'+_f(m.p)+'</span></div>'; }).join('')+'</div>'; }
       else if(B.v===3) h+='<div class="wr-breakdown">'
         +'<div class="wr-b-row"><span>&#x1F3CB; Assiduit&#xE9; &#x2014; '+fmtSeances(B.salle)+'/'+B.goal+' s&#xE9;ances</span><span style="color:var(--acc)">'+String(B.pA).replace('.',',')+' /6</span></div>'

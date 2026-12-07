@@ -99,6 +99,7 @@ const ADRIEN = [
   ['a_wr_nut', ["wrOpen(rankAddDays(rankMonday(todayStr()),-7),true);wrGoto(4)"], { scroll: '#wrOverlay .as-scroll' }], // 16/11 : page Nutrition détaillée
   ['a_wr_act', ["wrOpen(rankAddDays(rankMonday(todayStr()),-7),true);wrGoto(5)"], { scroll: '#wrOverlay .as-scroll' }], // 16/11 : page Pas & sommeil
   ['a_wr_verdict', ["wrOpen(rankAddDays(rankMonday(todayStr()),-7),true);wrGoto(6)"], { scroll: '#wrOverlay .as-scroll' }], // 16/11 : verdict à plat + 3 leviers
+  ['a_wr_verdict_gel', ["(function(){var ws=rankAddDays(rankMonday(todayStr()),-7);DB.rank.pauses=(DB.rank.pauses||[]).concat([{start:ws,end:rankAddDays(ws,6),type:'vacances'}]);if(DB.noteGrav)delete DB.noteGrav[ws];wrOpen(ws,true);wrGoto(6);})()"], { scroll: '#wrOverlay .as-scroll' }], // 07/12 : semaine entièrement gelée → Salle hors note
   ['a_wr_v3_decl', ["wrOpen(rankMonday(todayStr()),true);wrGoto(4)"], { scroll: '#wrOverlay .as-scroll' }],
   ['a_wr_v3_verdict', ["WR=null;wrOpen(rankMonday(todayStr()),true);WR.maison=8;WR.shaker=6;WR.run=1;wrSubmit()"], { scroll: '#wrOverlay .as-scroll' }],
   ['a_export_dossier', [EXPORT_GO], { full: true }],

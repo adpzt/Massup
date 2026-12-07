@@ -197,7 +197,7 @@ var WK=(function(){
   }
   function creaWeekEditor(ws){
     var cw=ws>=CREA.NOTE_FROM?creaWeek(ws):null, t=todayStr(), h='';
-    h+='<div class="wk-p">💊 Créatine'+(cw?' · '+(cw.mode==='plein'?'mode Plein : '+nf(cw.noteSun)+' % dimanche soir (objectif 95 %)':'mode Remplissage : '+(cw.gain>=0?'+':'')+nf(cw.gain)+' points (objectif +'+nf(cw.target)+')')+' · '+nf(cw.pts,2).replace('.',',')+'/2':' · '+creaPrisesWeek(ws)+'/7 prises de 5 g (compte 1 pt)')+'</div>';
+    h+='<div class="wk-p">💊 Créatine'+(cw?' · jauge '+nf(cw.noteSun)+' % '+(cw.done?'dimanche soir':'à ce jour')+' (≥ 95 % = 2 · 90-94 % = 1) · '+nf(cw.pts,2).replace('.',',')+'/2':' · '+creaPrisesWeek(ws)+'/7 prises de 5 g (compte 1 pt)')+'</div>';
     // 29/11 (Adrien) : en PRISES de 5 g (− / +), comme le compteur du Bilan
     for(var i=0;i<7;i++){ var d=rankAddDays(ws,i); if(d>t) break; var p=creaPrises(d);
       h+='<div class="bl-crea-day"><div style="min-width:0"><div class="bl-crea-day__d">'+dayLbl(d)+' · '+(p?p+NB+'prise'+(p>1?'s':''):'rien')+'</div></div><div class="bl-crea-seg" role="group" aria-label="Prises de créatine '+dayLbl(d)+'">'
@@ -266,6 +266,7 @@ var WK=(function(){
     if(B.note>=18) h+='<div class="wr-badge gold">👑 Semaine en or</div>';
     else if(B.note>=14) h+='<div class="wr-badge blue">💪 Le standard MASSUP</div>';
     h+='<div class="wk-detail">'+D.pil.map(function(P){
+      if(P.off) return '<div class="wk-pil"><div class="wk-pil__top"><span class="wk-pil__l">'+P.i+' '+P.l+'</span><span class="wk-pil__p"><small>hors note</small></span></div></div>';
       return '<div class="wk-pil"><div class="wk-pil__top"><span class="wk-pil__l">'+P.i+' '+P.l+'</span><span class="wk-pil__p">'+f(P.p)+'<small> / '+P.m+'</small></span></div>'
         +'<div class="bl-trk"><i class="'+(P.p>=P.m*0.85?'is-done':P.p<P.m*0.5?'is-warn':'')+'" style="width:'+Math.min(100,P.p/P.m*100).toFixed(0)+'%"></i></div>'
         +'<div class="wk-pil__c">'+P.c.map(function(c){ return '<span>'+esc(c[0])+' <b>'+esc(c[1])+'</b> <em>'+f(c[2])+'/'+c[3]+'</em></span>'; }).join('')+'</div></div>';

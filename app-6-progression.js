@@ -545,8 +545,13 @@ function gelDaysInWeek(ws){
 }
 // Règle Adrien (26/08 soir, simplifiée) : le gel est exceptionnel → rien ne change SAUF si la semaine
 // compte ≥2 jours gelés : l'objectif de séances est alors plafonné à 3 (et le bilan hebdo le dit).
+// 07/12 (Adrien, après la semaine du 30/11 entièrement gelée notée « 0/3 séances ») : dès la semaine du 30/11, le gel
+// agit sur la SALLE seulement — objectif de séances au prorata des jours non gelés (arrondi), semaine entièrement gelée
+// → objectif 0 = Salle hors note. Nutrition, nuits et pas restent jugés sur 7 jours. Semaines d'avant : règle du 26/08.
+var GEL_PRORATA_FROM='2026-11-30';
 function gelWeekGoal(ws){
   var g=(typeof SAISON!=='undefined')?SAISON.weekGoal(ws,getWeekGoal()):getWeekGoal(), f=gelDaysInWeek(ws); // Sèche : 3 (04/11)
+  if(ws>=GEL_PRORATA_FROM) return f?Math.round(g*(7-f)/7):g;
   if(f<2) return g;
   return Math.min(g,3);
 }
@@ -569,6 +574,7 @@ function gelRepriseNote(rep){
     +'Charges de ta derni&#xE8;re s&#xE9;ance, pas plus &#x2014; la vraie note se lit &#xE0; la prochaine.';
 }
 function gelWeekMsg(frozen,goal,type){
+  if(goal===0) return '&#x2744; Semaine enti&#xE8;rement gel&#xE9;e ('+gelTypeLbl(type)+') &#x2014; la salle est <strong>hors note</strong>.';
   return '&#x2744; '+frozen+' jours gel&#xE9;s cette semaine ('+gelTypeLbl(type)+') &#x2014; objectif ramen&#xE9; &#xE0; <strong>'+goal+' s&#xE9;ances</strong>.';
 }
 function gelWeekType(ws){
