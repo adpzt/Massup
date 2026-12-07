@@ -51,5 +51,30 @@
   window.addEventListener('pageshow',function(){ syncLogin(); dropHidden(); });
   // Barre d'onglets : changer d'écran ferme le clavier (le champ de l'écran quitté devient invisible)
   document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.bni')){ drop(); setTimeout(dropHidden,0); } },true);
-  window.FOCUS_GUARD={drop:drop,dropHidden:dropHidden};
+  // 07/12 (3e retour d'Adrien : « le clavier toujours », même sans champ de connexion dans la page) : filet + diagnostic.
+  // Clavier détecté (la zone visible rétrécit de > 150 px) alors qu'AUCUN champ visible n'a le focus → on le referme
+  // (champ temporaire en lecture seule, focus puis blur : seule façon de fermer un clavier « fantôme » sur iOS) et on note
+  // ce qui avait le focus (toast + localStorage « kb_diag ») pour trouver la vraie source.
+  var lastFix=0;
+  function legit(a){ return a&&(TXT.test(a.tagName)||a.isContentEditable)&&shown(a); }
+  function desc(a){ if(!a) return 'rien'; return a.tagName.toLowerCase()+(a.id?'#'+a.id:'')+(a.type?'['+a.type+']':'')+(a.className&&typeof a.className==='string'?'.'+a.className.split(' ')[0]:''); }
+  function ghostFix(){
+    var vv=window.visualViewport; if(!vv) return;
+    if(Math.abs((vv.scale||1)-1)>0.05||window.innerHeight-vv.height<150) return; // zoom au pincement ≠ clavier
+    var a=document.activeElement; if(legit(a)) return;
+    var now=Date.now(); if(now-lastFix<1500) return; lastFix=now;
+    var d=desc(a)+' · '+new Date().toLocaleTimeString('fr-FR');
+    try{ localStorage.setItem('kb_diag',d); }catch(e){}
+    try{ if(a&&a!==document.body&&a.blur) a.blur(); }catch(e){}
+    try{
+      var t=document.createElement('input'); t.setAttribute('readonly',''); t.setAttribute('aria-hidden','true'); t.tabIndex=-1;
+      t.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0';
+      document.body.appendChild(t); t.focus();
+      setTimeout(function(){ try{ t.blur(); t.remove(); }catch(e){} },60);
+    }catch(e){}
+    try{ if(typeof showToast==='function') showToast('⌨️ Clavier refermé (focus : '+desc(a)+')'); }catch(e){}
+  }
+  if(window.visualViewport) window.visualViewport.addEventListener('resize',function(){ setTimeout(ghostFix,120); });
+  window.addEventListener('focus',function(){ setTimeout(ghostFix,400); });
+  window.FOCUS_GUARD={drop:drop,dropHidden:dropHidden,ghostFix:ghostFix};
 })();
