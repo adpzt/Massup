@@ -73,3 +73,38 @@ revoke all on function public.health_push(text, jsonb) from public;
 grant execute on function public.health_push(text, jsonb) to anon, authenticated;
 
 -- Vérif : select k, count(*), max(d) from public.health_days group by k;
+
+-- ─────────────────────────────────────────────────────────────
+-- ✏️ 10/12/2026 — SAISIE NUTRITION À LA MAIN (page Nutrition de MASSUP).
+-- Clés nu_m_kcal · nu_m_glu · nu_m_prot · nu_m_lip : jamais envoyées par le raccourci Yazio, donc jamais écrasées par lui.
+-- L'app : nu_m_kcal > 0 → la saisie remplace Yazio ce jour-là. « Revenir à Yazio » = valeurs remises à 0 (aucune suppression).
+-- N'écrit que chez l'utilisateur connecté (auth.uid()). Rejouable.
+-- ─────────────────────────────────────────────────────────────
+create or replace function public.health_manual(p_d date, p_rows jsonb)
+returns int
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  uid uuid := auth.uid(); n int := 0; r jsonb; kk text; vv numeric;
+begin
+  if uid is null then raise exception 'non connecté'; end if;
+  if p_d is null or p_d > current_date + 1 or p_d < date '2020-01-01' then raise exception 'date invalide'; end if;
+  for r in select * from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) loop
+    kk := lower(coalesce(r->>'k', ''));
+    if kk not in ('nu_m_kcal','nu_m_glu','nu_m_prot','nu_m_lip') then continue; end if;
+    vv := nullif(replace(regexp_replace(coalesce(r->>'v', ''), '[^0-9,.]', '', 'g'), ',', '.'), '')::numeric;
+    if vv is null or vv < 0 or vv > 20000 then continue; end if;
+    insert into public.health_days (user_id, d, k, v, updated_at)
+      values (uid, p_d, kk, vv, now())
+      on conflict (user_id, d, k) do update set v = excluded.v, updated_at = now();
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+revoke all on function public.health_manual(date, jsonb) from public;
+grant execute on function public.health_manual(date, jsonb) to authenticated;
+
+-- Vérif : select d, k, v from public.health_days where k like 'nu_m_%' order by d desc;

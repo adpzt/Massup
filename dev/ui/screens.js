@@ -17,6 +17,9 @@ const ADRIEN = [
   ['a_intake_day_gen', ["(function(){var x=new Date();x.setDate(x.getDate()-2);INTAKE.open(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'));})()"]],
   ['a_intake_day_prot', ["(function(){var x=new Date();x.setDate(x.getDate()-2);INTAKE.open(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'));})()", "INTAKE._metric('prot')"]],
   ['a_intake_month_day', ["(function(){var x=new Date();x.setDate(x.getDate()-2);INTAKE.open(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'));})()", "INTAKE._mode('month')", "INTAKE._select(25)"]],
+  // 10/12 : saisie à la main — feuille vide (hier) puis remplie avec G · P · L (calcul kcal affiché)
+  ['a_intake_manual', ['INTAKE.open()', 'INTAKE.manual()']],
+  ['a_intake_manual_fill', ['INTAKE.open()', 'INTAKE.manual()', "INTAKE._manSet('kcal','2670');INTAKE._manSet('glu','340');INTAKE._manSet('prot','82');INTAKE._manSet('lip','109')", "(function(){var d=new Date();d.setDate(d.getDate()-1);INTAKE._manDate(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));})()"]],
   ['a_intake_daymodal', ["(function(){var x=new Date();x.setDate(x.getDate()-2);var ds=x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');DB.logs=DB.logs.filter(function(l){return l.date!==ds;});showDayModal(ds);})()"]],
   ['a_bilan_read', ["window.scrollTo(0,document.querySelector('#bilanPage .bl-chart').getBoundingClientRect().top+window.scrollY-260)", "(function(){var b=document.querySelector('#bilanPage .bl-chart__hit'),r=b.getBoundingClientRect();BILAN.pick({clientX:r.left+r.width*0.6},b);})()"]],
   ['a_poids', ["BILAN.go('poids')"], { scroll: '#blScreen' }],

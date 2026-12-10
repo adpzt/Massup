@@ -84,3 +84,13 @@ button.bl-daycard--c:active{background:var(--bl-press);}
 }
 .in-sq.is-main .in-sq__n em.ok{color:var(--txt);} /* sur le dégradé, le ✓ vert tombait sous 4,5:1 en clair */
 @media (prefers-color-scheme: light){ .in-sq__n em.ok{color:var(--txt);} }
+/* Saisie à la main (10/12) : feuille du bas (grammaire bl-sheet), 4 champs en 2 × 2, bouton dans le détail du jour */
+.in-day__man{margin-top:12px;width:100%;}
+.bl-sheet .in-man__p{margin:6px 0 0;white-space:normal;line-height:1.4;font-size:12px;font-weight:700;}
+.in-man__g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;}
+.in-man__f{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:12px;font-weight:800;}
+.in-man__in{position:relative;display:block;min-width:0;}
+.in-man__in .bl-input{font-size:18px;padding-right:46px;}
+.in-man__in small{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:var(--mut);pointer-events:none;}
+.bl-sheet .in-man__calc{margin-top:12px;white-space:normal;line-height:1.4;font-size:12px;font-weight:700;}
+#inManual .bl-sheet{max-width:560px;margin:0 auto;}

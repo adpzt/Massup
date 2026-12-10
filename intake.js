@@ -58,6 +58,80 @@ var INTAKE=(function(){
   function day(d){ var e=cache.days[d]; return e&&e.kcal>0?e:null; }
   function val(d,k){ var e=day(d); return e&&e[k]>0?e[k]:null; }
 
+  /* ── Saisie à la main (10/12, Adrien : « une journée de petits trucs par-ci par-là que je ne peux pas noter dans Yazio ») ──
+     Stockée dans health_days sous nu_m_kcal / nu_m_glu / nu_m_prot / nu_m_lip (RPC health_manual, health.sql) : le raccourci
+     Yazio n'envoie jamais ces clés, donc il ne les écrase pas. Un jour qui a nu_m_kcal > 0 = la saisie remplace Yazio pour
+     kcal + G · P · L (le reste de l'app ne voit que kcal/glu/prot/lip, comme si Yazio l'avait envoyé). Jour passé saisi
+     à la main = complet. « Revenir à Yazio » = les 4 clés remises à 0 (rien n'est supprimé, un 0 est ignoré). */
+  var MAN=['kcal','glu','prot','lip'];
+  function applyManual(days){
+    Object.keys(days).forEach(function(d){
+      var e=days[d]; if(!(e.m_kcal>0)) return;
+      var y={}; MAN.forEach(function(k){ if(e[k]>0) y[k]=e[k]; if(e['m_'+k]>0) e[k]=e['m_'+k]; else delete e[k]; });
+      e._m=1; e._y=y;
+    });
+    return days;
+  }
+  async function saveManual(d,vals){
+    var sb=A&&A.sb&&A.sb(); if(!sb){ A&&A.toast('⚠️ Pas connecté : saisie non enregistrée'); return false; }
+    var rows=MAN.map(function(k){ return {k:'nu_m_'+k,v:String(vals&&vals[k]>0?Math.round(vals[k]*10)/10:0)}; });
+    var r=await sb.rpc('health_manual',{p_d:d,p_rows:rows});
+    if(r.error){ console.warn('[MASSUP] saisie nutrition :',r.error); A.toast('⚠️ Saisie non enregistrée : '+(r.error.message||'erreur serveur')); return false; }
+    // copie locale tout de suite (l'affichage n'attend pas la relecture serveur), puis relecture complète
+    var e=cache.days[d]=cache.days[d]||{};
+    if(e._m){ MAN.forEach(function(k){ delete e[k]; if(e._y&&e._y[k]>0) e[k]=e._y[k]; }); delete e._m; delete e._y; }
+    MAN.forEach(function(k){ delete e['m_'+k]; if(vals&&vals[k]>0) e['m_'+k]=Math.round(vals[k]*10)/10; });
+    var one={}; one[d]=e; applyManual(one); persist();
+    try{ A.onChange(); }catch(err){}
+    pull(true); return true;
+  }
+  var MF=null; // feuille ouverte : {date, kcal, glu, prot, lip}
+  function manualOpen(d){
+    d=d||addD(today(),-1);
+    var e=cache.days[d]||{}, src=e._m?e:null;
+    MF={date:d}; MAN.forEach(function(k){ MF[k]=src&&e[k]>0?e[k]:null; });
+    renderManual(true);
+  }
+  function manualClose(){ MF=null; var L=$('inManual'); if(L) L.remove(); }
+  // Changer la date : si ce jour a déjà une saisie, on la charge ; sinon on garde les chiffres tapés
+  function manualDate(v){ if(!MF||!/^\d{4}-\d{2}-\d{2}$/.test(v||'')||v>today()) return; var e=cache.days[v]||{}; MF.date=v; if(e._m) MAN.forEach(function(k){ MF[k]=e[k]>0?e[k]:null; }); renderManual(false); }
+  function manualSet(k,v){ if(!MF||MAN.indexOf(k)<0) return; var x=parseFloat(String(v).replace(',','.')); MF[k]=x>0?x:null; var h=document.querySelector('#inManual .in-man__calc'); if(h) h.innerHTML=calcTxt(); }
+  function calcTxt(){
+    if(!(MF.glu>0||MF.prot>0||MF.lip>0)) return 'Les calories peuvent dépasser G · P · L (alcool).';
+    var c=Math.round((MF.glu||0)*4+(MF.prot||0)*4+(MF.lip||0)*9);
+    return 'G · P · L = <b class="bl-num">'+fmt(c)+'</b> kcal'+(MF.kcal>c+50?' · le reste vient de l’alcool':'');
+  }
+  function renderManual(fresh){
+    var ov=ensureOv(), L=$('inManual');
+    if(!L){ L=document.createElement('div'); L.id='inManual'; L.className='bl-layer'; ov.appendChild(L); }
+    var had=!!(cache.days[MF.date]||{})._m;
+    var fld=function(k,lbl,u){ return '<label class="in-man__f"><span>'+lbl+'</span><span class="in-man__in"><input class="bl-input bl-num" type="text" inputmode="decimal" autocomplete="off" value="'+(MF[k]>0?String(MF[k]).replace('.',','):'')+'" placeholder="—" oninput="INTAKE._manSet(\''+k+'\',this.value)"><small>'+u+'</small></span></label>'; };
+    L.innerHTML='<div class="bl-scrim'+(fresh?'':' is-still')+'" onclick="INTAKE._manClose()"></div><div class="bl-sheet bl-page-font'+(fresh?'':' is-still')+'" role="dialog" aria-modal="true" aria-label="Saisie à la main">'
+      +'<div class="bl-sheet__grab"></div><div class="bl-sheet__h"><h2 class="bl-sheet__t">✏️ Saisie à la main</h2><button type="button" class="bl-ib bl-ib--fill" onclick="INTAKE._manClose()" aria-label="Fermer">✕</button></div>'
+      +'<p class="bl-meta in-man__p">Pour une journée impossible à noter dans Yazio. Elle remplace Yazio pour ce jour-là, partout dans l’app.</p>'
+      +'<label class="bl-field" style="margin-top:14px"><span class="bl-sr">Date</span><input type="date" class="bl-field__in" value="'+MF.date+'" max="'+today()+'" onchange="INTAKE._manDate(this.value)"><span aria-hidden="true">📅</span></label>'
+      +'<div class="in-man__g">'+fld('kcal','Calories','kcal')+fld('glu','Glucides','g')+fld('prot','Protéines','g')+fld('lip','Lipides','g')+'</div>'
+      +'<div class="bl-meta in-man__calc" aria-live="polite">'+calcTxt()+'</div>'
+      +'<button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="margin-top:20px;min-height:56px;font-size:16px" onclick="INTAKE._manSave()">Enregistrer ✓</button>'
+      +(had?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--block" style="margin-top:10px" onclick="INTAKE._manClear()">Revenir aux données Yazio</button>':'')
+      +'</div>';
+  }
+  async function manualSave(){
+    if(!MF) return;
+    if(!(MF.kcal>0)){ A.toast('Entre au moins les calories.'); return; }
+    if(MF.kcal>10000||['glu','prot','lip'].some(function(k){ return MF[k]>1500; })){ A.toast('Valeur trop grande : vérifie les chiffres.'); return; }
+    var d=MF.date, ok=await saveManual(d,MF);
+    if(!ok) return;
+    manualClose(); A.toast('✓ Journée du '+dshort(d)+' enregistrée'); IN.anchor=d; IN.pickDate=d; IN.selected=null; render();
+  }
+  async function manualClear(){
+    if(!MF) return;
+    if(!confirm('Revenir aux données Yazio pour le '+dshort(MF.date)+' ? La saisie à la main sera ignorée.')) return;
+    var d=MF.date, ok=await saveManual(d,null);
+    if(!ok) return;
+    manualClose(); A.toast('✓ Données Yazio rétablies'); render();
+  }
+
   /* ── Synchro : SES lignes nu_* de health_days (RLS) ── */
   async function pull(force){
     if(!A) return;
@@ -79,6 +153,7 @@ var INTAKE=(function(){
         // 09/11 : heure d'envoi des kcal du jour — un jour envoyé AVANT sa fin (↻ fait dans la journée) est incomplet
         if(k==='kcal'&&row.updated_at){ var u=Date.parse(row.updated_at); if(u>0) (days[row.d]=days[row.d]||{})._u=u; }
         if(!(v>0)) return; (days[row.d]=days[row.d]||{})[k]=Math.round(v*10)/10; });
+      applyManual(days);
       var changed=JSON.stringify(days)!==JSON.stringify(cache.days);
       cache={days:days,syncAt:Date.now()}; persist();
       // Pesées Renpho → Santé → bw_kg (04/11) : remises à l'app, qui les ajoute à l'historique sans rien écraser
@@ -106,7 +181,7 @@ var INTAKE=(function(){
   /* ── Calculs ── */
   // Jour COMPLET (09/11, Adrien : « le matin je n'ai pas fait mes calories, la moyenne est faussée ») : ses totaux ont été
   // envoyés APRÈS minuit (un ↻ fait pendant la journée donne un jour à moitié rempli). Aujourd'hui ne l'est jamais.
-  function complete(d){ if(d>=today()) return false; var e=cache.days[d]; if(!e||e._u==null) return true; return e._u>=new Date(addD(d,1)+'T00:00:00').getTime(); }
+  function complete(d){ if(d>=today()) return false; var e=cache.days[d]; if(!e||e._m||e._u==null) return true; return e._u>=new Date(addD(d,1)+'T00:00:00').getTime(); }
   // Moyenne d'une mesure sur [start, end] : jours NOTÉS et COMPLETS seulement (n = nb de jours comptés, total = jours écoulés)
   // 27/11 (Adrien : « un jour à 240 g de protéines fausse toute la moyenne, le corps n'en profite pas ») : dans les MOYENNES
   // (jamais dans le chiffre du jour), les protéines sont plafonnées à 2,2 g/kg de poids de corps (≈ 165 g à 75 kg) — le haut
@@ -219,8 +294,9 @@ var INTAKE=(function(){
   function dayHtml(d){
     var e=day(d), n=BY[IN.metric], gen=n.k==='kcal';
     var lbl=new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
-    var h='<div class="in-day" aria-live="polite"><div class="in-day__h"><div style="min-width:0"><div class="bl-lbl">'+lbl+(gen?'':' · '+n.lbl)+'</div>';
-    if(!e) return h+'<div class="in-day__v bl-mut">Rien de noté</div></div><button type="button" class="bl-ib" onclick="INTAKE._select(-1)" aria-label="Fermer le détail du jour">✕</button></div></div>';
+    var h='<div class="in-day" aria-live="polite"><div class="in-day__h"><div style="min-width:0"><div class="bl-lbl">'+lbl+(gen?'':' · '+n.lbl)+(e&&e._m?' · ✏️ à la main':'')+'</div>';
+    var manBtn='<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm in-day__man" onclick="INTAKE.manual(\''+d+'\')">✏️ '+(e&&e._m?'Modifier la saisie':'Saisir à la main')+'</button>';
+    if(!e) return h+'<div class="in-day__v bl-mut">Rien de noté</div></div><button type="button" class="bl-ib" onclick="INTAKE._select(-1)" aria-label="Fermer le détail du jour">✕</button></div>'+manBtn+'</div>';
     var v=e[n.k]>0?e[n.k]:null;
     h+='<div class="in-day__v bl-num">'+(v==null?'—':nb(v))+un(n.u)+'</div></div>'
       +(gen?'':'<div class="in-day__k"><span>Calories</span><b class="bl-num">'+nb(e.kcal)+un('kcal')+'</b></div>')
@@ -231,7 +307,7 @@ var INTAKE=(function(){
       var mic=NUT.filter(function(x){ return x.col==='mic'&&e[x.k]>0; }).map(function(x){ var b=stateOf(x,e[x.k])==='bad'; return '<span class="'+(b?'bl-warn':'')+'">'+(x.k==='sat'?'Gr. sat.':x.lbl)+' <b>'+nb(e[x.k])+' '+x.u+'</b>'+'</span>'; }).join('');
       if(mic) h+='<div class="in-day__mic">'+mic+'</div>';
     }
-    return h+'</div>';
+    return h+manBtn+'</div>';
   }
   // Bloc du bas (v3) : les 15 derniers jours en UNE carte compacte — kcal + G · P · L en avant, le reste en petite liste
   function fifteenHtml(){
@@ -286,6 +362,7 @@ var INTAKE=(function(){
     } else {
       h+='<section class="bl-sec in-history">'+historyHtml()+'</section>'+fifteenHtml();
       if(_status==='err') h+='<div class="bl-sec" style="padding-top:0"><div class="bl-errbar">La synchro Yazio a échoué · réessaie avec ↻ sur le Bilan</div></div>';
+      h+='<hr class="bl-hr"><button type="button" class="bl-link" onclick="INTAKE.manual()"><span aria-hidden="true" style="font-size:18px">✏️</span><span>Saisir une journée à la main</span><span class="bl-mut" aria-hidden="true">›</span></button>';
       h+='<hr class="bl-hr"><button type="button" class="bl-link" onclick="INTAKE.close();nutriAOpen()"><span aria-hidden="true" style="font-size:18px">🍳</span><span>Cuisine · plats de la semaine</span><span class="bl-mut" aria-hidden="true">›</span></button>';
     }
     body.className='bl-page'+(fresh?' bl-screen-in':'');
@@ -356,5 +433,6 @@ var INTAKE=(function(){
   // ready() : la lecture serveur de CETTE session a réussi (la gravure de la note v5 l'attend — 03/11)
   return {capOf:capOf,capVal:capVal,PROT_CAP_GKG:PROT_CAP_GKG,init:init,ready:function(){ return _status==='ok'; },syncAt:function(){ return cache.syncAt||0; },complete:complete,renderCard:renderCard,open:open,close:close,refresh:refresh,pull:pull,day:day,val:val,avg:avg,last7:last7,last15:last15,NUT:NUT,syncGoals:syncGoals,
     dayCardHtml:dayCardHtml,days:function(){ return cache.days; },
+    manual:manualOpen,saveManual:saveManual,_manSet:manualSet,_manDate:manualDate,_manSave:manualSave,_manClear:manualClear,_manClose:manualClose,
     _metric:setMetric,_mode:setMode,_select:select,_page:page};
 })();
