@@ -11,6 +11,7 @@ function init(){
   try{ planSeed1213b(); }catch(e){ console.warn('[MASSUP] planSeed1213b:',e); }
   try{ fixLongDurations(); }catch(e){ console.warn('[MASSUP] fixLongDurations:',e); }
   initWeights();
+  try{ weightsSeed1213(); }catch(e){ console.warn('[MASSUP] weightsSeed1213:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -1999,6 +2000,19 @@ function planSeed1213b(){
   if(!DB.plan.routine){ DB.plan.routine={at:at,from:'2026-12-14',days:[1,2,4,6],run:[2,6]}; ch=true; }
   ['2026-12-18','2026-12-20','2026-12-28','2026-12-29'].forEach(function(d){
     var e=DB.plan[d]; if(!e||(!e.del&&e.at===at0)){ DB.plan[d]={del:1,at:at}; ch=true; }
+  });
+  if(ch) saveDB();
+}
+// 13/12 (nuit) : charges de référence décidées par Adrien après le diagnostic exo par exo. One-shot : un exo dont la
+// référence a déjà été réglée le 13/12 ou après (ici ou sur un autre appareil) n'est pas touché.
+function weightsSeed1213(){
+  var W={dev_incline:22,tirage_vert:56,curl_incline_neutre:8,curl_marteau:10,curl_marteau_croise:10,mollets:110,leg_press:100}, ch=false;
+  if(!DB.weights) return;
+  Object.keys(W).forEach(function(k){
+    var arr=DB.weights[k]; if(!arr||!arr.length) return;
+    var last=arr[arr.length-1]; if(!last||(last.date||'')>='2026-12-13') return;
+    if(last.val===W[k]) return;
+    arr.push({date:'2026-12-13',val:W[k]}); if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-13'; ch=true;
   });
   if(ch) saveDB();
 }

@@ -133,6 +133,14 @@ var REP_RANGE={
   mollets:{r:[12,15],step:5}, abduct:{r:[12,15],step:5}, adduct:{r:[12,15],step:2},
   crunch_leste:{r:[12,15],step:2.5}, crunch_decline_leste:{r:[12,15],step:2.5}, pallof:{r:[10,12],step:1}
 };
+// 13/12 (nuit, Adrien, après le diagnostic exo par exo) : fourchettes revues. Curl incliné neutre 10-12 (8 kg × 12),
+// triceps corde 12-15 (18 kg, coude : pas de hausse forcée), presse 12-15 (100 kg × 15). Temporaires : incliné 10-12 à 22 kg
+// jusqu'au début de la sèche (04/01, puis retour 8-10 à 24 kg) ; tirage vertical 10-12 à 56 kg jusqu'à mi-janvier.
+REP_RANGE.curl_incline_neutre.r=[10,12]; REP_RANGE.triceps_corde.r=[12,15]; REP_RANGE.leg_press.r=[12,15];
+(function(){
+  var d=new Date(), t=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  [{k:'dev_incline',r:[10,12],to:'2027-01-04'},{k:'tirage_vert',r:[10,12],to:'2027-01-18'}].forEach(function(o){ if(t<o.to) REP_RANGE[o.k].r=o.r; });
+})();
 // Consigne de ressenti d'une série (1-based) : 'ok' | 'dur' | 'echec' — null hors système
 // (exo sans fourchette, série bonus au-delà du programme).
 function fsGoal(x,setNo){
