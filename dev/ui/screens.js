@@ -181,6 +181,8 @@ const ADRIEN = [
     asOpen(); asChooseSeance('s1');
     if(asLegsRequirement().ok||!asLegsRequirement().need||asAbdoRequirement().ok||!asAbdoRequirement().need) throw new Error('ECHEC jambes/abdo devraient etre dus');
   })()`], { scroll: '#asOverlay .as-scroll' }],
+  // (13/12) Jour de course (routine mardi + samedi) : exos jambes conseillés / à éviter
+  ['a_setup_runday', ["planRunDay=function(){return true;};asOpen();asChooseSeance('s1');document.getElementById('asLegsPicks').scrollIntoView()"], { scroll: '#asOverlay .as-scroll' }],
   ['a_liveflow', ['asOpen()', "document.querySelector('#asOverlay .as-bigcard').click()", "asPickLegsMain('leg_press')", 'AS.fromPrep=true;asToReady()'], { scroll: '#asOverlay' }],
   // (28/10) Système « une seule charge » : plan d'exo (échauffement + consignes), consigne de série,
   // bouton de consigne à la question, bilan v4 (notes /5 + suggestions)

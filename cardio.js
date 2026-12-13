@@ -26,31 +26,38 @@ var CARDIO_FEELS=[
 
 // ── Programme course sur tapis (13/12, demande d'Adrien : « un vrai schéma, 2 séances par semaine, à chaque fois
 // légèrement améliorées, et je donne ma sensation par salve ») ──
-// 16 séances (~8 semaines à 2/sem) : échauffement 5 min de marche · blocs de course à 1 % (le 1 % compense l'absence de
-// vent) · récup 2 min en marche · 5 min de marche inclinée pour finir. 7,5 km/h ≈ l'effort de sa 1re course
-// (6,5 km/h à 5 %, ACSM) ; but : 30 min d'affilée (≈ 4 km) fin février. Chaque bloc de COURSE se note :
+// 16 séances (~8 semaines à 2/sem). Refonte du 13/12 (soir, Adrien : « pas plus de 20-25 min de tapis ») : chaque séance
+// fait EXACTEMENT 25 min — 3 min de marche à 5,5 km/h · course à 1 % (le 1 % compense l'absence de vent) · récup en
+// marche · fin en marche inclinée 5 km/h à 8 % (4 min ou plus, pour boucler les 25 min). On allonge d'abord la course
+// jusqu'à 18 min d'affilée à 7,5 km/h (séance 7), puis on monte la vitesse : 8 → 8,5 → 9 km/h (≈ 2,7 km en 18 min).
+// 7,5 km/h ≈ l'effort de sa 1re course (6,5 km/h à 5 %, ACSM). Chaque bloc de COURSE se note :
 // facile · correct · dur · pas tenu. Séance suivante (runPlanState, recalculée depuis les séances) : un bloc « pas tenu »
 // → on refait la même (2 fois de suite → on recule d'une) ; tout « facile » → on en saute une ; sinon → la suivante.
 var RUN_PLAN=(function(){
-  var W={k:'w',min:5,kmh:5.5,inc:1}, P={k:'w',min:2,kmh:5.5,inc:1}, C={k:'c',min:5,kmh:5,inc:8};
+  var W={k:'w',min:3,kmh:5.5,inc:1};
+  var P=function(m){ return {k:'w',min:m,kmh:5.5,inc:1}; };
   var r=function(m,v){ return {k:'r',min:m,kmh:v||7.5,inc:1}; };
+  var S=function(t,mid){ // bouclé à 25 min : la marche inclinée de fin prend le reste (4 min minimum)
+    var used=3; mid.forEach(function(b){ used+=b.min; });
+    return {t:t,b:[W].concat(mid,[{k:'c',min:Math.max(4,25-used),kmh:5,inc:8}])};
+  };
   return [
-    {t:'2 × 6 min',b:[W,r(6),P,r(6),C]},
-    {t:'2 × 7 min',b:[W,r(7),P,r(7),C]},
-    {t:'2 × 8 min',b:[W,r(8),P,r(8),C]},
-    {t:'3 × 6 min',b:[W,r(6),P,r(6),P,r(6),C]},
-    {t:'10 + 8 min',b:[W,r(10),P,r(8),C]},
-    {t:'2 × 10 min',b:[W,r(10),P,r(10),C]},
-    {t:'12 + 8 min',b:[W,r(12),P,r(8),C]},
-    {t:'15 + 6 min',b:[W,r(15),P,r(6),C]},
-    {t:'18 min + 5 min à 8',b:[W,r(18),P,r(5,8),C]},
-    {t:'20 min d’affilée',b:[W,r(20),C]},
-    {t:'20 min, la fin à 8',b:[W,r(10),r(10,8),C]},
-    {t:'22 min à 8 km/h',b:[W,r(22,8),C]},
-    {t:'10 min + 8 min plus vite',b:[W,r(10,8),P,r(8,8.5),C]},
-    {t:'25 min à 8 km/h',b:[W,r(25,8),C]},
-    {t:'24 min en 3 vitesses',b:[W,r(8,8),r(8,8.5),r(8,8),C]},
-    {t:'30 min d’affilée (≈ 4 km)',b:[W,r(30,8),C]}
+    S('2 × 6 min',[r(6),P(2),r(6)]),
+    S('2 × 7 min',[r(7),P(2),r(7)]),
+    S('2 × 8 min',[r(8),P(2),r(8)]),
+    S('10 + 6 min',[r(10),P(2),r(6)]),
+    S('12 + 4 min',[r(12),P(2),r(4)]),
+    S('16 min d’affilée',[r(16)]),
+    S('18 min d’affilée',[r(18)]),
+    S('18 min, la 2e moitié à 8',[r(9),r(9,8)]),
+    S('18 min à 8 km/h',[r(18,8)]),
+    S('18 min : 8 · 8,5 · 8',[r(6,8),r(6,8.5),r(6,8)]),
+    S('18 min, la 2e moitié à 8,5',[r(9,8),r(9,8.5)]),
+    S('18 min à 8,5 km/h',[r(18,8.5)]),
+    S('18 min : 8,5 · 9 · 8,5',[r(6,8.5),r(6,9),r(6,8.5)]),
+    S('18 min, la 2e moitié à 9',[r(9,8.5),r(9,9)]),
+    S('18 min à 9 km/h (≈ 2,7 km)',[r(18,9)]),
+    S('18 min : 9 · 9,5 · 9',[r(6,9),r(6,9.5),r(6,9)])
   ];
 })();
 var RUN_BLOCK_LBL={w:'Marche',r:'Course',c:'Marche inclinée'};

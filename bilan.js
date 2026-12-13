@@ -19,6 +19,11 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-13c',t:'Routine et progression (13 décembre, soir)',items:[
+      ['📌','Routine lundi · mardi · jeudi · samedi dès le 14/12 : ces jours sont entourés dans le calendrier et la notification de midi et de 18 h te relance ces jours-là. Un jour se retire ou s’ajoute dans sa fiche.'],
+      ['🏃','Course mardi et samedi, après la muscu. Les séances du programme font toutes 25 min (3 min de marche, la course, de la marche inclinée pour finir). Ces jours-là, LiveUp te conseille hip thrust, abducteurs ou adducteurs plutôt que mollets ou presse.'],
+      ['🎯','Fin de séance : pour chaque exo, l’objectif chiffré de la prochaine fois (ex. 24 kg × 9·9·8·8) ; il réapparaît sur l’intro de l’exo et sur chaque série. Après 4 séances au même total, l’app te propose de changer de levier.']
+    ]},
     {id:'2026-12-13b',t:'Programme course et sèche (13 décembre, suite)',items:[
       ['🏃','Course tapis : un programme de 16 séances (2 par semaine). Lance un cardio › Course tapis › « Faire cette séance » : les blocs avec l’heure du tapis, et tu notes chaque bloc de course (facile, correct, dur, pas tenu). La séance suivante s’adapte toute seule.'],
       ['👟','Pas : restent sur 1 point dans la note, pour de bon (anecdotique).'],

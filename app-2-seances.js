@@ -8,6 +8,7 @@ function init(){
   try{ noteFixDouble(); }catch(e){ console.warn('[MASSUP] noteFixDouble:',e); }
   try{ creaFixWeek1123(); }catch(e){ console.warn('[MASSUP] creaFixWeek1123:',e); }
   try{ planSeed1213(); }catch(e){ console.warn('[MASSUP] planSeed1213:',e); }
+  try{ planSeed1213b(); }catch(e){ console.warn('[MASSUP] planSeed1213b:',e); }
   try{ fixLongDurations(); }catch(e){ console.warn('[MASSUP] fixLongDurations:',e); }
   initWeights();
   initHealthLogs();
@@ -1964,7 +1965,15 @@ function toggleLiveDetail(id){
 // ── Séances PRÉVUES (13/12, demande d'Adrien : « mets-les en contour dans le calendrier ») ──
 // DB.plan[date] = {at} ou {del:1,at} (fusion : le plus récent gagne). Contour pointillé sur le jour tant qu'aucune
 // séance n'y est notée ; se règle dans la fiche du jour (📌 Prévoir / Retirer).
-function planOn(d){ var e=DB.plan&&DB.plan[d]; return !!e&&!e.del; }
+// Routine (13/12 soir, Adrien : « lundi, mardi, jeudi, samedi, limite ce qu'il faudrait que je m'impose tout le temps ») :
+// DB.plan.routine = {at, from, days:[jours 0-6], run:[jours de course]} — même fusion que les dates (le plus récent gagne).
+// Un jour de la routine est prévu SAUF retrait explicite dans la fiche du jour ; un jour hors routine se prévoit à la main.
+function planRoutine(){ var r=DB.plan&&DB.plan.routine; return r&&!r.del&&Array.isArray(r.days)?r:null; }
+function planWd(d){ return new Date(d+'T12:00:00').getDay(); }
+function planRoutineOn(d){ var r=planRoutine(); return !!r&&d>=(r.from||'')&&r.days.indexOf(planWd(d))>=0; }
+function planOn(d){ var e=DB.plan&&DB.plan[d]; if(e) return !e.del; return planRoutineOn(d); }
+// Jour de course : prévu ET jour de course de la routine (mardi + samedi)
+function planRunDay(d){ var r=planRoutine(); return !!r&&planOn(d)&&d>=(r.from||'')&&(r.run||[]).indexOf(planWd(d))>=0; }
 function planToggle(d){
   if(!DB.plan) DB.plan={};
   DB.plan[d]=planOn(d)?{del:1,at:Date.now()}:{at:Date.now()};
@@ -1979,6 +1988,18 @@ function planSeed1213(){
   var at=Date.UTC(2026,11,13,8), ch=false;
   ['2026-12-13','2026-12-15','2026-12-17','2026-12-18','2026-12-20','2026-12-22','2026-12-24','2026-12-26','2026-12-31','2027-01-02','2027-01-03']
     .forEach(function(d){ if(!DB.plan[d]){ DB.plan[d]={at:at}; ch=true; } });
+  if(ch) saveDB();
+}
+// 13/12 (soir) : routine lun · mar · jeu · sam dès le 14/12, course mardi + samedi. Les 18 et 20/12 du 1er planning
+// sortent (remplacés par lun. 14 et sam. 19, dans la routine) ; 28-29/12 = absent (sud). Ne réécrit qu'un jour encore
+// tel que planSeed1213 l'avait posé (at fixe) : un choix fait à la main dans la fiche du jour gagne toujours.
+function planSeed1213b(){
+  if(!DB.plan) DB.plan={};
+  var at0=Date.UTC(2026,11,13,8), at=Date.UTC(2026,11,13,9), ch=false;
+  if(!DB.plan.routine){ DB.plan.routine={at:at,from:'2026-12-14',days:[1,2,4,6],run:[2,6]}; ch=true; }
+  ['2026-12-18','2026-12-20','2026-12-28','2026-12-29'].forEach(function(d){
+    var e=DB.plan[d]; if(!e||(!e.del&&e.at===at0)){ DB.plan[d]={del:1,at:at}; ch=true; }
+  });
   if(ch) saveDB();
 }
 function showDayModal(date){
@@ -2102,7 +2123,7 @@ function showDayModal(date){
   var planHtml='';
   if(!logs.length&&date>=todayStr()){
     planHtml=planOn(date)
-      ?'<div class="dm-plan is-on"><span>&#x1F4CC; S&#xE9;ance pr&#xE9;vue ce jour-l&#xE0;</span><button type="button" class="dm-plan-btn" onclick="planToggle(\''+date+'\')">Retirer</button></div>'
+      ?'<div class="dm-plan is-on"><span>&#x1F4CC; S&#xE9;ance pr&#xE9;vue'+(planRunDay(date)?' + course &#x1F3C3;':' ce jour-l&#xE0;')+(planRoutineOn(date)&&!(DB.plan&&DB.plan[date])?' <em>(routine)</em>':'')+'</span><button type="button" class="dm-plan-btn" onclick="planToggle(\''+date+'\')">Retirer</button></div>'
       :'<div class="dm-plan"><span>Pas de s&#xE9;ance pr&#xE9;vue</span><button type="button" class="dm-plan-btn" onclick="planToggle(\''+date+'\')">&#x1F4CC; Pr&#xE9;voir</button></div>';
   }
   if(!logs.length&&!frozen&&!nutHtml&&!dzDayDone(date)){

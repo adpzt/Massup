@@ -154,6 +154,17 @@ function hasWorkout(log) {
     || (Array.isArray(log.exos) && log.exos.length > 0);
 }
 
+// (13/12) Séance PRÉVUE ce jour (calendrier de l'app) : date posée à la main, sinon routine hebdo (DB.plan.routine).
+function isPlanned(db, date) {
+  const plan = db.plan || {};
+  const entry = plan[date];
+  if (entry) return !entry.del;
+  const routine = plan.routine;
+  if (!routine || routine.del || !Array.isArray(routine.days)) return false;
+  const weekday = new Date(date + "T12:00:00Z").getUTCDay();
+  return date >= (routine.from || "") && routine.days.includes(weekday);
+}
+
 function addScheduledItem(groups, clock, time, type, title, body) {
   if (!dueAt(time, clock.minute)) return;
   const group = groups.get(time) || { kind: "scheduled", slot: time, items: [] };
@@ -193,13 +204,15 @@ function scheduledReminders(state, clock) {
   const trainedToday = (db.logs || []).some((log) => log.date === clock.date && hasWorkout(log));
   const lastDate = lastSessionDate(db);
   const inactivityDays = daysSince(lastDate, clock.date);
+  // (13/12) Un jour PRÉVU relance toujours (routine lun · mar · jeu · sam d'Adrien) ; sinon, comme avant, après 2 jours sans séance.
+  const planned = isPlanned(db, clock.date);
   const shouldPrompt = reminders.workoutEnabled !== false
-    && !startedToday && !trainedToday && lastDate && inactivityDays >= 2;
+    && !startedToday && !trainedToday && (planned || (lastDate && inactivityDays >= 2));
   if (shouldPrompt) {
     const noonTime = reminders.workoutNoonTime || "12:00";
     const eveningTime = reminders.workoutEveningTime || "18:00";
-    addScheduledItem(groups, clock, noonTime, "workout", "On se fait une séance aujourd’hui ?", reminderVariant(NOON_WORKOUT_MESSAGES, clock.date, noonTime));
-    addScheduledItem(groups, clock, eveningTime, "workout", "Allez, go au sport !", reminderVariant(EVENING_WORKOUT_MESSAGES, clock.date, eveningTime));
+    addScheduledItem(groups, clock, noonTime, "workout", planned ? "📌 Séance prévue aujourd’hui" : "On se fait une séance aujourd’hui ?", reminderVariant(NOON_WORKOUT_MESSAGES, clock.date, noonTime));
+    addScheduledItem(groups, clock, eveningTime, "workout", planned ? "📌 Ta séance prévue t’attend" : "Allez, go au sport !", reminderVariant(EVENING_WORKOUT_MESSAGES, clock.date, eveningTime));
   }
 
   if (reminders.sleepLogEnabled !== false) {
@@ -386,12 +399,12 @@ module.exports = async function handler(req, res) {
     }).map((item) => item.user_id);
     if (historyIds.length) {
       const histories = await rest("user_state?" + new URLSearchParams({
-        select: "user_id,logs:data->logs,sleepLog:data->sleepLog",
+        select: "user_id,logs:data->logs,sleepLog:data->sleepLog,plan:data->plan",
         user_id: "in.(" + historyIds.join(",") + ")"
       }).toString(), {});
       histories.forEach((item) => {
         const state = stateByUser.get(item.user_id);
-        if (state) Object.assign(state, { logs: item.logs, sleepLog: item.sleepLog });
+        if (state) Object.assign(state, { logs: item.logs, sleepLog: item.sleepLog, plan: item.plan });
       });
     }
     const deliveries = await rest("push_schedule_deliveries?" + new URLSearchParams({
@@ -478,4 +491,4 @@ module.exports = async function handler(req, res) {
   }
 };
 
-module.exports._test = { scheduledReminders, isFrozen, timerNotification, requestMode, needsHistory };
+module.exports._test = { scheduledReminders, isFrozen, timerNotification, requestMode, needsHistory, isPlanned };

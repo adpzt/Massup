@@ -161,12 +161,73 @@ function fsPlanHtml(x){
   h+='</div>';
   return h;
 }
+// ── Objectif chiffré de la prochaine séance + plateau (13/12, Adrien : « c'est toi l'expert, dis-moi quand je progresse
+// en reps ou en charge, dans le bilan de fin de séance ») ── Double progression : à la MÊME charge, +1 rep sur les 2 premières
+// séries encore sous le haut de la fourchette (≈ +2 reps par séance, de préférence celles qui n'étaient pas à l'échec) ;
+// des séries sous le bas → d'abord toutes au bas. Tout au haut → la charge monte (verdict 🚀 existant, rien ici).
+// Plateau = cette séance + les 3 précédentes de l'exo à la même charge sans battre le meilleur total de reps →
+// 3-4 semaines un cran plus léger en (haut de fourchette)-(haut+2), puis retour.
+function nxSetsOf(x,n){ // séries « de travail » d'un exo de log ou de séance : n premières, même charge, sinon null
+  var ss=(x.sets||[]).slice(0,n); if(ss.length<n) return null;
+  var ws=ss.map(function(st){ return st.w!=null?st.w:(x.w!=null?x.w:x.weight); });
+  if(ws[0]==null||!ws.every(function(w){ return w===ws[0]; })) return null;
+  return {w:ws[0],reps:ss.map(function(st){ return st.reps||0; }),feels:ss.map(function(st){ return st.feel||''; })};
+}
+function nxTargets(prev,lo,hi){
+  if(!prev||prev.reps.every(function(r){ return r>=hi; })) return null;
+  var t=prev.reps.map(function(r){ return Math.min(r,hi); });
+  if(t.some(function(r){ return r<lo; })) return {reps:t.map(function(r){ return Math.max(r,lo); }),add:0,floor:true};
+  var add=0, order=[];
+  t.forEach(function(r,i){ if(r<hi&&prev.feels[i]!=='echec') order.push(i); });
+  t.forEach(function(r,i){ if(r<hi&&prev.feels[i]==='echec') order.push(i); });
+  order.slice(0,2).forEach(function(i){ t[i]++; add++; });
+  return {reps:t,add:add,floor:false};
+}
+// Exécutions passées de l'exo (avant la séance en cours), la plus récente d'abord
+function nxHistory(key,n,before){
+  var cur=[String(AS&&AS.savedLogId),String(AS&&AS.resumeLogId)], out=[];
+  (DB.logs||[]).filter(function(l){ return l.live&&l.live.exos&&l.date&&l.date<=before&&cur.indexOf(String(l.id))<0; })
+    .sort(function(a,b){ return b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||''); })
+    .forEach(function(l){ l.live.exos.forEach(function(x){ if(x.key===key&&liveExoCounted(x)){ var o=nxSetsOf(x,n); out.push(o?{date:l.date,w:o.w,reps:o.reps,feels:o.feels}:{date:l.date,w:null}); } }); });
+  return out;
+}
+function nxOk(x){ return !!(x&&x.rHi&&!x.repT&&!asIsInverse(x.key)&&/kg/.test(x.unite||'')); }
+function nxFmt(a){ return a.join('&#xB7;'); }
+// Ligne « 🎯 Prochaine fois » du bilan de fin de séance (après le verdict ; null si le verdict propose déjà de changer la charge)
+function asNextPlanLine(x,out){
+  if(!nxOk(x)||!liveExoCounted(x)||(out&&out.suggest)) return null;
+  var today=nxSetsOf(x,x.n); if(!today) return null;
+  var hi=x.rHi, lo=x.reps, u=x.unite, tot=function(a){ return a.reduce(function(p,q){ return p+q; },0); };
+  var nt=nxTargets(today,lo,hi); if(!nt) return null;
+  var past=nxHistory(x.key,x.n,asSessionDate()).slice(0,3);
+  if(past.length===3&&past.every(function(p){ return p.w===today.w; })){
+    var best=Math.max.apply(null,past.map(function(p){ return tot(p.reps); }));
+    if(tot(today.reps)<=best){
+      var light=Math.round((today.w-fsStep(x))*10)/10;
+      if(light>0) return '&#x23F8;&#xFE0F; Plateau&#x202F;: 4 s&#xE9;ances &#xE0; '+today.w+' '+u+' sans battre ton meilleur total ('+best+' reps). Change de levier 3-4 semaines&#x202F;: <strong>'+light+' '+u+' en '+hi+'-'+(hi+2)+' reps</strong>, puis retour &#xE0; '+today.w+' '+u+'. Ou garde '+today.w+' '+u+' et vise '+nxFmt(nt.reps)+'.';
+    }
+  }
+  var fails=today.feels.slice(0,x.n-1).filter(function(f){ return f==='echec'; }).length;
+  return '&#x1F3AF; Prochaine fois&#x202F;: <strong>'+today.w+' '+u+' &#xD7; '+nxFmt(nt.reps)+'</strong>'
+    +(nt.floor?' &#x2014; d\'abord toutes les s&#xE9;ries dans la fourchette.':' (+'+nt.add+' rep'+(nt.add>1?'s':'')+').')
+    +(fails>=2?' Garde 1-2 reps de marge avant la derni&#xE8;re s&#xE9;rie&#x202F;: '+fails+' s&#xE9;ries &#xE0; l\'&#xE9;chec avant la fin, c\'est ce qui fait chuter les reps.':'');
+}
+// Objectif du jour (intro + écran de série) : tiré de la DERNIÈRE exécution de l'exo, si elle était à la charge du jour
+function asTodayTargets(x){
+  if(!nxOk(x)) return null;
+  if(x._ntW===x.weight&&x._nt!==undefined) return x._nt;
+  var last=nxHistory(x.key,x.n,asSessionDate())[0], r=null;
+  if(last&&last.w!=null&&last.w===x.weight){ var t=nxTargets(last,x.reps,x.rHi); if(t) r={reps:t.reps,add:t.add,floor:t.floor,date:last.date,prev:last.reps}; }
+  x._nt=r; x._ntW=x.weight; return r;
+}
 // Écran de série : « 🎯 Série 1 — 56 kg × 8–10 — vise OK »
 function fsGoalHtml(x,setNo){
   var g=fsGoal(x,setNo); if(!g) return '';
   var inv=asIsInverse(x.key);
   var wHtml='<span id="as-fs-w">'+x.weight+' '+x.unite+'</span>'+(inv?' d\'assist.':'');
   var reps=g==='echec'?' &#xD7; max ('+x.rHi+'+ vis&#xE9;)':' &#xD7; '+fsRangeStr(x);
+  var _t=null; try{ _t=asTodayTargets(x); }catch(e){}
+  if(_t&&_t.reps[setNo-1]!=null) reps=' &#xD7; <strong>'+_t.reps[setNo-1]+'</strong>'+(g==='echec'?'+ (max)':'');
   return '<div class="as-fs-goal g-'+g+'">&#x1F3AF; S&#xE9;rie '+setNo+' &#x2014; '+wHtml+reps+' &#x2014; vise <strong>'+FS_GOAL_LBL[g]+'</strong>'
     +'<small>'+FS_GOAL_HINT[g]+'</small></div>';
 }
@@ -807,6 +868,8 @@ function asBackToChoose(){ _asDir='back'; AS.step='setup'; asSave(); asRender();
 // ── Règle jambes (01/08) : une séance PUSH ou PULL doit embarquer AU MOINS 1 exo jambes.
 // Anti-routine : si la dernière séance push/pull n'avait qu'UN exo jambes et que c'est le même
 // qui est seul sélectionné → il faut en ajouter un 2e (le même reste autorisé, mais pas seul).
+// 13/12 : exos jambes avant une course (jour de course de la routine) — les mollets et la presse fatiguent ce qui court
+var RUN_LEGS_AVOID=['mollets','leg_press'], RUN_LEGS_OK=['hip_thrust','abduct','adduct'];
 function asLegsKeys(){
   var s3=DATA.find(function(x){return x.id==='s3';});
   return s3?s3.exos.filter(function(e){return !e.hidden;}).map(function(e){return e.key;}):[];
@@ -941,13 +1004,17 @@ function asRenderSetup2(){
       h+='<div class="as-sec-head"><span>&#x1F9B5; Ton exo jambes du jour</span><span class="as-sec-lock">'+(req.need?'obligatoire aujourd\'hui':'facultatif')+'</span></div>';
       h+='<div class="as-exo-picks" id="asLegsPicks">';
       var prev=asLastLegsPick();
+      // 13/12 (Adrien) : jour de course (routine mardi + samedi) → mollets et presse déconseillés avant le tapis
+      var runDay=false; try{ runDay=planRunDay(todayStr()); }catch(e){}
       exoPillSortKeys(asLegsKeys(),'legs').forEach(function(k){
         var on=sel.legsMain===k;
         var wasLast=prev.length===1&&prev[0]===k;
-        h+='<button class="as-pick legs'+(on?' on':'')+'" data-k="'+k+'" onclick="asPickLegsMain(\''+k+'\')">'+getExoName(k)+(wasLast?' <em class="as-pick-last">derni&#xE8;re fois</em>':'')+'<span class="as-pick-tick">&#x2713;</span></button>';
+        var runTag=runDay?(RUN_LEGS_AVOID.indexOf(k)>=0?' <em class="as-pick-last">&#xE0; &#xE9;viter (course)</em>':RUN_LEGS_OK.indexOf(k)>=0?' <em class="as-pick-last">conseill&#xE9; (course)</em>':''):'';
+        h+='<button class="as-pick legs'+(on?' on':'')+'" data-k="'+k+'" onclick="asPickLegsMain(\''+k+'\')">'+getExoName(k)+(wasLast?' <em class="as-pick-last">derni&#xE8;re fois</em>':'')+runTag+'<span class="as-pick-tick">&#x2713;</span></button>';
       });
       h+='</div>';
       h+='<div class="as-legs-hint" id="asLegsHint" '+(req.ok?'style="display:none"':'')+'>'+req.msg+'</div>';
+      if(runDay) h+='<div class="as-legs-hint">&#x1F3C3; Jour de course&#x202F;: garde des mollets et des cuisses frais pour le tapis &#x2014; plut&#xF4;t hip thrust, abducteurs ou adducteurs.</div>';
       h+='</div>';
     }
   }
@@ -1645,6 +1712,7 @@ function asRenderIntro(x){
         h+='<div class="as-record-chip first">&#x1F3C6; Premi&#xE8;re fois &#x2014; la perf du jour pose le record.</div>';
       }
     }catch(e){}
+    try{ var _nt=asTodayTargets(x); if(_nt) h+='<div class="as-record-chip">&#x1F3AF; Objectif du jour : '+nxFmt(_nt.reps)+' &#xE0; '+x.weight+' '+x.unite+' <em>'+(_nt.floor?'tout dans la fourchette':'+'+_nt.add+' vs '+formatDateShort(_nt.date))+'</em></div>'; }catch(e){}
     // 29/11 (Adrien) : consigne « focus » mise en avant en BLEU (ex. élévation bras par bras en appui) — reflet one-shot
     if(x.focus) h+='<div class="as-focus" role="note"><b>&#x1F535; '+x.focus[0]+'</b><span>'+x.focus[1]+'</span></div>';
     if(hasImg) h+='<div class="as-demo"><img src="'+IMGS[x.img]+'" alt="'+x.name+'" loading="lazy"/></div>';
@@ -3310,7 +3378,9 @@ function asAnalyzeExo(x){
       }
     }
   }catch(e){}
-  return asCoachTrim(out,x);
+  var _res=asCoachTrim(out,x);
+  try{ var _nx=asNextPlanLine(x,out); if(_nx) _res.lines.push(_nx); }catch(e){}
+  return _res;
 }
 // ── Bilan « pertinent » (03/11, audit de ses 13 vrais bilans d'octobre — étape 5 du plan) ──
 // Sous chaque exo : UNE ligne de verdict (la prochaine charge : 🚀 monte · ✅ garde · 📉 même charge · 💥 trop lourd ·

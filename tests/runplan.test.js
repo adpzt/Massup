@@ -42,3 +42,10 @@ test("ressenti global = le pire bloc de course ; manque un bloc → rien", () =>
   assert.equal(run("runPlanFeel({segs:[{k:'r',fb:'facile'},{k:'r',fb:'ok'}]})"), "ok");
   assert.equal(run("runPlanFeel({segs:[{k:'r',fb:'facile'},{k:'r'}]})"), null);
 });
+
+test("13/12 (soir) : chaque séance du programme dure exactement 25 min, la course ne dépasse jamais 18 min", () => {
+  const run = load();
+  assert.equal(run("RUN_PLAN.every(function(p){ return p.b.reduce(function(a,b){ return a+b.min; },0)===25; })"), true);
+  assert.equal(run("RUN_PLAN.every(function(p){ return p.b.filter(function(b){ return b.k==='r'; }).reduce(function(a,b){ return a+b.min; },0)<=18; })"), true);
+  assert.equal(run("RUN_PLAN[0].b.map(function(b){ return b.k+b.min; }).join(' ')"), "w3 r6 w2 r6 c8");
+});

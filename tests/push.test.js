@@ -714,3 +714,20 @@ test("Melati supplement reminders fire at noon/evening until checked, and stop a
   assert.equal(scheduledReminders({ reminders: { enabled: true, hydrationEnabled: false, workoutEnabled: false, sleepLogEnabled: false, bedtimeEnabled: false }, rank: { pauses: [] } },
     { date: "2026-10-20", minute: 12 * 60 + 30 }).length, 0);
 });
+
+test("13/12 : un jour prévu (routine lun · mar · jeu · sam ou date posée) relance la séance même sans 2 jours d'inactivité", () => {
+  const { isPlanned } = dispatchHandler._test;
+  const plan = { routine: { at: 1, from: "2026-12-14", days: [1, 2, 4, 6], run: [2, 6] }, "2026-12-15": { del: 1, at: 2 }, "2026-12-20": { at: 3 } };
+  assert.equal(isPlanned({ plan }, "2026-12-14"), true, "lundi de la routine");
+  assert.equal(isPlanned({ plan }, "2026-12-15"), false, "mardi retiré à la main");
+  assert.equal(isPlanned({ plan }, "2026-12-16"), false, "mercredi hors routine");
+  assert.equal(isPlanned({ plan }, "2026-12-20"), true, "dimanche posé à la main");
+  assert.equal(isPlanned({ plan }, "2026-12-12"), false, "avant le début de la routine");
+  const state = { data: { reminders: { enabled: true, hydrationEnabled: false, workoutEnabled: true, workoutNoonTime: "12:00", workoutEveningTime: "18:00", sleepLogEnabled: false, bedtimeEnabled: false },
+    logs: [{ date: "2026-12-13", sessions: ["s1"] }], rank: { pauses: [] }, plan } };
+  const noon = scheduledReminders(state, { date: "2026-12-14", minute: 12 * 60 });
+  assert.equal(noon.length, 1);
+  assert.equal(noon[0].title, "📌 Séance prévue aujourd’hui");
+  state.data.logs = [{ date: "2026-12-15", sessions: ["s2"] }];
+  assert.deepEqual(scheduledReminders(state, { date: "2026-12-16", minute: 12 * 60 }), [], "jour non prévu, séance la veille : rien");
+});
