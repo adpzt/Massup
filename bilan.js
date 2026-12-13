@@ -19,6 +19,9 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-13d',t:'PUSH : premier développé en alternance (13 décembre)',items:[
+      ['💪','PUSH : l’app met en tête, une fois l’incliné, la fois suivante le chest press (selon celui que tu as fait en premier au dernier PUSH). C’est une suggestion : l’ordre reste libre selon les machines libres.']
+    ]},
     {id:'2026-12-13c',t:'Routine et progression (13 décembre, soir)',items:[
       ['📌','Routine lundi · mardi · jeudi · samedi dès le 14/12 : ces jours sont entourés dans le calendrier et la notification de midi et de 18 h te relance ces jours-là. Un jour se retire ou s’ajoute dans sa fiche.'],
       ['🏃','Course mardi et samedi, après la muscu. Les séances du programme font toutes 25 min (3 min de marche, la course, de la marche inclinée pour finir). Ces jours-là, LiveUp te conseille hip thrust, abducteurs ou adducteurs plutôt que mollets ou presse.'],

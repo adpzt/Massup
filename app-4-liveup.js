@@ -1419,6 +1419,41 @@ function asPickLegsMain(key){
   asSave();
 }
 function asCancelSetup(){ if(AS.startTs){ asMinimize(); return; } asDiscard(); }
+// 13/12/2026 (accord Adrien) : le 1er développé du PUSH alterne d'une séance à l'autre —
+// incliné (haltères ou Smith) une fois, chest press la suivante — pour que chacun soit fait frais.
+// Simple suggestion : l'ordre reste libre à l'écran « Prêt » et en séance (il choisit selon la salle).
+// « Fait en premier » = celui dont la 1re série a été validée le plus tôt (heure t), à défaut l'ordre de la liste.
+var PUSH_FIRST_GROUPS={incline:['dev_incline','dev_incline_smith'],chest:['chestpress_v']};
+function asPushFirstGroup(k){
+  if(PUSH_FIRST_GROUPS.incline.indexOf(k)>=0) return 'incline';
+  if(PUSH_FIRST_GROUPS.chest.indexOf(k)>=0) return 'chest';
+  return null;
+}
+function asPushLastFirst(){
+  var logs=(DB.logs||[]).filter(function(l){ return l.date&&l.live&&l.live.exos; })
+    .sort(function(a,b){ return b.date.localeCompare(a.date)||((b.time||'').localeCompare(a.time||'')); });
+  for(var i=0;i<logs.length;i++){
+    var best={incline:null,chest:null};
+    logs[i].live.exos.forEach(function(x,idx){
+      var g=asPushFirstGroup(x.key); if(!g||!x.sets||!x.sets.length) return;
+      var t=x.sets[0].t?x.sets[0].t:idx; // ancien log sans heure : rang dans la liste
+      if(best[g]===null||t<best[g]) best[g]=t;
+    });
+    if(best.incline!==null&&best.chest!==null) return best.incline<=best.chest?'incline':'chest';
+  }
+  return null;
+}
+function asPushAlternateFirst(list){
+  var want=asPushLastFirst()==='incline'?'chest':'incline'; // rien encore : l'incliné reste 1er
+  var firstIdx=-1, wantIdx=-1;
+  list.forEach(function(x,i){
+    var g=asPushFirstGroup(x.key); if(!g) return;
+    if(firstIdx<0) firstIdx=i;
+    if(g===want&&wantIdx<0&&x.main!==false) wantIdx=i;
+  });
+  if(firstIdx<0||wantIdx<=firstIdx) return;
+  list.splice(firstIdx,0,list.splice(wantIdx,1)[0]);
+}
 function asToReady(){
   var _req=asLegsRequirement();
   if(!_req.ok){ showToast('&#x1F9B5; Il te faut ton exo jambes du jour pour continuer'); return; }
@@ -1460,6 +1495,7 @@ function asToReady(){
   if(_ab){ _ab.abdoPick=true; _ab.main=true; }
   // Les principaux d'abord, les bonus en fin de séance (l'ordre reste réglable à l'écran suivant)
   list.sort(function(a,b){ return (a.main===false?1:0)-(b.main===false?1:0); });
+  if(AS.stype==='push') asPushAlternateFirst(list);
   AS.exos=list; AS.cur=0; AS.setIdx=1; AS.phase='intro'; AS.introIdx=0; AS.step='ready';
   asSave(); asRender();
 }
