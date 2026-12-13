@@ -108,3 +108,21 @@
 .sp-where-card{flex:none;min-height:30vh;}
 .sp-where-card.gym{border-color:var(--x-acc-45);background:linear-gradient(160deg,var(--x-acc-15),var(--x-acc-08) 70%);}
 .sp-where-card.gym .sp-run-name{color:var(--acc);}
+/* 13/12 — Programme course (cardio.js RUN_PLAN) : carte de la séance du jour + ressenti par bloc de course */
+.cd-plan{margin-top:.6rem;padding:.7rem .75rem;border-radius:var(--x-r-lg);border:1px solid var(--gb);background:var(--x-glass);min-width:0;}
+.cd-plan-h{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.2rem .6rem;font-size:.7rem;font-weight:800;color:var(--mut);}
+.cd-plan-h b{font-size:.95rem;color:var(--txt);overflow-wrap:anywhere;}
+.cd-plan-s{margin-top:.15rem;font-size:.72rem;color:var(--mut);}
+.cd-plan-l{list-style:none;margin:.55rem 0 0;padding:0;display:grid;gap:.3rem;}
+.cd-plan-l li{display:grid;grid-template-columns:3.2rem minmax(0,1fr) auto;gap:.5rem;align-items:center;font-size:.76rem;color:var(--txt);}
+.cd-plan-l li.k-r .cd-plan-n{font-weight:800;color:var(--acc);}
+.cd-plan-t{font-variant-numeric:tabular-nums;color:var(--mut);}
+.cd-plan-n{min-width:0;overflow-wrap:anywhere;}
+.cd-plan-v{font-variant-numeric:tabular-nums;white-space:nowrap;}
+.cd-plan-go{margin-top:.6rem;}
+.cd-seg.k-r{border-color:var(--acc);}
+.cd-bfeel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.35rem;margin-top:.5rem;}
+.cd-bf{display:flex;flex-direction:column;align-items:center;gap:.1rem;min-width:0;padding:.4rem .2rem;border-radius:var(--x-r-md);border:1px solid var(--gb);background:none;color:var(--txt);font-family:inherit;font-size:.66rem;font-weight:700;cursor:pointer;}
+.cd-bf span{font-size:1rem;}
+.cd-bf.on{border-color:var(--acc);color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);}
+.cd-bf.fail.on{border-color:var(--x-orange);color:var(--x-orange);box-shadow:inset 0 0 0 1px var(--x-orange);}

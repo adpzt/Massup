@@ -19,6 +19,12 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-13b',t:'Programme course et sèche (13 décembre, suite)',items:[
+      ['🏃','Course tapis : un programme de 16 séances (2 par semaine). Lance un cardio › Course tapis › « Faire cette séance » : les blocs avec l’heure du tapis, et tu notes chaque bloc de course (facile, correct, dur, pas tenu). La séance suivante s’adapte toute seule.'],
+      ['👟','Pas : restent sur 1 point dans la note, pour de bon (anecdotique).'],
+      ['🔥','Sèche : 2 300 kcal pour démarrer, objectif 4 séances (celui de ton Profil).'],
+      ['📸','Du 31/12 au 10/01, le Bilan te rappelle la pesée InBody à jeun, les mensurations et les photos de départ.']
+    ]},
     {id:'2026-12-13',t:'Fin de prise et sèche (13 décembre)',items:[
       ['📌','Calendrier : tes séances prévues jusqu’au 3 janvier sont entourées en pointillé. Touche un jour pour en ajouter ou en retirer une (📌 Prévoir / Retirer).'],
       ['🌙','Sommeil : ‹ › ou balaie le graphique pour remonter dans le temps (7 ou 30 nuits). Les Pas glissent maintenant aussi, comme le Sommeil.'],
@@ -204,6 +210,15 @@ var BILAN=(function(){
       // Photo du mois (les 3 premiers jours du mois ; l'app ne stocke pas les photos)
       var dm=parseInt(today().slice(8,10),10), pk='massup_photo_'+today().slice(0,7), seen=false; try{ seen=localStorage.getItem(pk)==='1'; }catch(e){}
       if(dm<=3&&!seen) L.push(['📸','Photo du mois','Faite',"BILAN.photoDone()"]);
+    }
+    // 13/12 (Adrien : « il faudra que tu me le rappelles, c'est grave important ») : point de départ de la sèche, du 31/12
+    // au 10/01 — pesée InBody à jeun, mensurations (cochées d'office dès qu'une mesure existe depuis le 28/12), photos.
+    var t0=today();
+    if(t0>='2026-12-31'&&t0<='2027-01-10'){
+      var ss=(DB.profile&&DB.profile.secheStart)||{}, mOk=Object.keys(DB.bodyMeas||{}).some(function(d){ var e=DB.bodyMeas[d]; return d>='2026-12-28'&&e&&!e.del; });
+      if(!ss.inbody) L.push(['⚖️','Départ sèche : pesée InBody à jeun','Faite',"BILAN.startDone('inbody')"]);
+      if(!mOk) L.push(['📏','Départ sèche : mensurations','Mesurer',"BILAN.sheet('mensu')"]);
+      if(!ss.photo) L.push(['📸','Départ sèche : photos','Faites',"BILAN.startDone('photo')"]);
     }
     var wk=null; try{ wk=wrPendingWeek(); }catch(e){}
     if(wk) L.push(['📊','Bilan de la semaine prêt',dshort(wk),"wrOpen('"+wk+"')"]);
@@ -857,6 +872,11 @@ var BILAN=(function(){
       if(!confirm((k==='zinc'?'Tu commences le zinc ?':'Tu as reçu '+lbl+' ?')+'\nLe suivi démarre aujourd’hui (1 par jour, hors de toute note).')) return;
       if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
       DB.profile.suppl[k]=today(); saveDB(); render();
+    },
+    startDone:function(k){
+      if(['inbody','photo'].indexOf(k)<0) return;
+      if(!DB.profile) DB.profile={}; if(!DB.profile.secheStart) DB.profile.secheStart={};
+      DB.profile.secheStart[k]=today(); saveDB(); render();
     },
     photoDone:function(){ try{ localStorage.setItem('massup_photo_'+today().slice(0,7),'1'); }catch(e){} render(); },
     refresh:function(){ try{ INTAKE.refresh(); }catch(e){ try{ STEPS.refresh(); }catch(e2){} } try{ PV.pull(true); }catch(e){} },

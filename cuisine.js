@@ -49,7 +49,7 @@ var CUISINE=(function(){
   // sèche dès le 04/01/2027 (~2 250 kcal · 160 P · 60–65 L, glucides = le reste).
   function ciblesDate(d){
     d=d||today();
-    if(d>='2027-01-04') return {kcal:2250,glucides:265,proteines:160,lipides:62,pPlancher:140,lPlancher:55,platKMin:800,platKMax:950,platLMax:25,saison:'sèche'};
+    if(d>='2027-01-04') return {kcal:2300,glucides:275,proteines:160,lipides:62,pPlancher:140,lPlancher:55,platKMin:800,platKMax:950,platLMax:25,saison:'sèche'};
     var l=d>='2026-12-01'?75:85;
     return {kcal:3000,glucides:400,proteines:160,lipides:l,pPlancher:140,lPlancher:55,platKMin:1150,platKMax:1400,platLMax:d>='2026-12-01'?30:35,saison:'prise'};
   }

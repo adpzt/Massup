@@ -135,6 +135,8 @@ const ADRIEN = [
     document.getElementById('calGrid').scrollIntoView();
   })()`]],
   // (19/10) Cardio détaillé du LiveUp (cardio.js) : machine, paliers, stats, muscles ; course tapis → objectif Courir + 🏃
+  // (13/12) Programme course : séance 4 chargée, deux blocs notés
+  ['a_run_plan_on', ["asOpen();AS.step='exo';AS.sname='Cardio salle';AS.startTs=Date.now();AS.exos=[asMakeExo('cardio_liss',true)];AS.cur=0;AS.setIdx=1;AS.phase='work';asRender();asCardioType('course');asRunPlanLoad(4);asRunBlockFeel(1,'ok');asRunBlockFeel(3,'echec')"], { scroll: '#asOverlay .as-scroll' }],
   ['a_cardio_course', ["asOpen();AS.step='exo';AS.sname='PUSH';AS.startTs=Date.now();AS.exos=[asMakeExo('cardio_liss',true)];AS.cur=0;AS.setIdx=1;AS.phase='work';asRender();asCardioType('course');asCardioInput(0,'kmh',6);asCardioInput(0,'inc',5);asCardioAddSeg();asCardioInput(1,'min',5);asCardioInput(1,'kmh',9);asCardioFeel('dur')"], { scroll: '#asOverlay .as-scroll' }],
   ['a_cardio_escalier', ["asOpen();AS.step='exo';AS.sname='PUSH';AS.startTs=Date.now();AS.exos=[asMakeExo('cardio_liss',true)];AS.cur=0;AS.setIdx=1;AS.phase='work';asRender();asCardioType('escalier');asCardioInput(-1,'kcalM',145)"], { scroll: '#asOverlay .as-scroll' }],
   ['a_cardio_saved', [`(function(){

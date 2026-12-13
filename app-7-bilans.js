@@ -237,10 +237,12 @@ var NUT_V3_START='2026-10-12';
 // (STEPS_FULL_START) au lieu de 2, dès la semaine du 09/11 ; la note est ramenée sur 20 selon son maximum.
 // 29/11 (Adrien : « courir et abdos notés à partir de mi-janvier, je veux finir ma prise proprement et y aller tranquille ») :
 // course obligatoire + abdo passé noté 0 dès la semaine du lundi 18/01/2027 (avant : 04/01). Malus < 1 000 pas : reste au 04/01.
-var STEP_BLOOD_START='2026-11-02', FREQ_STRICT_START='2026-11-02', RUN_REQ_START='2027-01-18', STEPS_MALUS_START='2027-01-04', STEPS_FULL_START='2027-01-04', STEPS_HALF_FROM='2026-11-09';
+var STEP_BLOOD_START='2026-11-02', FREQ_STRICT_START='2026-11-02', RUN_REQ_START='2027-01-18', STEPS_MALUS_START='2027-01-04', STEPS_FULL_START='9999-12-31', STEPS_HALF_FROM='2026-11-09';
 // 09/11 (Adrien : « trop sévère — douleurs, corps fragile, je préfère écouter mon corps ») : une séance sous l'objectif
 // = 3,5/5 d'assiduité (avant 2,5) → 3/4 avec une qualité parfaite = 8,5/10 en Salle. Dès la semaine du 02/11 (pas encore
 // gravée le 09/11 ; une note gravée ne change jamais). La barre de fréquence 3/4 redevient grise (fin du « rouge strict »).
+// 13/12 (Adrien : « la note des pas, faut la mettre vraiment anecdotique ») : les pas restent sur 1 point pour de bon
+// (STEPS_FULL_START repoussé à l'infini ; avant : passage à 2 points le 04/01). Malus < 1 000 pas inchangé (04/01).
 var ASSID_SOFT_START='2026-11-02';
 // 13/12 (Adrien : « la course, c'est à partir de cette semaine, ça compte ; j'ai déjà couru ») : Course /1 dans la note
 // dès la semaine du lundi 07/12 (v5 : pas de course = 0/1, sans malus en plus). L'abdo passé noté 0 reste au 18/01 (RUN_REQ_START).

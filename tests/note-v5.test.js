@@ -71,7 +71,7 @@ test("v5 : malus −0,5 sans pesée ; les jours sous 1 000 pas ne comptent qu'à
 
 test("après la bascule : la course compte sur 1, les pas sur 2, sans malus en plus si la course manque", () => {
   const run = load();
-  assert.deepEqual(run("[RUN_NOTE_START,RUN_REQ_START,STEPS_FULL_START,STEPS_MALUS_START]"), ["2026-12-07", "2027-01-18", "2027-01-04", "2027-01-04"], "course : dès le 07/12 (décision du 13/12) ; abdo : 18/01 (29/11) ; pas : 04/01");
+  assert.deepEqual(run("[RUN_NOTE_START,RUN_REQ_START,STEPS_FULL_START,STEPS_MALUS_START]"), ["2026-12-07", "2027-01-18", "9999-12-31", "2027-01-04"], "course : dès le 07/12 ; abdo : 18/01 ; pas : 1 point pour de bon (13/12) ; malus < 1 000 pas : 04/01");
   run("(RUN_NOTE_START=RUN_REQ_START=STEPS_FULL_START=STEPS_MALUS_START='2026-12-07',DB.logs.forEach(function(l,i){ l.date=rankAddDays('2026-12-07',i*2); }),DB.rank.weekly={'2026-12-07':{v:3,shaker:7,run:0}},DB.bodyWeight=[{date:'2026-12-08',weight_kg:75}],todayStr=function(){ return '2026-12-20'; },SUPPL_MIN={},DB.profile.suppl={lait:'2026-12-01',colla:'2026-12-01'},1)");
   const B = run("bilanNoteWeek('2026-12-07')");
   assert.equal(B.pil[2].m, 4);

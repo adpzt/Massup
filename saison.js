@@ -25,9 +25,10 @@ var SAISON=(function(){
       note:{kcalLo:2600,kcalHi:null,protDay:135},seances:null,abdos:0,legsEach:false,rate:null},
     seche:{id:'seche',lbl:'Sèche',banner:'SÈCHE',start:START,end:END,cible:68,gras:12,
       // 29/11 : ~2 250 kcal · 160 P · 60–65 L (plancher 55) · glucides = le reste (~265).
+      // 13/12 (Adrien) : départ à 2 300 kcal (275 G) ; séances = l'objectif du Profil (4), plus de « 3 » imposé en Sèche.
       // 13/12 (bilan coach) : maintien estimé ~2 800 → 2 600 ne faisait plus qu'un déficit de ~200 kcal ; plafond 2 500 (note + orange).
-      nut:{kcal:{goal:2250,max:2500,kind:'target'},glu:{goal:265,low:200},prot:{goal:160,low:140},lip:{goal:62,max:70}},
-      note:{kcalLo:2100,kcalHi:2500,protDay:150},seances:3,abdos:3,legsEach:true,rate:[-0.55,-0.35]}
+      nut:{kcal:{goal:2300,max:2500,kind:'target'},glu:{goal:275,low:200},prot:{goal:160,low:140},lip:{goal:62,max:70}},
+      note:{kcalLo:2100,kcalHi:2500,protDay:150},seances:null,abdos:3,legsEach:true,rate:[-0.55,-0.35]}
   };
   function today(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function monday(s){ var d=new Date(s+'T12:00:00'), w=d.getDay(); d.setDate(d.getDate()-(w===0?6:w-1));

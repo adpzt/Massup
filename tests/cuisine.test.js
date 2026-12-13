@@ -97,6 +97,6 @@ test("cibles par date : lipides 85 → 75 le 01/12, sèche le 04/01/2027", () =>
   assert.equal(run("CUISINE.ciblesDate('2026-12-01').lipides"), 75);
   assert.equal(run("CUISINE.ciblesDate('2026-12-01').platLMax"), 30);
   assert.equal(run("CUISINE.ciblesDate('2026-12-01').glucides"), 400);
-  assert.equal(run("CUISINE.ciblesDate('2027-01-04').kcal"), 2250);
+  assert.equal(run("CUISINE.ciblesDate('2027-01-04').kcal"), 2300); // 13/12
   assert.equal(run("CUISINE.ciblesDate('2027-01-04').platLMax"), 25);
 });

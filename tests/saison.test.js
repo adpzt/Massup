@@ -29,7 +29,7 @@ test("bascule : masse jusqu'au 03/01/2027, Sèche dès le lundi 04/01/2027", () 
   assert.equal(run("SAISON.realIdAt('2027-01-03')"), "masse");
   assert.equal(run("SAISON.realIdAt('2027-01-04')"), "seche");
   assert.equal(run("SAISON.idAt('2026-11-04')"), "masse");
-  assert.equal(run("SAISON.cfg('2027-02-01').nut.kcal.goal"), 2250);
+  assert.equal(run("SAISON.cfg('2027-02-01').nut.kcal.goal"), 2300); // 13/12 : départ à 2 300
 });
 
 test("aperçu : la semaine en cours s'affiche en Sèche, les semaines passées et les séances restent en masse", () => {
@@ -41,7 +41,7 @@ test("aperçu : la semaine en cours s'affiche en Sèche, les semaines passées e
   assert.equal(run("SAISON.previewAt(__m)", { __m: mon }), true);
   run("_cloudPullOk=true");
   assert.equal(run("noteCanGrave(__m)", { __m: mon }), false); // jamais gravé en aperçu
-  assert.equal(run("SAISON.weekGoal(__m,4)", { __m: mon }), 3);
+  assert.equal(run("SAISON.weekGoal(__m,4)", { __m: mon }), 4); // 13/12 : en Sèche aussi, l'objectif du Profil (4)
   preview(false);
   assert.equal(run("SAISON.weekGoal(__m,4)", { __m: mon }), 4);
 });
@@ -59,7 +59,7 @@ test("note de semaine en Sèche : jours dans le déficit (2 100-2 500 kcal) et �
   assert.equal(s.sz, "seche");
   assert.ok(s.kcalDays >= 1 && s.kcalDays === s.protDays, JSON.stringify([s.kcalDays, s.protDays]));
   assert.match(s.pil[1].c[0][0], /déficit/);
-  assert.equal(s.goal, 3);
+  assert.equal(s.goal, run("getWeekGoal()")); // 13/12 : objectif du Profil
   preview(false);
   delete ctx.INTAKE;
 });
