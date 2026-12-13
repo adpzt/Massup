@@ -2923,3 +2923,31 @@ span.bn-hero-bar i.n-gold,.bn-hero-bar i.n-blue{color:transparent;}
 .dm-plan>span{min-width:0;overflow-wrap:anywhere;}
 .dm-plan.is-on{border-color:var(--acc);color:var(--acc);}
 .dm-plan-btn{border:1px solid currentColor;background:none;color:inherit;border-radius:var(--x-r-pill);padding:.35rem .75rem;font-size:.7rem;font-weight:700;cursor:pointer;flex-shrink:0;}
+/* 13/12 (Adrien) — ligne CARDIO du burger LiveUp : différente des exos (pastille, reflet qui passe, frise de la séance) */
+.as-b2-row.is-cardio{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--run) 45%,transparent);background:linear-gradient(115deg,color-mix(in srgb,var(--run) 13%,transparent),transparent 62%),var(--x-glass)}
+.as-b2-row.is-cardio::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 35%,color-mix(in srgb,var(--run) 16%,transparent) 50%,transparent 65%);transform:translateX(-100%);animation:asCdSheen 3.6s ease-in-out infinite}
+.as-b2-row.is-cardio.is-done::after{display:none}
+@keyframes asCdSheen{0%{transform:translateX(-100%)}55%,100%{transform:translateX(100%)}}
+@media (prefers-reduced-motion:reduce){.as-b2-row.is-cardio::after{display:none}}
+.as-b2-row.is-cardio>*{position:relative;z-index:1}
+.as-b2-cdnm b{display:flex;align-items:center;gap:.45rem}
+.as-b2-cdico{flex-shrink:0;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:1rem;background:color-mix(in srgb,var(--run) 18%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--run) 40%,transparent)}
+.as-b2-cdbar{display:flex;gap:2px;height:7px;margin:.4rem 0 .05rem;border-radius:var(--x-r-pill);overflow:hidden}
+.as-b2-cdbar i{display:block;min-width:3px;background:var(--x-track)}
+.as-b2-cdbar i.k-r{background:var(--run)}
+.as-b2-cdbar i.k-c{background:color-mix(in srgb,var(--run) 35%,var(--x-track))}
+.as-b2-row.is-done.is-cardio .as-b2-cdbar{opacity:.55}
+.as-pick-adv{color:var(--acc);background:var(--x-acc-08)}
+/* 13/12 (Adrien : « compteur de charge plus compact, pas très beau » + reps par série à sa droite) — fiche d'exo */
+.wst-row{display:flex;gap:.5rem;align-items:flex-end;min-width:0;margin-bottom:.45rem}
+.wst-f{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:.3rem}
+.wst-f:first-child{flex-grow:1.25}
+.wst-l{font-size:.6rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wst-l span{letter-spacing:0;text-transform:none;font-weight:600}
+.wst{display:flex;align-items:center;gap:2px;height:48px;padding:0 3px;border-radius:var(--x-r-pill);border:1px solid var(--gb);background:var(--x-glass);box-shadow:var(--x-inset);min-width:0}
+.wst .wbtn{width:40px;height:40px;font-size:1rem;border-width:1px}
+.wst-in{flex:1;min-width:0;width:100%;padding:0;text-align:center;font-family:'Saira',system-ui,sans-serif;font-style:italic;font-size:1.3rem;font-weight:800;font-variant-numeric:tabular-nums;color:var(--acc);background:none;border:0;outline:none;-moz-appearance:textfield;appearance:textfield}
+.wst-in::-webkit-outer-spin-button,.wst-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.wst-in.reps{color:var(--txt)}
+.wst:focus-within{border-color:var(--acc)}
+.wst-date{margin-top:0;overflow-wrap:anywhere}

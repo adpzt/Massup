@@ -344,7 +344,8 @@ var BILAN=(function(){
       supRow('vitd','☀️','Vitamine D3'),
       ['run','🏃','Courir',run,o.run||1,true]
     ];
-    if(seche()){ var ab=0; try{ ab=abdoWeekAuto(mon); }catch(e){} rows.push(['abdos','🔥','Séances avec abdos',ab,SAISON.CFG.seche.abdos,false]); }
+    if(seche()&&mon>=(typeof ABDO_REQ_START!=='undefined'?ABDO_REQ_START:'')){ var ab=0; // 13/12 : abdos suivis dès le 15/02
+      try{ ab=abdoWeekAuto(mon); }catch(e){} rows.push(['abdos','🔥','Séances avec abdos',ab,SAISON.CFG.seche.abdos,false]); }
     // 26/11 (Adrien) : section repliable, PLIÉE à chaque ouverture de l'app (état en mémoire seulement)
     var head='<button type="button" class="bl-obj__head" aria-expanded="'+S.obj+'" aria-controls="blObj" onclick="BILAN.toggle(\'obj\')"><span class="bl-obj__ht"><span class="bl-sec__t"><span aria-hidden="true">🎯</span>Objectifs de la semaine</span>'+(S.obj?'':'<span class="bl-obj__sum">'+objSummary(rows)+'</span>')+'</span><span class="bl-fold__i" aria-hidden="true">›</span></button>';
     if(!S.obj) return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'</section>';

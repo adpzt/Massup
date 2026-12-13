@@ -133,7 +133,7 @@ function cardioCalc(c,kg){
     if(t.tapis){
       var kmh=Math.max(0,cardioNum(s.kmh)||0), g=Math.max(0,cardioNum(s.inc)||0)/100, v=kmh*1000/60;
       var km=kmh*m/60; r.km+=km; r.dplus+=km*1000*g;
-      var vo2=t.id==='course'?0.2*v+0.9*v*g+3.5:0.1*v+1.8*v*g+3.5;
+      var vo2=t.id==='course'&&s.k!=='w'&&s.k!=='c'?0.2*v+0.9*v*g+3.5:0.1*v+1.8*v*g+3.5; // 13/12 : marches du programme = équation marche
       r.kcalEst+=vo2*kg/1000*5*m;
     } else {
       r.kcalEst+=cardioMetFor(t.id,cardioNum(s.lvl))*3.5*kg/200*m;
@@ -200,6 +200,52 @@ function cardioExportRows(logs,txt,r1){
 }
 
 // ── Panneau LiveUp ──
+// 13/12 (Adrien : « la page courir est un peu galère à comprendre » + « pas grave si je raccourcis la marche de fin :
+// si les 2 blocs de course sont validés, la course du jour est validée ») — course tapis refaite :
+//  · pas encore choisi → la séance du programme (frise + étapes) et UN bouton ; « course libre » en lien discret ;
+//  · dans le programme → étapes en frise (horloge du tapis), réglages lisibles, ✎ pour ajuster un bloc,
+//    ressenti sous chaque bloc de course, marche inclinée de fin FACULTATIVE (raccourcir ou passer) ;
+//    les blocs de course notés = séance validée ;
+//  · course libre et autres machines → paliers comme avant.
+var _cdEdit={};
+function runPlanBarHtml(segs,big){
+  var clk=runPlanClock(segs), tot=clk.length?clk[clk.length-1][1]:0; if(!tot) return '';
+  return '<div class="cd-frise'+(big?' big':'')+'" aria-hidden="true">'+segs.map(function(b){ var m=cardioNum(b.min)||0;
+    return m?'<i class="k-'+(b.k||'r')+'" style="flex:'+m/tot+'">'+(big&&b.k==='r'&&m>=4?'<span>'+cardioFr(m,1)+'&#x2032;</span>':'')+'</i>':''; }).join('')+'</div>';
+}
+function runPlanIntroHtml(n){
+  var P=RUN_PLAN[n-1], run=P.b.filter(function(b){ return b.k==='r'; }), runMin=run.reduce(function(a,b){ return a+b.min; },0);
+  var clk=runPlanClock(P.b);
+  return '<div class="cd-plan cd-plan2"><div class="cd-plan-k">&#x1F4CB; Programme course &#xB7; s&#xE9;ance '+n+'/'+RUN_PLAN.length+'</div>'
+    +'<div class="cd-plan-t2">'+P.t+'</div>'
+    +'<div class="cd-plan-s">'+runMin+' min de course sur 25 min &#xB7; tu suis l\'horloge du tapis</div>'
+    +runPlanBarHtml(P.b,true)
+    +'<ol class="cd-plan-l">'+P.b.map(function(b,i){ return '<li class="k-'+b.k+'"><span class="cd-plan-t">'+runMmss(clk[i][0])+'</span><span class="cd-plan-n">'+RUN_BLOCK_LBL[b.k]+' &#xB7; '+b.min+' min</span><span class="cd-plan-v">'+cardioFr(b.kmh,1)+' km/h &#xB7; '+b.inc+'&#x202F;%</span></li>'; }).join('')+'</ol>'
+    +'<div class="cd-plan-how">Pendant la s&#xE9;ance&#x202F;: tu notes chaque bloc de course (facile &#xB7; correct &#xB7; dur &#xB7; pas tenu). La prochaine s&#xE9;ance s\'ajuste toute seule.</div></div>';
+}
+function asRunStepsHtml(x,c){
+  var clk=runPlanClock(c.segs), runs=c.segs.filter(function(s){ return s.k==='r'; }), rated=runs.filter(function(s){ return !!s.fb; }).length;
+  var h=runPlanBarHtml(c.segs,true)+'<ol class="cd-steps">';
+  c.segs.forEach(function(s,i){
+    var k=s.k||'r', m=cardioNum(s.min)||0, ed=!!_cdEdit[i], opt=k==='c';
+    h+='<li class="cd-step k-'+k+(opt&&!m?' off':'')+(k==='r'&&s.fb?' rated':'')+'">'
+      +'<div class="cd-step-t">'+runMmss(clk[i][0])+'</div>'
+      +'<div class="cd-step-b"><div class="cd-step-h"><b>'+RUN_BLOCK_LBL[k]+'</b>'
+      +'<span class="cd-step-m">'+(m?cardioFr(m,1)+' min':'pass&#xE9;e')+'</span>'
+      +'<button type="button" class="cd-step-ed" aria-expanded="'+ed+'" onclick="asRunStepEdit('+i+')" aria-label="Ajuster ce bloc">&#x270E;</button></div>'
+      +(m?'<div class="cd-step-v">'+cardioFr(cardioNum(s.kmh),1)+' km/h &#xB7; '+cardioFr(cardioNum(s.inc),1)+'&#x202F;%</div>':'')
+      +(opt?'<div class="cd-step-opt">Facultative&#x202F;: raccourcis-la (&#x270E;) ou '+(m?'<button type="button" class="cd-link" onclick="asRunSkipCool(true)">passe-la</button>':'<button type="button" class="cd-link" onclick="asRunSkipCool(false)">remets-la</button>')+'.</div>':'')
+      +(ed?'<div class="cd-seg-grid">'+asCardioField(i,'min','Dur&#xE9;e','min',s.min,'decimal')+asCardioField(i,'kmh','Vitesse','km/h',s.kmh,'decimal')+asCardioField(i,'inc','Inclinaison','%',s.inc,'decimal')+'</div>':'')
+      +(k==='r'?'<div class="cd-bfeel" role="group" aria-label="Ressenti de ce bloc de course">'+RUN_FEELS.map(function(f){
+          return '<button type="button" class="cd-bf'+(s.fb===f.v?' on':'')+(f.v==='echec'?' fail':'')+'" aria-pressed="'+(s.fb===f.v)+'" onclick="asRunBlockFeel('+i+',\''+f.v+'\')"><span aria-hidden="true">'+f.ico+'</span>'+f.lbl+'</button>'; }).join('')+'</div>':'')
+      +'</div></li>';
+  });
+  h+='</ol>';
+  h+='<div class="cd-valid'+(rated===runs.length?' ok':'')+'">'+(rated===runs.length
+    ?'&#x2705; Blocs de course not&#xE9;s&#x202F;: ta course du jour est valid&#xE9;e (la marche de fin est en option).'
+    :'&#x1F3C3; Note '+(runs.length>1?'tes '+runs.length+' blocs':'ton bloc')+' de course ('+rated+'/'+runs.length+')&#x202F;: c\'est ce qui valide la s&#xE9;ance.')+'</div>';
+  return h;
+}
 function asCardioPanelHtml(x){
   var c=cardioEnsure(x), t=cardioType(c.type);
   var editing=AS.pend&&AS.pend.editIdx!=null;
@@ -212,31 +258,35 @@ function asCardioPanelHtml(x){
     h+='<button class="cd-type'+(tt.id===c.type?' on':'')+(tt.id==='course'?' run':'')+'" onclick="asCardioType(\''+tt.id+'\')"><span class="cd-type-ico">'+tt.ico+'</span><span class="cd-type-name">'+tt.name+'</span></button>';
   });
   h+='</div>';
-  if(c.type==='course') h+='<div class="cd-note run">&#x1F3C3; Compte dans ton objectif &#xAB;&#x202F;Courir&#x202F;&#xBB; de la semaine.</div>';
   var plan=c.type==='course'&&!editing?c.plan:null;
-  if(c.type==='course'&&!editing&&!plan){
+  // 1) Course pas encore lancée : la séance du programme, un seul bouton
+  if(c.type==='course'&&!editing&&!plan&&!c.free){
     var rs=runPlanState();
-    h+=runPlanHtml(rs.n)+'<button class="as-cta as-cta-full cd-plan-go" onclick="asRunPlanLoad('+rs.n+')">&#x25B6; Faire cette s&#xE9;ance</button>';
+    h+=runPlanIntroHtml(rs.n)+'<button class="as-cta as-cta-full cd-plan-go" onclick="asRunPlanLoad('+rs.n+')">&#x25B6; Faire cette s&#xE9;ance</button>';
+    h+='<div class="cd-alt"><button type="button" class="cd-link" onclick="asRunFree()">Course libre, sans programme</button></div>';
+    h+='<div class="as-skip-row"><button class="as-skip-pill" onclick="asSkipExo()">&#x23ED;&#x23ED; Passer le cardio</button></div></div>';
+    return h;
   }
-  if(plan) h+='<div class="cd-note run cd-plan-on">&#x1F4CB; S&#xE9;ance '+plan.n+'/'+RUN_PLAN.length+' du programme &#xB7; '+RUN_PLAN[plan.n-1].t+' &#x2014; rep&#xE8;res = horloge du tapis. <button class="cd-link" onclick="asRunPlanOff()">Sortir du programme</button></div>';
-  var clk=plan?runPlanClock(c.segs):null;
-  if(c.type==='marche') h+='<div class="cd-note">Zone 2&#x202F;: 5&#x202F;% &#xB7; 6,5 km/h &#xB7; 20-25 min non-stop, ~130-140 bpm. <button class="cd-link" onclick="asCardioPreset()">Appliquer</button></div>';
-  h+='<div class="as-lbl">Paliers <span class="cd-hint">un palier = des r&#xE9;glages tenus</span></div>';
-  c.segs.forEach(function(s,i){
-    var pk=plan&&s.k?s.k:null;
-    h+='<div class="cd-seg'+(pk?' k-'+pk:'')+'"><div class="cd-seg-head"><span>'+(pk?runMmss(clk[i][0])+' &#xB7; '+RUN_BLOCK_LBL[pk]:'Palier '+(i+1))+'</span>'
-      +(c.segs.length>1?'<button class="cd-seg-del" onclick="asCardioDelSeg('+i+')" aria-label="Retirer le palier '+(i+1)+'">&#x2715;</button>':'')+'</div>'
-      +'<div class="cd-seg-grid'+(t.tapis?'':' two')+'">'
-      +asCardioField(i,'min','Dur&#xE9;e','min',s.min,'numeric')
-      +(t.tapis
-        ?asCardioField(i,'kmh','Vitesse','km/h',s.kmh,'decimal')+asCardioField(i,'inc','Inclinaison','%',s.inc,'decimal')
-        :asCardioField(i,'lvl',t.lvl,'',s.lvl,'decimal'))
-      +'</div>'
-      +(pk==='r'?'<div class="cd-bfeel" role="group" aria-label="Ressenti de ce bloc de course">'+RUN_FEELS.map(function(f){
-          return '<button type="button" class="cd-bf'+(s.fb===f.v?' on':'')+(f.v==='echec'?' fail':'')+'" aria-pressed="'+(s.fb===f.v)+'" onclick="asRunBlockFeel('+i+',\''+f.v+'\')"><span aria-hidden="true">'+f.ico+'</span>'+f.lbl+'</button>'; }).join('')+'</div>':'')
-      +'</div>';
-  });
-  h+='<button class="cd-add" onclick="asCardioAddSeg()">&#xFF0B; Ajouter un palier</button>';
+  // 2) Dans le programme : étapes en frise
+  if(plan){
+    h+='<div class="cd-note run cd-plan-on"><b>&#x1F4CB; S&#xE9;ance '+plan.n+'/'+RUN_PLAN.length+' &#xB7; '+RUN_PLAN[plan.n-1].t+'</b><br>Rep&#xE8;res = horloge du tapis &#xB7; compte dans &#xAB;&#x202F;Courir&#x202F;&#xBB;. <button class="cd-link" onclick="asRunPlanOff()">Sortir du programme</button></div>';
+    h+=asRunStepsHtml(x,c);
+  } else {
+    if(c.type==='course') h+='<div class="cd-note run">&#x1F3C3; Course libre &#x2014; compte dans ton objectif &#xAB;&#x202F;Courir&#x202F;&#xBB;.'+(editing?'':' <button class="cd-link" onclick="asRunFree(false)">Revenir au programme</button>')+'</div>';
+    if(c.type==='marche') h+='<div class="cd-note">Zone 2&#x202F;: 5&#x202F;% &#xB7; 6,5 km/h &#xB7; 20-25 min non-stop, ~130-140 bpm. <button class="cd-link" onclick="asCardioPreset()">Appliquer</button></div>';
+    h+='<div class="as-lbl">Paliers <span class="cd-hint">un palier = des r&#xE9;glages tenus</span></div>';
+    c.segs.forEach(function(s,i){
+      h+='<div class="cd-seg"><div class="cd-seg-head"><span>Palier '+(i+1)+'</span>'
+        +(c.segs.length>1?'<button class="cd-seg-del" onclick="asCardioDelSeg('+i+')" aria-label="Retirer le palier '+(i+1)+'">&#x2715;</button>':'')+'</div>'
+        +'<div class="cd-seg-grid'+(t.tapis?'':' two')+'">'
+        +asCardioField(i,'min','Dur&#xE9;e','min',s.min,'numeric')
+        +(t.tapis
+          ?asCardioField(i,'kmh','Vitesse','km/h',s.kmh,'decimal')+asCardioField(i,'inc','Inclinaison','%',s.inc,'decimal')
+          :asCardioField(i,'lvl',t.lvl,'',s.lvl,'decimal'))
+        +'</div></div>';
+    });
+    h+='<button class="cd-add" onclick="asCardioAddSeg()">&#xFF0B; Ajouter un palier</button>';
+  }
   h+='<div id="cdTotals">'+asCardioTotalsHtml(c)+'</div>';
   h+='<details class="cd-more"'+(c.kcalM||c.hr||c.kmM?' open':'')+'><summary>Ce que la machine affiche <span class="cd-hint">optionnel</span></summary><div class="cd-seg-grid'+(t.tapis?' two':'')+'">'
     +asCardioField(-1,'kcalM','Calories','kcal',c.kcalM,'numeric')
@@ -251,15 +301,30 @@ function asCardioPanelHtml(x){
     h+='</div>';
   }
   if(plan) feel=runPlanFeel(c);
-  h+='<button id="cdDone" class="as-cta as-cta-full cd-done'+(feel&&cardioCalc(c).min>0?'':' cd-wait')+'" onclick="asCardioDone()">&#x2713; '+(editing?'Enregistrer la correction':'Cardio termin&#xE9;')+'</button>';
+  h+='<button id="cdDone" class="as-cta as-cta-full cd-done'+(feel&&cardioCalc(c).min>0?'':' cd-wait')+'" onclick="asCardioDone()">&#x2713; '+(editing?'Enregistrer la correction':(plan?'Course termin&#xE9;e':'Cardio termin&#xE9;'))+'</button>';
   if(!editing) h+='<div class="as-skip-row"><button class="as-skip-pill" onclick="asSkipExo()">&#x23ED;&#x23ED; Passer le cardio</button></div>';
   h+='</div>';
   return h;
 }
+function asRunStepEdit(i){ _cdEdit[i]=!_cdEdit[i]; asRender(); }
+// Marche inclinée de fin : facultative (13/12, Adrien) — la passer = 0 min (retirée à la validation), la remettre = sa durée du programme
+function asRunSkipCool(off){
+  var x=asCardioCur(); if(!x||!x.cardio.plan) return;
+  var P=RUN_PLAN[x.cardio.plan.n-1];
+  x.cardio.segs.forEach(function(s,i){ if(s.k==='c'){ var d=P&&P.b[i]&&P.b[i].k==='c'?P.b[i].min:4; s.min=off?0:d; } });
+  asSave(); asRender();
+}
+// Course libre (sans programme) ↔ retour au programme
+function asRunFree(on){
+  var x=asCardioCur(); if(!x) return;
+  if(on===false){ delete x.cardio.free; delete x.cardio.plan; x.cardio.segs=[cardioSegDefault('course')]; }
+  else { x.cardio.free=1; delete x.cardio.plan; }
+  asSave(); asRender();
+}
 function asCardioField(i,f,lbl,unit,val,mode){
   var id='cd-'+(i<0?'x':i)+'-'+f;
   return '<label class="cd-field" for="'+id+'"><span class="cd-field-lbl">'+lbl+'</span>'
-    +'<span class="cd-field-box"><input id="'+id+'" class="ed-input cd-input" type="text" inputmode="'+mode+'" autocomplete="off" value="'+(val==null?'':String(val).replace('.',','))+'" oninput="asCardioInput('+i+',\''+f+'\',this.value)">'
+    +'<span class="cd-field-box"><input id="'+id+'" class="ed-input cd-input" type="text" inputmode="'+mode+'" autocomplete="off" value="'+(val==null?'':String(val).replace('.',','))+'" oninput="asCardioInput('+i+',\''+f+'\',this.value)" onchange="asCardioChanged()">'
     +(unit?'<span class="cd-unit">'+unit+'</span>':'')+'</span></label>';
 }
 function asCardioTotalsHtml(c){
@@ -289,6 +354,8 @@ function asCardioInput(i,f,v){
   if(i<0) x.cardio[f]=val; else if(x.cardio.segs[i]) x.cardio.segs[i][f]=val;
   asSave(); asCardioRefresh();
 }
+// Programme : la frise et les durées affichées suivent la saisie une fois le champ quitté (pas pendant la frappe : clavier)
+function asCardioChanged(){ var x=asCardioCur(); if(x&&x.cardio.plan) asRender(); }
 function asCardioType(id){
   var x=asCardioCur(); if(!x||x.cardio.type===id) return;
   var oldT=cardioType(x.cardio.type), nt=cardioType(id);
@@ -310,13 +377,14 @@ function runPlanFeel(c){
 }
 function asRunPlanLoad(n){
   var x=asCardioCur(); if(!x||!RUN_PLAN[n-1]) return;
-  x.cardio.type='course'; x.cardio.plan={n:n};
+  x.cardio.type='course'; x.cardio.plan={n:n}; delete x.cardio.free; _cdEdit={};
   x.cardio.segs=RUN_PLAN[n-1].b.map(function(b){ return {k:b.k,min:b.min,kmh:b.kmh,inc:b.inc}; });
   delete x.cardio.feel; asSave(); asRender();
 }
 function asRunPlanOff(){
   var x=asCardioCur(); if(!x) return;
-  delete x.cardio.plan; x.cardio.segs=x.cardio.segs.map(function(s){ return {min:s.min,kmh:s.kmh,inc:s.inc}; });
+  delete x.cardio.plan; x.cardio.free=1; x.cardio.segs=x.cardio.segs.filter(function(s){ return cardioNum(s.min)>0; }).map(function(s){ return {min:s.min,kmh:s.kmh,inc:s.inc}; });
+  if(!x.cardio.segs.length) x.cardio.segs=[cardioSegDefault('course')];
   asSave(); asRender();
 }
 function asRunBlockFeel(i,v){
@@ -358,7 +426,7 @@ function asCardioDone(){
   // Bouton jamais grisé (un bouton mort sans explication = frustrant) : il dit ce qui manque
   if(!feel){ showToast('Dis-moi d\'abord comment c\'&#xE9;tait &#x1F447;'); var fr=document.querySelector('.cd-feels'); if(fr) fr.scrollIntoView({block:'center',behavior:'smooth'}); return; }
   c.res=cardioCalc(c,getProfileBodyWeight()); // figé : une pesée future ne réécrit pas cette séance
-  delete c.feel;
+  delete c.feel; delete c.free;
   var mins=Math.max(1,Math.round(c.res.min));
   x.n=1; x.weight=mins;
   if(!editing) AS.pend={reps:mins,feel:feel,setNo:AS.setIdx};

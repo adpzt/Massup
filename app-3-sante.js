@@ -1324,6 +1324,11 @@ function mergeBackupIntoDB(bk){
       Object.keys(rem).forEach(function(id){ if(!loc[id]||(rem[id]&&rem[id].at>(loc[id].at||0))) loc[id]=rem[id]; });
     });
   }
+  // Reps visées de la fiche d'exo (13/12) : par exo, le réglage le plus récent gagne
+  if(bk.repGoal){
+    if(!DB.repGoal) DB.repGoal={};
+    Object.keys(bk.repGoal).forEach(function(k){ var r=bk.repGoal[k], l=DB.repGoal[k]; if(r&&(!l||(r.at||0)>(l.at||0))) DB.repGoal[k]=r; });
+  }
   // Notes gravées (03/11) : union par semaine ; à semaine égale, la PREMIÈRE gravure gagne (une note gravée ne change jamais)
   if(bk.noteGrav){
     if(!DB.noteGrav) DB.noteGrav={};

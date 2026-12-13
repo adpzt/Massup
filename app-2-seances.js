@@ -1166,6 +1166,7 @@ function loadCount(key,liveX,g){
   var R=null, auto=false;
   if(byReps){
     R=(g&&g.r!=null)?g.r:null;
+    if(R==null) R=repGoalLvl(key,W); // 13/12 : reps visées réglées dans la fiche, à cette charge
     if(R==null) sessAt.some(function(o){ if(o.gR!=null){ R=o.gR; return true; } return false; }); // dernier palier choisi à cette charge
     if(R==null){
       auto=true;
@@ -1187,6 +1188,46 @@ function loadCount(key,liveX,g){
   for(var k=0;k<=from;k++) done+=cr(sessAt[k].ss);
   var unite=d.e.unite||'kg';
   return {w:W,ref:ref,lvl:R,lo:byReps?lo:null,hi:byReps?hi:null,auto:auto,lbl:W+' '+unite+(R!=null?' &#xD7; '+R:''),done:done,doneTxt:lcNum(done),target:target,sess:sess,ratio:done/target,unite:unite};
+}
+// ── Reps visées par série, réglées dans la fiche d'exo (13/12, Adrien : « même si c'est 10-12, je veux pouvoir indiquer 12
+// pour que mon LiveUp propose 22 kg 4×12 ») ── DB.repGoal[key] = {w, r, at} : vaut tant que la charge reste w.
+// Au LiveUp : x.gR (palier du compteur + reps proposées après chaque série) et l'« Objectif du jour » = r à chaque série.
+function repGoalLvl(key,w){ var g=DB.repGoal&&DB.repGoal[key]; return g&&g.r>0&&w!=null&&g.w===w?g.r:null; }
+function repGoalShown(key){
+  var w=getCurrentWeight(key), r=repGoalLvl(key,w); if(r) return {r:r,mine:true};
+  var lc=null; try{ lc=loadCount(key); }catch(e){} return lc&&lc.lo?{r:lc.lvl,mine:false}:null;
+}
+function repGoalHint(key,e){
+  var g=repGoalShown(key); if(!g) return '';
+  var n=(asParseSerie(e).n)||4;
+  return g.mine?'LiveUp&#x202F;: '+n+'&#xD7;'+g.r+' &#xE0; cette charge':'auto&#x202F;: tes derni&#xE8;res s&#xE9;ances';
+}
+function setRepGoal(key,r){
+  var w=getCurrentWeight(key); if(w==null) return;
+  r=Math.max(1,Math.min(50,Math.round(r)));
+  if(!DB.repGoal) DB.repGoal={};
+  DB.repGoal[key]={w:w,r:r,at:Date.now()}; saveDB();
+  var inp=document.getElementById('rval-'+key); if(inp) inp.value=r;
+  var hint=document.getElementById('rhint-'+key), info=findExoIndex(key); if(hint&&info) hint.innerHTML=repGoalHint(key,info.exo);
+  document.querySelectorAll('[data-lc="'+key+'"]').forEach(function(el){ el.innerHTML=loadCountHtml(key); });
+  try{ // LiveUp en cours : l'exo pas encore commencé à cette charge suit
+    if(AS&&AS.exos) AS.exos.forEach(function(x){ if(x.key===key&&x.status==='pending'&&x.weight===w&&!(x.sets||[]).length){ x.gR=r; x.gRc=1; delete x._nt; } });
+    asSave();
+  }catch(e){}
+  showToast('&#x1F3AF; '+r+' reps par s&#xE9;rie &#xE0; '+w+' '+((info&&info.exo.unite)||'kg'));
+}
+// Charge modifiée dans la fiche : le pas-à-pas des reps affiche ce qui vaut à la nouvelle charge
+function repGoalRefresh(key){
+  try{
+    var g=repGoalShown(key), inp=document.getElementById('rval-'+key), hint=document.getElementById('rhint-'+key), info=findExoIndex(key);
+    if(inp&&g) inp.value=g.r; if(hint&&info) hint.innerHTML=repGoalHint(key,info.exo);
+  }catch(e){}
+}
+function changeRepGoal(key,d){ var g=repGoalShown(key); setRepGoal(key,((g&&g.r)||8)+d); }
+function setRepGoalDirect(input,key){
+  var v=parseInt(input.value,10), g=repGoalShown(key);
+  if(isNaN(v)||v<1){ input.value=g?g.r:''; return; }
+  if(!g||v!==g.r||!g.mine) setRepGoal(key,v);
 }
 // Alerte de stagnation : 75 % de l'objectif = « bientôt », 100 % = « il est temps »
 function getProgressNudge(key){
@@ -1329,9 +1370,21 @@ function buildSeances(){
         +'<div class="exbody"><div class="exinner'+(hasImg?'':' no-demo')+'">'
         +(hasImg?'<div class="demo"><img src="'+IMGS[e.img]+'" alt="'+e.name+'" style="width:100%;height:100%;object-fit:contain;"/><div class="demo-lbl">Démonstration</div></div>':'')
         +'<div class="exc">'
-        +'<div><div class="seclbl">'+actLbl+'</div>'
-        +'<div class="weight-row"><button class="wbtn minus" onclick="changeWeight(\''+e.key+'\',-'+inc+',\''+s.id+'\','+ei+',\''+e.unite+'\')">−</button><input class="weight-input" id="wval-'+e.key+'" type="number" step="'+inc+'" min="0" value="'+w+'" oninput="previewWeight(this,\''+e.key+'\',\''+e.unite+'\')" onblur="setWeightDirect(this,\''+e.key+'\',\''+s.id+'\','+ei+',\''+e.unite+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/><span class="weight-unit">'+e.unite+'</span><button class="wbtn plus" onclick="changeWeight(\''+e.key+'\','+inc+',\''+s.id+'\','+ei+',\''+e.unite+'\')">+</button></div>'
-        +'<div class="weight-date" id="wdate-'+e.key+'">Dernière modif. : '+formatDateFr(DB.weightSetDate[e.key])+'</div>'
+        // 13/12 (Adrien : « compteur de charge plus compact, et à sa droite les reps par série ») : deux pas-à-pas côte à côte
+        +'<div>'+(function(){ var rg=repGoalShown(e.key);
+          var stp=function(lbl,minus,inputH,plus){ return '<div class="wst-f"><div class="wst-l">'+lbl+'</div><div class="wst">'+minus+inputH+plus+'</div></div>'; };
+          return '<div class="wst-row">'
+            +stp(actLbl.replace('Poids actuel','Charge')+' <span>'+e.unite+'</span>',
+              '<button class="wbtn minus" aria-label="Baisser la charge" onclick="changeWeight(\''+e.key+'\',-'+inc+',\''+s.id+'\','+ei+',\''+e.unite+'\')">−</button>',
+              '<input class="wst-in" id="wval-'+e.key+'" type="number" step="'+inc+'" min="0" inputmode="decimal" aria-label="Charge" value="'+w+'" oninput="previewWeight(this,\''+e.key+'\',\''+e.unite+'\')" onblur="setWeightDirect(this,\''+e.key+'\',\''+s.id+'\','+ei+',\''+e.unite+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/>',
+              '<button class="wbtn plus" aria-label="Monter la charge" onclick="changeWeight(\''+e.key+'\','+inc+',\''+s.id+'\','+ei+',\''+e.unite+'\')">+</button>')
+            +(rg?stp('Reps <span>par s&#xE9;rie</span>',
+              '<button class="wbtn minus" aria-label="Une rep de moins" onclick="changeRepGoal(\''+e.key+'\',-1)">−</button>',
+              '<input class="wst-in reps" id="rval-'+e.key+'" type="number" step="1" min="1" inputmode="numeric" aria-label="Reps par s&#xE9;rie" value="'+rg.r+'" onblur="setRepGoalDirect(this,\''+e.key+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/>',
+              '<button class="wbtn plus" aria-label="Une rep de plus" onclick="changeRepGoal(\''+e.key+'\',1)">+</button>'):'')
+            +'</div>';
+        })()
+        +'<div class="weight-date wst-date"><span id="wdate-'+e.key+'">Dernière modif. : '+formatDateFr(DB.weightSetDate[e.key])+'</span>'+(repGoalShown(e.key)?' &#xB7; <span id="rhint-'+e.key+'">'+repGoalHint(e.key,e)+'</span>':'')+'</div>'
         +staleHtml+'</div>'
         +'<div class="rec-top" data-rectop="'+e.key+'">'+recTopHtml(e.key)+'</div>'
         +'<div><div class="seclbl">Séries — clique pour cocher</div><div class="srow" id="srow-'+s.id+'-'+ei+'">'+sets+'</div></div>'
@@ -1435,6 +1488,7 @@ function changeWeight(key, delta, sid, ei, unite){
   if(nudge) nudge.classList.remove('show');
   updateRepTargetDisplay(key,nw);
   asSyncOfficialWeight(key,nw);
+  repGoalRefresh(key);
   if(wasPR&&delta>0){ showPRCelebration(chip,nw,unite); }
   else{ showToast(delta>0?'&#x1F4AA; +'+delta+' '+unite:'&#x2193; '+nw+' '+unite); }
 }
@@ -1480,6 +1534,7 @@ function setWeightDirect(input, key, sid, ei, unite){
   if(nudge) nudge.classList.remove('show');
   updateRepTargetDisplay(key,nw);
   asSyncOfficialWeight(key,nw);
+  repGoalRefresh(key);
   if(wasPR){ showPRCelebration(chip,nw,unite); }
   else{ showToast('&#x2705; '+nw+' '+unite+' enregistr\u00e9'); }
 }

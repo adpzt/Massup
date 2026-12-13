@@ -223,6 +223,7 @@ function asNextPlanLine(x,out){
 // Objectif du jour (intro + écran de série) : tiré de la DERNIÈRE exécution de l'exo, si elle était à la charge du jour
 function asTodayTargets(x){
   if(!nxOk(x)) return null;
+  if(x.gRc&&x.gR>0) return {reps:Array.apply(null,Array(x.n||4)).map(function(){ return x.gR; }),add:0,floor:false,mine:true}; // 13/12 : choix de la fiche
   if(x._ntW===x.weight&&x._nt!==undefined) return x._nt;
   var last=nxHistory(x.key,x.n,asSessionDate())[0], r=null;
   if(last&&last.w!=null&&last.w===x.weight){ var t=nxTargets(last,x.reps,x.rHi); if(t) r={reps:t.reps,add:t.add,floor:t.floor,date:last.date,prev:last.reps}; }
@@ -250,13 +251,16 @@ function asMakeExo(key,extra,eDef,sDef){
   var ev=asEvoOf(key);
   // Fourchette de reps (système « une seule charge », 28/10) : le bas = la cible, le haut = rHi
   var rg=(!e.repTarget&&REP_RANGE[key])?REP_RANGE[key].r:null;
-  return {key:key,name:e.name,img:e.img||null,cue:e.cue||'',bless:e.bless||'',focus:e.focus||null,
+  var _o={key:key,name:e.name,img:e.img||null,cue:e.cue||'',bless:e.bless||'',focus:e.focus||null,
     tips:(e.tips||[]).slice(0,3),errs:(e.errs||[]).slice(0,2),
     unite:e.unite||'kg',cnt:e.cnt||null,rest:e.rest||60,inc:e.inc||1,repT:!!e.repTarget,uni:!!e.uni,
     n:t.n,reps:rg?rg[0]:t.reps,rHi:rg?rg[1]:null,w0:getCurrentWeight(key),weight:ev?ev.to:getCurrentWeight(key),
     evo:ev?{from:ev.from,to:ev.to,hi:Math.min(ev.hi||1,t.n)}:null,
     t:st,extra:!!extra,added:false,status:'pending',sets:[],
     sz:(typeof SAISON!=='undefined'&&SAISON.realIdAt(todayStr())==='seche')?'seche':undefined}; // saison RÉELLE de la séance (04/11)
+  // 13/12 : reps par série réglées dans la fiche (à la même charge) → reps visées de la séance (gRc = venues de la fiche)
+  if(!_o.repT){ var _rg=null; try{ _rg=repGoalLvl(key,_o.weight); }catch(x){} if(_rg){ _o.gR=_rg; _o.gRc=1; } }
+  return _o;
 }
 
 // ── ÉVOLUTION DE CHARGE (15/08/2026, demande Adrien — sens inversé le 22/08/2026) ──
@@ -878,6 +882,15 @@ function asBackToChoose(){ _asDir='back'; AS.step='setup'; asSave(); asRender();
 // qui est seul sélectionné → il faut en ajouter un 2e (le même reste autorisé, mais pas seul).
 // 13/12 : exos jambes avant une course (jour de course de la routine) — les mollets et la presse fatiguent ce qui court
 var RUN_LEGS_AVOID=['mollets','leg_press'], RUN_LEGS_OK=['hip_thrust','abduct','adduct'];
+// 13/12 (Adrien : « tu m'as pas recommandé les exos jambes selon le jour ») : conseil CHAQUE jour, pas seulement avant une
+// course. Course aujourd'hui (mardi / samedi de la routine, ou cardio déjà dans la séance) → hip thrust, abducteurs,
+// adducteurs ; sinon (lundi / jeudi…) → presse, mollets, leg extension.
+var NORUN_LEGS_OK=['leg_press','mollets','leg_ext'];
+function asLegsDayAdvice(){
+  var run=false; try{ run=planRunDay(todayStr()); }catch(e){}
+  if(!run&&AS&&AS.sel) run=(AS.sel.extras||[]).some(function(k){ return exoIsCardio(k); });
+  return run?{run:true,ok:RUN_LEGS_OK,avoid:RUN_LEGS_AVOID}:{run:false,ok:NORUN_LEGS_OK,avoid:[]};
+}
 function asLegsKeys(){
   var s3=DATA.find(function(x){return x.id==='s3';});
   return s3?s3.exos.filter(function(e){return !e.hidden;}).map(function(e){return e.key;}):[];
@@ -949,6 +962,7 @@ function asAbdoRequirement(){
   var sel=AS.sel;
   var s=sel.sid?DATA.find(function(x){return x.id===sel.sid;}):null;
   if(sel.sid&&(!s||s.t==='bonus')) return {ok:true,msg:''};
+  if(todayStr()<ABDO_REQ_START) return {ok:true,msg:''}; // 13/12 (Adrien) : facultatif jusqu'au 15/02/2027
   if(asPrevSessionHas().abdo) return {ok:true,msg:''};
   var keys=(sel.extras||[]).slice();
   if(sel.legsMain) keys.push(sel.legsMain);
@@ -1012,17 +1026,19 @@ function asRenderSetup2(){
       h+='<div class="as-sec-head"><span>&#x1F9B5; Ton exo jambes du jour</span><span class="as-sec-lock">'+(req.need?'obligatoire aujourd\'hui':'facultatif')+'</span></div>';
       h+='<div class="as-exo-picks" id="asLegsPicks">';
       var prev=asLastLegsPick();
-      // 13/12 (Adrien) : jour de course (routine mardi + samedi) → mollets et presse déconseillés avant le tapis
-      var runDay=false; try{ runDay=planRunDay(todayStr()); }catch(e){}
+      // 13/12 (Adrien) : conseil du jour — course (mardi + samedi) → pas de mollets ni de presse avant le tapis ; sinon presse + mollets
+      var adv=asLegsDayAdvice();
       exoPillSortKeys(asLegsKeys(),'legs').forEach(function(k){
         var on=sel.legsMain===k;
         var wasLast=prev.length===1&&prev[0]===k;
-        var runTag=runDay?(RUN_LEGS_AVOID.indexOf(k)>=0?' <em class="as-pick-last">&#xE0; &#xE9;viter (course)</em>':RUN_LEGS_OK.indexOf(k)>=0?' <em class="as-pick-last">conseill&#xE9; (course)</em>':''):'';
+        var runTag=adv.avoid.indexOf(k)>=0?' <em class="as-pick-last">&#xE0; &#xE9;viter (course)</em>':adv.ok.indexOf(k)>=0?' <em class="as-pick-last as-pick-adv">&#x2713; conseill&#xE9; aujourd\'hui</em>':'';
         h+='<button class="as-pick legs'+(on?' on':'')+'" data-k="'+k+'" onclick="asPickLegsMain(\''+k+'\')">'+getExoName(k)+(wasLast?' <em class="as-pick-last">derni&#xE8;re fois</em>':'')+runTag+'<span class="as-pick-tick">&#x2713;</span></button>';
       });
       h+='</div>';
       h+='<div class="as-legs-hint" id="asLegsHint" '+(req.ok?'style="display:none"':'')+'>'+req.msg+'</div>';
-      if(runDay) h+='<div class="as-legs-hint">&#x1F3C3; Jour de course&#x202F;: garde des mollets et des cuisses frais pour le tapis &#x2014; plut&#xF4;t hip thrust, abducteurs ou adducteurs.</div>';
+      h+='<div class="as-legs-hint">'+(adv.run
+        ?'&#x1F3C3; Jour de course&#x202F;: garde des mollets et des cuisses frais pour le tapis &#x2014; plut&#xF4;t hip thrust, abducteurs ou adducteurs.'
+        :'&#x1F9B5; Pas de course aujourd\'hui&#x202F;: c\'est le jour presse et mollets (lundi, jeudi). Hip thrust, abducteurs et adducteurs &#x2192; mardi et samedi, avant le tapis.')+'</div>';
       h+='</div>';
     }
   }
@@ -1462,6 +1478,15 @@ function asPushAlternateFirst(list){
   if(firstIdx<0||wantIdx<=firstIdx) return;
   list.splice(firstIdx,0,list.splice(wantIdx,1)[0]);
 }
+// 13/12 (Adrien : « les 3 exos pecs il faut les faire, mais le 3e je galère trop — chest press à 55 kg impossible avec
+// mes poignets ») : les 2 développés (incliné, chest press) passent AVANT le pec deck. Le pec deck n'appuie pas sur les
+// poignets et supporte bien la fatigue (isolation) : c'est lui qui finit les pecs. Ordre réglable ensuite comme toujours.
+function asPushPecDeckAfterPresses(list){
+  var pd=-1, last=-1;
+  list.forEach(function(x,i){ if(x.key==='pecdeck'&&pd<0) pd=i; if(asPushFirstGroup(x.key)&&x.main!==false) last=i; });
+  if(pd<0||last<pd) return;
+  var x=list.splice(pd,1)[0]; list.splice(last,0,x); // last a reculé d'un cran : le pec deck se place juste après
+}
 function asToReady(){
   var _req=asLegsRequirement();
   if(!_req.ok){ showToast('&#x1F9B5; Il te faut ton exo jambes du jour pour continuer'); return; }
@@ -1503,7 +1528,7 @@ function asToReady(){
   if(_ab){ _ab.abdoPick=true; _ab.main=true; }
   // Les principaux d'abord, les bonus en fin de séance (l'ordre reste réglable à l'écran suivant)
   list.sort(function(a,b){ return (a.main===false?1:0)-(b.main===false?1:0); });
-  if(AS.stype==='push') asPushAlternateFirst(list);
+  if(AS.stype==='push'){ asPushAlternateFirst(list); asPushPecDeckAfterPresses(list); }
   AS.exos=list; AS.cur=0; AS.setIdx=1; AS.phase='intro'; AS.introIdx=0; AS.step='ready';
   asSave(); asRender();
 }
@@ -1715,15 +1740,16 @@ function asRepsRow(x){
     +'<button class="as-wbtn plus" onclick="asChgR(1)" aria-label="Palier de reps au-dessus">+</button></div></div>';
 }
 function asCurReps(x){ var lc=null; try{ lc=loadCount(x.key,{key:x.key,sets:[]},{w:x.weight,r:x.gR}); }catch(e){} return lc?lc.lvl:null; }
+function asRepGoalSync(x){ if(!x.gRc) return; try{ if(!DB.repGoal) DB.repGoal={}; DB.repGoal[x.key]={w:x.weight,r:x.gR,at:Date.now()}; saveDB(); }catch(e){} }
 function asChgR(dir){
   var x=AS.exos[AS.cur]; var lc=null; try{ lc=loadCount(x.key,{key:x.key,sets:[]},{w:x.weight,r:x.gR}); }catch(e){}
   if(!lc||lc.lvl==null) return;
-  x.gR=lc.lo?lcStepLevel(lc.lo,lc.hi,lc.lvl,dir):Math.max(1,lc.lvl+2*dir); asSave(); asLcRefresh(x); // 10/11 : 12 → 15 → 17 en 12-15
+  x.gR=lc.lo?lcStepLevel(lc.lo,lc.hi,lc.lvl,dir):Math.max(1,lc.lvl+2*dir); asRepGoalSync(x); asSave(); asLcRefresh(x); // 10/11 : 12 → 15 → 17 en 12-15
 }
 function asSetR(input){
   var x=AS.exos[AS.cur]; var v=parseInt(input.value,10);
   if(isNaN(v)||v<1){ input.value=asCurReps(x)||''; return; }
-  if(v!==asCurReps(x)){ x.gR=Math.min(50,v); asSave(); }
+  if(v!==asCurReps(x)){ x.gR=Math.min(50,v); asRepGoalSync(x); asSave(); }
   asLcRefresh(x);
 }
 // Rafraîchit sur place le compteur et la ligne des reps (sans re-render de l'écran)
@@ -1756,7 +1782,7 @@ function asRenderIntro(x){
         h+='<div class="as-record-chip first">&#x1F3C6; Premi&#xE8;re fois &#x2014; la perf du jour pose le record.</div>';
       }
     }catch(e){}
-    try{ var _nt=asTodayTargets(x); if(_nt) h+='<div class="as-record-chip">&#x1F3AF; Objectif du jour : '+nxFmt(_nt.reps)+' &#xE0; '+x.weight+' '+x.unite+' <em>'+(_nt.floor?'tout dans la fourchette':'+'+_nt.add+' vs '+formatDateShort(_nt.date))+'</em></div>'; }catch(e){}
+    try{ var _nt=asTodayTargets(x); if(_nt) h+='<div class="as-record-chip">&#x1F3AF; Objectif du jour : '+nxFmt(_nt.reps)+' &#xE0; '+x.weight+' '+x.unite+' <em>'+(_nt.mine?'ton choix':_nt.floor?'tout dans la fourchette':'+'+_nt.add+' vs '+formatDateShort(_nt.date))+'</em></div>'; }catch(e){}
     // 29/11 (Adrien) : consigne « focus » mise en avant en BLEU (ex. élévation bras par bras en appui) — reflet one-shot
     if(x.focus) h+='<div class="as-focus" role="note"><b>&#x1F535; '+x.focus[0]+'</b><span>'+x.focus[1]+'</span></div>';
     if(hasImg) h+='<div class="as-demo"><img src="'+IMGS[x.img]+'" alt="'+x.name+'" loading="lazy"/></div>';
@@ -1866,6 +1892,16 @@ function asDuoUnlink(i){
   if(pi>=0) delete AS.exos[pi].duo; delete x.duo;
   _asShMenu=null; asSave(); asRender(); showToast('Duo d&#xE9;fait');
 }
+// 13/12 (Adrien : « en superset, la récup ne doit pas repartir de zéro quand t'as fini l'autre : ce ne sont pas les mêmes
+// muscles, tout l'intérêt est de gagner du temps ») : le repos de A court PENDANT la série de B. Après B, on n'attend que
+// ce qu'il reste : max(repos A, repos B) − temps écoulé depuis la fin de la série de A, jamais moins de 30 s (AS_DUO_SWITCH).
+// Ex. repos 2:30, B fini 1:15 après A → 1:15 de repos. Sans heure de fin de A (séance reprise) → l'ancien repos complet.
+function asDuoRestAfterB(b,a){
+  var full=Math.max(b.rest||0,a.rest||0), d=AS.duoT;
+  if(!d||d.k!==a.key||!d.t) return full;
+  var left=full-Math.round((Date.now()-d.t)/1000);
+  return Math.max(AS_DUO_SWITCH,Math.min(full,Math.round(left/5)*5));
+}
 function asSetDone(){
   var x=AS.exos[AS.cur];
   updateWorkoutPushTimer(null);
@@ -1876,7 +1912,7 @@ function asSetDone(){
   var hasNext=asPendingAfter()>=0;
   asSound('set');
   var _dp=asDuoActive(x);
-  if(_dp>=0){ var _isA=AS.exos.indexOf(x)<_dp; asStartRest(_isA?AS_DUO_SWITCH:Math.max(x.rest||0,AS.exos[_dp].rest||0),'ask'); } // duo : 30 s après A, repos complet après B
+  if(_dp>=0){ var _isA=AS.exos.indexOf(x)<_dp; if(_isA) AS.duoT={k:x.key,t:Date.now()}; asStartRest(_isA?AS_DUO_SWITCH:asDuoRestAfterB(x,AS.exos[_dp]),'ask'); } // duo : 30 s après A ; après B, le reste du repos de A
   else if(!isLastSet) asStartRest(x.rest,'ask');
   else if(hasNext) asStartRest(AS_INTER_REST,'ask');
   else { AS.phase='ask'; asStopRest(); }
@@ -2177,8 +2213,33 @@ function asShMenuHtml(x,i){
   if(asExoDeletable(x)) b+='<button class="danger" onclick="_asShMenu=null;asDeleteAt('+i+')">&#x2715; Retirer</button>';
   return b?'<div class="as-b2-menu">'+b+'</div>':'';
 }
+// 13/12 (Adrien : « la ligne cardio un peu différente des autres exos, un truc plus design, dynamique ») :
+// pastille 🏃, reflet qui passe, et la frise de la séance du programme course (marche / course à l'échelle).
+function asShCardioHtml(x){
+  var c=x.cardio||null, rs=null, ty=c&&c.type?c.type:cardioLastType(x.key), t=cardioType(ty);
+  var done=(x.sets||[]).length&&c&&c.res;
+  var segs=c&&c.plan?c.segs:null, title='', meta='';
+  if(done){ title=t.name; meta=cardioFr(c.res.min,1)+' min'+(c.res.km?' &#xB7; '+cardioFr(c.res.km,2)+' km':'')+' &#xB7; hors note'; }
+  else if(ty!=='course'){ title=t.name; meta='hors note /20'+(c?' &#xB7; '+(c.segs||[]).reduce(function(a,b){ return a+(cardioNum(b.min)||0); },0)+' min':''); }
+  else {
+    try{ rs=runPlanState(); }catch(e){}
+    var n=c&&c.plan?c.plan.n:(rs?rs.n:1), P=RUN_PLAN[n-1];
+    if(!segs) segs=P.b;
+    title='Course &#xB7; '+P.t; meta='s&#xE9;ance '+n+'/'+RUN_PLAN.length+' du programme &#xB7; 25 min';
+  }
+  var bar='';
+  if(segs&&segs.length){
+    var tot=segs.reduce(function(a,b){ return a+(cardioNum(b.min)||0); },0)||1;
+    bar='<span class="as-b2-cdbar" aria-hidden="true">'+segs.map(function(b){ return '<i class="k-'+(b.k||'r')+'" style="flex:'+(cardioNum(b.min)||0)/tot+'"></i>'; }).join('')+'</span>';
+  }
+  return '<b><span class="as-b2-cdico" aria-hidden="true">'+t.ico+'</span>'+title+'</b>'+bar+'<small>'+meta+'</small>';
+}
 // Le nom (et sa ligne d'infos) est un bouton : il déplie / replie les actions sous la ligne
 function asShName(x,i,sub){
+  if(exoIsCardio(x.key)&&sub==null&&typeof RUN_PLAN!=='undefined'){
+    var ch=''; try{ ch=asShCardioHtml(x); }catch(e){}
+    if(ch) return '<button type="button" class="as-b2-nm as-b2-cdnm" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')">'+ch+'</button>';
+  }
   var pi=asDuoPartner(x), duo=pi>=0?'<span class="as-b2-duotag">&#x1F517; duo avec '+AS.exos[pi].name+'</span>':'';
   return '<button type="button" class="as-b2-nm" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')"><b>'+x.name+'</b>'+duo+'<small>'+(sub!=null?sub:asShTag(x)+asShMeta(x))+'</small></button>';
 }
@@ -2197,14 +2258,14 @@ function asSheet(){
   // En cours
   if(cur&&cur.status==='pending'){
     h+='<div class="as-b2-sec">En cours</div>';
-    h+='<div class="as-b2-cur"><div class="as-b2-row is-cur"><span class="as-b2-ic" aria-hidden="true">&#x25B6;</span>'+asShName(cur,AS.cur)+'</div>'+asShMenuHtml(cur,AS.cur)+'</div>';
+    h+='<div class="as-b2-cur"><div class="as-b2-row is-cur'+(exoIsCardio(cur.key)?' is-cardio':'')+'"><span class="as-b2-ic" aria-hidden="true">&#x25B6;</span>'+asShName(cur,AS.cur)+'</div>'+asShMenuHtml(cur,AS.cur)+'</div>';
   }
   // À suivre (réordonnable)
   var next=idx.filter(function(i){ return i!==AS.cur&&AS.exos[i].status==='pending'; });
   if(next.length){
     h+='<div class="as-b2-sec">&#xC0; suivre <span>&#x283F; r&#xE9;ordonner &#xB7; touche un nom pour ses options</span></div><div class="as-b2-list">';
     next.forEach(function(i,k){ var x=AS.exos[i];
-      h+='<div class="as-b2-item"><div class="as-b2-row" data-i="'+i+'"><span class="as-drag" onpointerdown="asDragStart(event,'+i+',\'.as-b2-row\')" title="Glisser pour r&#xE9;ordonner">&#x283F;</span>'
+      h+='<div class="as-b2-item"><div class="as-b2-row'+(exoIsCardio(x.key)?' is-cardio':'')+'" data-i="'+i+'"><span class="as-drag" onpointerdown="asDragStart(event,'+i+',\'.as-b2-row\')" title="Glisser pour r&#xE9;ordonner">&#x283F;</span>'
         +asShName(x,i)
         +'<button class="as-b2-go" onclick="asJumpTo('+i+')" title="Faire maintenant" aria-label="Faire '+x.name.replace(/"/g,'')+' maintenant">&#x25B6;</button></div>'+asShMenuHtml(x,i)+'</div>';
     });
@@ -2215,7 +2276,7 @@ function asSheet(){
   if(done.length){
     h+='<div class="as-b2-sec">Faits</div><div class="as-b2-list">';
     done.forEach(function(i){ var x=AS.exos[i], ic=x.status==='done'?'&#x2705;':(x.pain?'&#x1FA79;':'&#x2702;&#xFE0F;');
-      h+='<div class="as-b2-item"><div class="as-b2-row is-done"><span class="as-b2-ic" aria-hidden="true">'+ic+'</span>'+asShName(x,i)
+      h+='<div class="as-b2-item"><div class="as-b2-row is-done'+(exoIsCardio(x.key)?' is-cardio':'')+'"><span class="as-b2-ic" aria-hidden="true">'+ic+'</span>'+asShName(x,i)
         +(x.status==='skipped'?'<button class="as-b2-go soft" onclick="asRedo('+i+')" title="Reprendre">&#x21BB;</button>':'')+'</div>'+asShMenuHtml(x,i)+'</div>';
     });
     h+='</div>';
@@ -2990,7 +3051,7 @@ function asScoreExoRaw(x){
 // Exos qui notent le /20, après les exemptions du 03/11 (demandes Adrien) :
 // ① contexte « manque de temps » : un exo passé ne note pas, un exo écourté se juge sur ses séries FAITES
 //    (comme un bonus) — « des fois j'ai juste pas beaucoup de temps, j'y vais avant le travail » ;
-// ② abdo passé AVANT RUN_REQ_START (18/01/2027 depuis le 29/11) : non noté (pas 0) — noté 0 ensuite.
+// ② abdo passé AVANT ABDO_REQ_START (15/02/2027 depuis le 13/12 ; avant : 18/01) : non noté (pas 0) — noté 0 ensuite.
 // Si tout est exempté, on garde la liste brute (la séance reste notée).
 function liveGradedExos(list,ctx,date){
   var ex=liveNotedExos(list), d=date||todayStr();
@@ -2999,7 +3060,7 @@ function liveGradedExos(list,ctx,date){
     if(!none) return true;
     if(ctx==='temps') return false;
     var i=findExoIndex(x.key);
-    if(d<RUN_REQ_START&&i&&i.exo&&i.exo.cat==='abdo') return false;
+    if(d<ABDO_REQ_START&&i&&i.exo&&i.exo.cat==='abdo') return false; // 13/12 : 18/01 → 15/02/2027
     return true;
   }).map(function(x){
     if(ctx==='temps'&&(x.sets||[]).length<(x.n||3)) return Object.assign({},x,{_tc:true});

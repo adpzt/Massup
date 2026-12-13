@@ -45,3 +45,16 @@ test("duo : A ↔ B en alternance, 30 s après A, repos complet après B, puis l
   run("asDuoUnlink(0)");
   assert.equal(run("asDuoPartner(AS.exos[1])"), -1, "duo défait");
 });
+
+// 13/12 (Adrien) : le repos de A court pendant B → après B, seulement ce qu'il reste (30 s minimum).
+test("duo : après B, le repos déduit le temps écoulé depuis la fin de A", () => {
+  const run = load();
+  run(`(function(){ var a=asMakeExo('tirage_vert'), b=asMakeExo('pecdeck'); a.n=3; b.n=3; a.rest=150; b.rest=90;
+    AS={step:'exo',exos:[a,b],cur:0,setIdx:1,phase:'work',introIdx:0,restEnd:null,sname:'PULL',sid:'s2',stype:'pull',sel:{}}; asDuoLink(0,1); })()`);
+  assert.equal(run(SET), 30, "après A : 30 s");
+  run("AS.phase='work'; AS.duoT.t-=75000"); // B fini 1:15 après la fin de A
+  assert.equal(run(SET), 75, "2:30 − 1:15 = 1:15 de repos");
+  run("AS.phase='work'"); run(SET); // A série 2
+  run("AS.phase='work'; AS.duoT.t-=200000"); // B très long
+  assert.equal(run(SET), 30, "jamais moins de 30 s");
+});

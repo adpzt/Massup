@@ -237,6 +237,8 @@ var NUT_V3_START='2026-10-12';
 // (STEPS_FULL_START) au lieu de 2, dès la semaine du 09/11 ; la note est ramenée sur 20 selon son maximum.
 // 29/11 (Adrien : « courir et abdos notés à partir de mi-janvier, je veux finir ma prise proprement et y aller tranquille ») :
 // course obligatoire + abdo passé noté 0 dès la semaine du lundi 18/01/2027 (avant : 04/01). Malus < 1 000 pas : reste au 04/01.
+// 13/12 (Adrien) : plus d'exo abdo obligatoire au LiveUp ; obligatoire (et abdo passé noté 0) dès le lundi 15/02/2027.
+var ABDO_REQ_START='2027-02-15';
 var STEP_BLOOD_START='2026-11-02', FREQ_STRICT_START='2026-11-02', RUN_REQ_START='2027-01-18', STEPS_MALUS_START='2027-01-04', STEPS_FULL_START='9999-12-31', STEPS_HALF_FROM='2026-11-09';
 // 09/11 (Adrien : « trop sévère — douleurs, corps fragile, je préfère écouter mon corps ») : une séance sous l'objectif
 // = 3,5/5 d'assiduité (avant 2,5) → 3/4 avec une qualité parfaite = 8,5/10 en Salle. Dès la semaine du 02/11 (pas encore
