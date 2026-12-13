@@ -7,6 +7,7 @@ function init(){
   try{ noteRegradeTemps(); }catch(e){ console.warn('[MASSUP] noteRegradeTemps:',e); }
   try{ noteFixDouble(); }catch(e){ console.warn('[MASSUP] noteFixDouble:',e); }
   try{ creaFixWeek1123(); }catch(e){ console.warn('[MASSUP] creaFixWeek1123:',e); }
+  try{ planSeed1213(); }catch(e){ console.warn('[MASSUP] planSeed1213:',e); }
   try{ fixLongDurations(); }catch(e){ console.warn('[MASSUP] fixLongDurations:',e); }
   initWeights();
   initHealthLogs();
@@ -1840,6 +1841,7 @@ function renderCal(){
     var frozen=false;
     try{ frozen=rankInPause(dateStr); }catch(e){}
     if(frozen) cls+=' day-frozen'; // jour en mode gel : style glace ❄
+    if(!sessions&&!frozen&&dateStr>=today&&planOn(dateStr)) cls+=' day-planned'; // 13/12 : séance prévue → contour pointillé
     if(sessions){
       cls+=' has-session';
       if(sessions.length>=2) cls+=' day-hi';
@@ -1959,6 +1961,26 @@ function toggleLiveDetail(id){
   if(arr&&arr.parentNode) arr.parentNode.classList.toggle('open',!open); // chevron qui pivote (CSS)
 }
 
+// ── Séances PRÉVUES (13/12, demande d'Adrien : « mets-les en contour dans le calendrier ») ──
+// DB.plan[date] = {at} ou {del:1,at} (fusion : le plus récent gagne). Contour pointillé sur le jour tant qu'aucune
+// séance n'y est notée ; se règle dans la fiche du jour (📌 Prévoir / Retirer).
+function planOn(d){ var e=DB.plan&&DB.plan[d]; return !!e&&!e.del; }
+function planToggle(d){
+  if(!DB.plan) DB.plan={};
+  DB.plan[d]=planOn(d)?{del:1,at:Date.now()}:{at:Date.now()};
+  saveDB();
+  try{ renderCal(); }catch(e){}
+  try{ showDayModal(d); }catch(e){}
+}
+// Planning des fêtes donné par Adrien le 13/12 (salle 3×/sem jusqu'au début de la sèche le 04/01). One-shot :
+// une date déjà connue (prévue ou retirée) n'est jamais réécrite ; « at » fixe → un retrait fait ailleurs gagne.
+function planSeed1213(){
+  if(!DB.plan) DB.plan={};
+  var at=Date.UTC(2026,11,13,8), ch=false;
+  ['2026-12-13','2026-12-15','2026-12-17','2026-12-18','2026-12-20','2026-12-22','2026-12-24','2026-12-26','2026-12-31','2027-01-02','2027-01-03']
+    .forEach(function(d){ if(!DB.plan[d]){ DB.plan[d]={at:at}; ch=true; } });
+  if(ch) saveDB();
+}
 function showDayModal(date){
   var logs=DB.logs.filter(function(l){return l.date===date;});
   var frozen=false; try{ frozen=rankInPause(date); }catch(e){}
@@ -2076,9 +2098,17 @@ function showDayModal(date){
       +'<button class="dm-unfreeze" onclick="delRankPauseByDate(\''+date+'\')">D&#xE9;geler</button></div>';
   }
   var nutHtml=(typeof INTAKE!=='undefined')?INTAKE.dayCardHtml(date):'';
-  if(!logs.length&&!frozen&&!nutHtml&&!dzDayDone(date)){
-    html='<div class="dm-empty">Rien ce jour-l&#xE0;.</div>';
+  // 13/12 (Adrien) : séance prévue — bandeau + retirer, ou « Prévoir une séance » (aujourd'hui et après, sans séance)
+  var planHtml='';
+  if(!logs.length&&date>=todayStr()){
+    planHtml=planOn(date)
+      ?'<div class="dm-plan is-on"><span>&#x1F4CC; S&#xE9;ance pr&#xE9;vue ce jour-l&#xE0;</span><button type="button" class="dm-plan-btn" onclick="planToggle(\''+date+'\')">Retirer</button></div>'
+      :'<div class="dm-plan"><span>Pas de s&#xE9;ance pr&#xE9;vue</span><button type="button" class="dm-plan-btn" onclick="planToggle(\''+date+'\')">&#x1F4CC; Pr&#xE9;voir</button></div>';
   }
+  if(!logs.length&&!frozen&&!nutHtml&&!dzDayDone(date)){
+    html=planHtml?'':'<div class="dm-empty">Rien ce jour-l&#xE0;.</div>';
+  }
+  html=planHtml+html;
   html+=nutHtml;
   // Étirements du jour (espace Détente) — carte compacte sous les séances
   if(dzDayDone(date)){

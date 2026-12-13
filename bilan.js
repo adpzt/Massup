@@ -19,6 +19,13 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-13',t:'Fin de prise et sèche (13 décembre)',items:[
+      ['📌','Calendrier : tes séances prévues jusqu’au 3 janvier sont entourées en pointillé. Touche un jour pour en ajouter ou en retirer une (📌 Prévoir / Retirer).'],
+      ['🌙','Sommeil : ‹ › ou balaie le graphique pour remonter dans le temps (7 ou 30 nuits). Les Pas glissent maintenant aussi, comme le Sommeil.'],
+      ['🏃','Course : compte dans la note (sur 1 point) dès cette semaine.'],
+      ['🛡️','Zinc : compte dès lundi 14/12. Kiwi et D3 : objectif atteint dès 5/7 (toujours affichés sur 7).'],
+      ['🥤','Shaker et collagène : comptent à partir du lundi 4 janvier, avec la sèche.']
+    ]},
     {id:'2026-11-29c',t:'Mode duo dans le LiveUp (29 novembre)',items:[
       ['🔗','Menu ☰ → touche le nom d’un exo → « En duo avec » → choisis le 2e. L’app alterne une série chacun : 30 s pour changer de poste après le 1er, ton repos normal après le 2e.'],
       ['✅','Chaque exo garde ses séries, son poids et sa note. Quand l’un a fini, l’autre continue seul. « Défaire le duo » au même endroit.']
@@ -271,7 +278,7 @@ var BILAN=(function(){
       +'<button type="button" class="bl-plus'+(S.pop==='crea'?' is-pop':'')+'" onclick="BILAN.crea()" aria-label="Ajouter une prise de 5 g aujourd’hui ('+pt+' aujourd’hui)"'+(full?' disabled':'')+'>+</button></div>';
   }
   function objSummary(rows){
-    var t=today(), p=creaAt(t), act=rows.filter(function(r){ return r[5]===true&&r[4]>0; }), ok=act.filter(function(r){ return r[3]>=r[4]; }).length;
+    var t=today(), p=creaAt(t), act=rows.filter(function(r){ return r[5]===true&&r[4]>0; }), ok=act.filter(function(r){ return r[3]>=supplOkAt(r[0],r[4]); }).length;
     return (p!=null?'🔋 '+Math.round(p)+NB+'% · ':'')+ok+'/'+act.length+' atteints';
   }
   function waitRow(r){
@@ -287,12 +294,13 @@ var BILAN=(function(){
     var items=[['lait','🥛','Lait Alpro','calcium'],['kiwi','🥝','Kiwi','vitamine C'],['colla','🦴','Collagène','']].map(function(x){
       var on=x[0]==='kiwi'||supplOn(x[0],t); return x.concat([on?nutWeekCount(x[0],mon):null]); });
     return '<div class="bl-shk" id="blShk">'+items.map(function(x){
-      var k=x[0], v=x[4], off=v==null, lbl=x[2]+(off?' <span class="bl-shk__h">· off</span>':x[3]?' <span class="bl-shk__h">· '+x[3]+'</span>':'');
-      var val=off?'':v>0?'<button type="button" class="bl-num bl-shk__v bl-obj__vb" onclick="BILAN.dec(\''+k+'\')" aria-label="'+x[2]+' : '+v+' sur 7. Toucher pour retirer 1">'+v+u('/7')+'</button>':'<span class="bl-num bl-shk__v is-zero">0'+u('/7')+'</span>';
-      var btn=off?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.supplGot(\''+k+'\')" aria-label="'+x[2]+' reçu : activer">Reçu</button>'
+      var k=x[0], v=x[4], off=v==null, later=off&&supplGot(k)&&supplStartOf(k)>t;
+      var lbl=x[2]+(later?' <span class="bl-shk__h">· dès '+supplStartOf(k).slice(8,10)+'/'+supplStartOf(k).slice(5,7)+'</span>':off?' <span class="bl-shk__h">· off</span>':x[3]?' <span class="bl-shk__h">· '+x[3]+'</span>':'');
+      var val=off?'':v>0?'<button type="button" class="bl-num bl-shk__v bl-obj__vb'+(v>=supplOkAt(k,7)&&SUPPL_OK5[k]?' is-done':'')+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+x[2]+' : '+v+' sur 7. Toucher pour retirer 1">'+v+u('/7')+'</button>':'<span class="bl-num bl-shk__v is-zero">0'+u('/7')+'</span>';
+      var btn=later?'':off?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.supplGot(\''+k+'\')" aria-label="'+x[2]+' reçu : activer">Reçu</button>'
         :v>=7?'<button type="button" class="bl-plus bl-plus--soft bl-shk__p" onclick="BILAN.reset(\''+k+'\')" aria-label="Remettre à 0 · '+x[2]+'">↺</button>'
         :'<button type="button" class="bl-plus bl-shk__p'+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+x[2]+' ('+v+' sur 7)">+</button>';
-      return '<div class="bl-shk__r'+(off?' is-off':'')+'"><span aria-hidden="true">'+x[1]+'</span><span class="bl-shk__n">'+lbl+'</span>'+val+btn+'</div>';
+      return '<div class="bl-shk__r'+(off?' is-off':'')+(later?' is-later':'')+'"><span aria-hidden="true">'+x[1]+'</span><span class="bl-shk__n">'+lbl+'</span>'+val+btn+'</div>';
     }).join('')+'</div>';
   }
   function objectivesHtml(B0){
@@ -318,7 +326,7 @@ var BILAN=(function(){
     var head='<button type="button" class="bl-obj__head" aria-expanded="'+S.obj+'" aria-controls="blObj" onclick="BILAN.toggle(\'obj\')"><span class="bl-obj__ht"><span class="bl-sec__t"><span aria-hidden="true">🎯</span>Objectifs de la semaine</span>'+(S.obj?'':'<span class="bl-obj__sum">'+objSummary(rows)+'</span>')+'</span><span class="bl-fold__i" aria-hidden="true">›</span></button>';
     if(!S.obj) return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'</section>';
     return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'<div id="blObj">'+creaHtml()+creaRow(mon)+rows.map(function(r){
-      var k=r[0],v=r[3],g=r[4],done=v>=g, cls=done?'is-done':v===0?'is-zero':'';
+      var k=r[0],v=r[3],g=r[4],done=v>=supplOkAt(k,g), cls=done?'is-done':v===0?'is-zero':''; // 13/12 : D3 atteinte dès 5/7
       if(r[5]==='wait') return waitRow(r);
       if(r[5]==='early') return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0"><div class="bl-obj__n">'+r[2]+'</div><div class="bl-obj__s">compte dès lundi '+dshort(SUPPL_FROM[k])+'</div></div>'
         +valHtml(k,v,7,r[2],v===0?'is-zero':'')
@@ -326,7 +334,7 @@ var BILAN=(function(){
       var nm=k==='shaker'?'<button type="button" class="bl-obj__n bl-obj__nb" aria-expanded="'+S.shk+'" aria-controls="blShk" onclick="BILAN.toggle(\'shk\')">'+r[2]+'<span class="bl-fold__i" aria-hidden="true">›</span><span class="bl-sr"> : voir lait, kiwi, collagène</span></button>':'<div class="bl-obj__n">'+r[2]+'</div>';
       var sub=k==='shaker'&&S.shk?shakerSubHtml(mon):'';
       // 27/11 (Adrien) : Shaker désactivé tant que lait Alpro + collagène ne sont pas là — ni +, ni note ; le kiwi reste dans le dépliant
-      if(r[5]==='off') return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-obj__s">désactivé · en attente</div></div></div>'+sub;
+      if(r[5]==='off') return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-obj__s">'+(supplGot('lait')&&supplGot('colla')?'compte dès lundi '+dshort(SUPPL_MIN.colla):'désactivé · en attente')+'</div></div></div>'+sub;
       var cap=r[5]?nutTapMax(k):g;
       // 10/11 (Adrien : « à 7/7 créatine je ne peux plus revenir à 0 », coché sans faire exprès) : au plafond, le + devient ↺
       var full=r[5]&&nutWeekCount(k,mon)>=cap, manual=r[5]===true&&nutWeekCount(k,mon)>0;

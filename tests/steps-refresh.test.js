@@ -208,7 +208,7 @@ test("history offers day, week, month, and year views with point selection and r
 
   chartWrap.handlers.pointerdown({ clientX: 180, clientY: 50 });
   chartWrap.handlers.pointerup({ clientX: 100, clientY: 52 });
-  assert.match(history.innerHTML, /<button type="button" onclick="STEPS\._page\(1\)"/);
+  assert.match(history.innerHTML, /<button type="button" onclick="STEPS\._pageBtn\(1\)"/);
 });
 
 test("Adrien's steps card shows the weekly average and progress to 55,000 without a day count", () => {

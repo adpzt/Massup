@@ -46,7 +46,7 @@ test("aperçu : la semaine en cours s'affiche en Sèche, les semaines passées e
   assert.equal(run("SAISON.weekGoal(__m,4)", { __m: mon }), 4);
 });
 
-test("note de semaine en Sèche : jours dans le déficit (2 100-2 600 kcal) et ≥ 150 g de protéines", () => {
+test("note de semaine en Sèche : jours dans le déficit (2 100-2 500 kcal) et ≥ 150 g de protéines", () => {
   const mon = run("SAISON._monday(todayStr())");
   ctx.INTAKE = { val: (d, k) => (k === "kcal" ? 2400 : 155) };
   run("DB.logs=[];DB.rank=DB.rank||{};");

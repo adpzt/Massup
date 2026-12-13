@@ -1342,6 +1342,14 @@ function mergeBackupIntoDB(bk){
       if(r&&(!l||(r.at||0)>(l.at||0))) DB.bodyMeas[d]=r;
     });
   }
+  // Séances prévues (13/12) : par date, l'entrée la plus récente gagne — un retrait ({del:1}) compris
+  if(bk.plan){
+    if(!DB.plan) DB.plan={};
+    Object.keys(bk.plan).forEach(function(d){
+      var r=bk.plan[d], l=DB.plan[d];
+      if(r&&(!l||(r.at||0)>(l.at||0))) DB.plan[d]=r;
+    });
+  }
   if(bk.templates&&bk.templates.length&&(!DB.templates||!DB.templates.length)) DB.templates=bk.templates;
   if(bk.deletedWeights&&!Object.keys(DB.deletedWeights||{}).length) DB.deletedWeights=bk.deletedWeights;
   // Valeurs des pesées supprimées (09/11) : seulement pour les dates que CET appareil a aussi supprimées

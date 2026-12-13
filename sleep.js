@@ -1,7 +1,7 @@
 "use strict";
 
 var SLEEP=(function(){
-  var A=null, selectedDate=null, range=7;
+  var A=null, selectedDate=null, range=7, endKey=null; // endKey (13/12) : dernière nuit de la fenêtre affichée (null = la nuit dernière)
   var $=function(id){return document.getElementById(id);};
   function pad(n){return String(n).padStart(2,'0');}
   function dateKey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
@@ -26,8 +26,8 @@ var SLEEP=(function(){
   function record(key){
     return {date:key,data:entry(key),minutes:duration(entry(key).bed,entry(key).wake)};
   }
-  function history(count){
-    var end=currentNight(),out=[];
+  function history(count,endAt){
+    var end=endAt||currentNight(),out=[];
     for(var i=count-1;i>=0;i--)out.push(record(addDays(end,-i)));
     return out;
   }
@@ -117,14 +117,14 @@ var SLEEP=(function(){
     el.innerHTML=cardHtml();
   }
   function open(){
-    range=7;selectedDate=currentNight();
+    range=7;selectedDate=currentNight();endKey=null;
     var ov=$('sleepOverlay');
     if(!ov){ov=document.createElement('div');ov.id='sleepOverlay';ov.className='as-overlay st-overlay st-overlay-adrien slp-overlay';ov.innerHTML='<div class="as-frame" aria-hidden="true"></div><div class="as-body" id="sleepBody"></div>';document.body.appendChild(ov);}
     ov.classList.add('open');document.body.style.overflow='hidden';renderOpen();
   }
   function close(){var ov=$('sleepOverlay');if(ov)ov.classList.remove('open');document.body.style.overflow='';}
   function historyHtml(){
-    var items=history(range),s=summary(items),idx=items.findIndex(function(x){return x.date===selectedDate;});
+    var end=endKey||currentNight(), items=history(range,end),s=summary(items),idx=items.findIndex(function(x){return x.date===selectedDate;});
     if(idx<0){idx=items.length-1;selectedDate=items[idx].date;}
     var selected=items[idx], valid=items.filter(function(x){return x.minutes!=null;});
     var beds=valid.map(function(x){return rel(x.data.bed);}).filter(function(v){return v!=null;});
@@ -137,6 +137,7 @@ var SLEEP=(function(){
       +'<div class="slp-hero"><div class="slp-hero-top"><strong class="slp-v '+sc+'">'+fmtDuration(selected.minutes)+'</strong>'+(sc?'<em class="slp-badge '+sc+'">'+DUR_LBL[sc]+'</em>':'')+'</div>'
       +'<span>'+nightLabel(selected.date,{weekday:'long',day:'numeric',month:'long'})+'</span>'
       +'<small>'+(selected.minutes!=null&&sb!=null?'Couch&#xE9; '+hhmm(sb)+' &#x2192; lev&#xE9; '+hhmm(sb+selected.minutes):'Nuit non renseign&#xE9;e')+'</small></div>'
+      +'<div class="st-chart-nav slp-nav"><button type="button" onclick="SLEEP._pageBtn(-1)" aria-label="Nuits pr&#xE9;c&#xE9;dentes">&#x2039;</button><span>'+fmtDate(items[0].date)+' &#x2013; '+fmtDate(addDays(end,1))+'</span><button type="button" onclick="SLEEP._pageBtn(1)" aria-label="Nuits suivantes" '+(end>=currentNight()?'disabled':'')+'>&#x203A;</button></div>'
       +'<div class="st-period-total"><span>Moyenne &#xB7; '+(range===7?'7':'30')+' nuits</span><strong class="slp-v '+durCls(s.avg)+'">'+(s.avg==null?'&#x2014;':fmtDuration(s.avg))+'</strong></div>'
       +barsHtml(items,idx,{values:range===7})
       +'<p class="slp-zone-cap"><i></i>Zone id&#xE9;ale : 7 &#xE0; 9 h</p>'
@@ -173,10 +174,27 @@ var SLEEP=(function(){
       +'<label>Lev&#xE9;<input id="slp-edit-wake" type="time" value="'+validTime(sel.data.wake)+'"></label>'
       +'<button type="button" class="slp-save" onclick="SLEEP._saveSelected()">OK</button></div></details>'
       +'</div>';
+    bindSwipe();
   }
   function select(key){selectedDate=key;renderOpen();}
-  function setRange(n){if(n!==7&&n!==30)return;range=n;selectedDate=currentNight();renderOpen();}
+  function setRange(n){if(n!==7&&n!==30)return;range=n;selectedDate=currentNight();endKey=null;renderOpen();}
+  // ── Remonter dans le temps (13/12, Adrien : « pouvoir aller à gauche comme pour les pas », avec transition) ──
+  // Fenêtre glissante de 7 ou 30 nuits ; ‹ › et le balayage reculent/avancent d'une fenêtre entière.
+  function canPage(dir){ return !(dir>0&&(endKey||currentNight())>=currentNight()); }
+  function page(dir){
+    if(!canPage(dir)) return false;
+    var cur=endKey||currentNight(), nx=addDays(cur,dir*range);
+    if(nx>=currentNight()) nx=currentNight();
+    endKey=nx===currentNight()?null:nx; selectedDate=nx;
+    var b=$('sleepBody'), el=b&&b.querySelector('.slp-history'), sc=b&&b.querySelector('.as-scroll'), top=sc?sc.scrollTop:0;
+    if(el){ el.innerHTML=historyHtml(); bindSwipe(); } else renderOpen();
+    if(sc) sc.scrollTop=top;
+    return true;
+  }
+  function chartEl(){ var b=$('sleepBody'); return b&&b.querySelector('.slp-chart3'); }
+  function bindSwipe(){ if(typeof STEPS!=='undefined'&&STEPS.swipe) STEPS.swipe(chartEl(),chartEl,page,canPage); }
+  function pageBtn(dir){ if(typeof STEPS!=='undefined'&&STEPS.slideGo) STEPS.slideGo(chartEl,page,dir); else page(dir); }
   return {init:function(adapter){A=adapter;},renderCard:renderCard,open:open,close:close,
-    _saveHome:saveHome,_saveSelected:saveSelected,_save:saveNight,_cancelEdit:cancelEdit,_select:select,_range:setRange,_duration:duration,
+    _saveHome:saveHome,_saveSelected:saveSelected,_save:saveNight,_cancelEdit:cancelEdit,_select:select,_range:setRange,_page:page,_pageBtn:pageBtn,_duration:duration,
     _night:currentNight,_summary:summary};
 })();

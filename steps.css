@@ -207,3 +207,6 @@
 .st-bar i.t-blood,.st-bc i.t-blood,.st-wrow em.t-blood,.st-point-track i.t-blood{background:var(--st-blood);}
 .st-chart rect.t-blood{fill:var(--st-blood);}
 .st-rfg.t-blood{stroke:var(--st-blood);}
+/* 13/12 — balayage fluide : le graphique glisse sans déborder de sa carte (clip horizontal, les valeurs au-dessus restent visibles) */
+.st-chart-wrap,.slp-history{overflow-x:clip;}
+.st-chart-bars,.slp-history .slp-chart3{will-change:transform;}

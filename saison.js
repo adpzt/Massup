@@ -5,7 +5,7 @@
 
    Ce que la Sèche change (cadre : contexte/adrien.md › Sèche 2027) :
    · nutrition : ~2 250 kcal (29/11, avant 2 450), 160 g de protéines, lipides 60–65 (plancher 55) ;
-   · note de semaine : « jours dans le déficit » (2 100-2 600 kcal) au lieu de « ≥ 2 600 », protéines ≥ 150 g ;
+   · note de semaine : « jours dans le déficit » (2 100-2 500 kcal depuis le 13/12, avant 2 600) au lieu de « ≥ 2 600 », protéines ≥ 150 g ;
      3 séances de muscu visées (+ la course) ;
    · objectifs de la semaine : + abdos (3 séances avec un exo abdo, automatique) ;
    · séance : la note récompense le MAINTIEN (1 rep sous la fourchette à la charge de référence = pleine valeur),
@@ -24,9 +24,10 @@ var SAISON=(function(){
       nut:{kcal:{goal:3000,low:2600,kind:'min'},glu:{goal:400,low:300},prot:{goal:160,low:140},lip:{goal:75,max:85}},
       note:{kcalLo:2600,kcalHi:null,protDay:135},seances:null,abdos:0,legsEach:false,rate:null},
     seche:{id:'seche',lbl:'Sèche',banner:'SÈCHE',start:START,end:END,cible:68,gras:12,
-      // 29/11 : ~2 250 kcal · 160 P · 60–65 L (plancher 55) · glucides = le reste (~265) — barème de note (note:) inchangé
-      nut:{kcal:{goal:2250,max:2600,kind:'target'},glu:{goal:265,low:200},prot:{goal:160,low:140},lip:{goal:62,max:70}},
-      note:{kcalLo:2100,kcalHi:2600,protDay:150},seances:3,abdos:3,legsEach:true,rate:[-0.55,-0.35]}
+      // 29/11 : ~2 250 kcal · 160 P · 60–65 L (plancher 55) · glucides = le reste (~265).
+      // 13/12 (bilan coach) : maintien estimé ~2 800 → 2 600 ne faisait plus qu'un déficit de ~200 kcal ; plafond 2 500 (note + orange).
+      nut:{kcal:{goal:2250,max:2500,kind:'target'},glu:{goal:265,low:200},prot:{goal:160,low:140},lip:{goal:62,max:70}},
+      note:{kcalLo:2100,kcalHi:2500,protDay:150},seances:3,abdos:3,legsEach:true,rate:[-0.55,-0.35]}
   };
   function today(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function monday(s){ var d=new Date(s+'T12:00:00'), w=d.getDay(); d.setDate(d.getDate()-(w===0?6:w-1));

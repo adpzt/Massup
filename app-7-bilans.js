@@ -210,7 +210,7 @@ function renderBilanWeekNut(){
     +'<button class="wn-tile'+(shk>0?' on':'')+(shk>=o.shk?' full':'')+'" onclick="nutTapWeek(\'shaker\')">'
     +'<span class="wn-ico">'+o.shkIco+'</span><span class="wn-count">'+shk+'<small>/7</small></span><span class="wn-lbl">cr&#xE9;atine<em class="wn-obj">obj. '+o.shk+'</em></span></button>'
     +'<button class="wn-tile'+(run>0?' on':'')+(run>=o.run?' full':'')+'" onclick="nutTapWeek(\'run\')">'
-    +'<span class="wn-ico">&#x1F3C3;</span><span class="wn-count">'+run+'<small>/'+o.run+'</small></span><span class="wn-lbl">courir<em class="wn-obj">'+(monday>=RUN_REQ_START?'obligatoire':'obj. '+o.run)+'</em></span></button>'
+    +'<span class="wn-ico">&#x1F3C3;</span><span class="wn-count">'+run+'<small>/'+o.run+'</small></span><span class="wn-lbl">courir<em class="wn-obj">'+(monday>=RUN_NOTE_START?'obligatoire':'obj. '+o.run)+'</em></span></button>'
     +'</div></div>';
 }
 // ── NOTE /20 des bilans (15/08/2026, demande Adrien : « le bilan = juste une note /20 ») ──
@@ -242,6 +242,9 @@ var STEP_BLOOD_START='2026-11-02', FREQ_STRICT_START='2026-11-02', RUN_REQ_START
 // = 3,5/5 d'assiduité (avant 2,5) → 3/4 avec une qualité parfaite = 8,5/10 en Salle. Dès la semaine du 02/11 (pas encore
 // gravée le 09/11 ; une note gravée ne change jamais). La barre de fréquence 3/4 redevient grise (fin du « rouge strict »).
 var ASSID_SOFT_START='2026-11-02';
+// 13/12 (Adrien : « la course, c'est à partir de cette semaine, ça compte ; j'ai déjà couru ») : Course /1 dans la note
+// dès la semaine du lundi 07/12 (v5 : pas de course = 0/1, sans malus en plus). L'abdo passé noté 0 reste au 18/01 (RUN_REQ_START).
+var RUN_NOTE_START='2026-12-07';
 function nutObjectives(ws){
   if(!ws||ws>=CREA.NOTE_FROM) return {v:3,maison:10,maisonMax:14,shk:CREA.SHK_GOAL,shkLbl:'shaker',shkIco:'&#x1F964;',run:1,pdj:0,cardio:0}; // 26/11 : Shaker obj. 5
   if(ws>=NUT_V3_START) return {v:3,maison:10,maisonMax:14,shk:7,shkLbl:'cr&#xE9;atine',shkIco:'&#x1F964;',run:1,pdj:0,cardio:0};
@@ -322,9 +325,17 @@ var NOTE_V5={kcalDay:2600,protDay:135,sleepMin:420};
 var CREA={CAP:35,BASE:120,LOSS:3,FULL:95,ORANGE:85,FROM:'2026-11-26',LEGACY_TO:'2026-11-23',NOTE_FROM:'2026-11-30',EST_FROM:'2026-08-01',SHK_GOAL:5,FILL_GOAL:25,NOTE_MID:90};
 // Compléments 1/jour démarrés d'office (27/11, Adrien : « zinc à partir de lundi et huile aussi », « D3 à partir de lundi 30 aussi »).
 // Les autres (lait Alpro, collagène) démarrent quand Adrien touche « Reçu » (DB.profile.suppl[k] = date).
-var SUPPL_FROM={zinc:'2026-11-30',vitd:'2026-11-30'}; // 29/11 : « huile oméga 3 » retirée (malentendu : l'huile d'Adrien = sa D3)
+var SUPPL_FROM={zinc:'2026-12-14',vitd:'2026-11-30'}; // zinc : 30/11 → 14/12 (13/12, Adrien) // 29/11 : « huile oméga 3 » retirée (malentendu : l'huile d'Adrien = sa D3)
 var SUPPL_EARLY={vitd:true}; // reçue le 29/11 : se coche avant son lundi de départ, sans compter
-function supplStartOf(k){ var p=DB.profile&&DB.profile.suppl; return (p&&p[k])||SUPPL_FROM[k]||null; }
+// 13/12 (Adrien) : le zinc compte dès le lundi 14/12 (« cette semaine ça comptait pas ») ; lait Alpro et collagène (donc le
+// Shaker) ne comptent qu'à partir du lundi 04/01/2027, début de la sèche (« j'ai marqué le collagène reçu, mais pas encore
+// testé : ça compte à partir du 4 janvier comme le reste ») — même s'ils sont « Reçu » avant.
+var SUPPL_MIN={zinc:'2026-12-14',lait:'2027-01-04',colla:'2027-01-04'};
+// 13/12 (Adrien) : kiwi et D3 = objectif ATTEINT dès 5/7 (affichés /7) ; zinc reste à 7/7. Hors de toute note.
+var SUPPL_OK5={kiwi:true,vitd:true};
+function supplOkAt(k,g){ return SUPPL_OK5[k]?Math.min(g,Math.ceil(g*5/7)):g; }
+function supplStartOf(k){ var p=DB.profile&&DB.profile.suppl, s=(p&&p[k])||SUPPL_FROM[k]||null, m=SUPPL_MIN[k]; return s&&m&&s<m?m:s; }
+function supplGot(k){ var p=DB.profile&&DB.profile.suppl; return !!((p&&p[k])||SUPPL_FROM[k]); }
 function supplOn(k,d){ var s=supplStartOf(k); return !!s&&s<=d; }
 // 27/11 (Adrien) : le Shaker est DÉSACTIVÉ tant que le lait Alpro et le collagène ne sont pas là (« pas avant 2 semaines ») :
 // pas de +, et hors note. Il compte dans la note à partir de la 1re semaine qui démarre avec les deux activés.
@@ -599,7 +610,7 @@ function bilanNoteWeekV5(ws){
   // −0,5 par jour < 1 000 pas : seulement dès la semaine du 04/01 (07/12 → 04/01 le 09/11), comme la course
   if(ws>=STEPS_MALUS_START&&typeof STEPS!=='undefined'){ for(var s=0;s<7;s++){ var sd=rankAddDays(ws,s); if(sd>=t) break; var sv=STEPS.stepsOf(sd);
     if(sv!=null&&sv<1000) malus.push({l:new Date(sd+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'})+' · '+Math.round(sv).toLocaleString('fr-FR')+' pas',p:0.5}); } }
-  var runOn=ws>=RUN_REQ_START, runMiss=runOn&&run<1;
+  var runOn=ws>=RUN_NOTE_START, runMiss=runOn&&run<1;
   if(noteWeekClosed(ws)&&!(DB.bodyWeight||[]).some(function(b){ return b.date>=ws&&b.date<=we; })) malus.push({l:'Aucune pesée dans la semaine',p:0.5});
   var mal=malus.reduce(function(a,m){ return a+m.p; },0);
   if(!salleOn){ pA=0; pQ=0; }

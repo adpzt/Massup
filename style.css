@@ -2917,3 +2917,9 @@ span.bn-hero-bar i.n-gold,.bn-hero-bar i.n-blue{color:transparent;}
 .as-b2-duo>span{flex:1 1 100%;font-size:.66rem;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.06em;margin-top:.15rem}
 .as-b2-duo button{flex:1 1 auto}
 .as-b2-duotag{display:block;margin-top:.1rem;font-size:.68rem;font-weight:800;color:var(--sess-c,var(--acc));overflow-wrap:anywhere}
+/* 13/12 — séance prévue (DB.plan) : contour pointillé menthe, sans fond (jour libre à remplir) */
+.cal-day.day-planned{border:1.5px dashed var(--acc);color:var(--acc);}
+.dm-plan{display:flex;align-items:center;justify-content:space-between;gap:.6rem;border:1px dashed var(--mut);border-radius:var(--x-r-lg);padding:.6rem .8rem;margin-bottom:.8rem;font-size:.74rem;font-weight:600;color:var(--mut);min-width:0;}
+.dm-plan>span{min-width:0;overflow-wrap:anywhere;}
+.dm-plan.is-on{border-color:var(--acc);color:var(--acc);}
+.dm-plan-btn{border:1px solid currentColor;background:none;color:inherit;border-radius:var(--x-r-pill);padding:.35rem .75rem;font-size:.7rem;font-weight:700;cursor:pointer;flex-shrink:0;}

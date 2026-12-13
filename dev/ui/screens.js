@@ -66,6 +66,13 @@ const ADRIEN = [
   ['a_weekreport', ["(function(){var x=new Date();x.setDate(x.getDate()-((x.getDay()+6)%7)-7);wrOpen(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'));})()"]],
   ['a_steps', ['STEPS.open()'], { scroll: '#stOverlay .as-scroll' }],
   ['a_sleep', ['SLEEP.open()'], { scroll: '#sleepOverlay .as-scroll' }],
+  // (13/12) Sommeil : fenêtre précédente (‹) ; shaker avec lait + collagène reçus avant le 04/01 → « dès le 04/01 »
+  ['a_sleep_prev', ['SLEEP.open()', 'SLEEP._page(-1)'], { scroll: '#sleepOverlay .as-scroll' }],
+  ['a_shk_later', ["DB.profile=DB.profile||{};DB.profile.suppl={lait:todayStr(),colla:todayStr()};nutTapWeek('kiwi');BILAN._state.obj=true;BILAN._state.shk=true;BILAN.render()", "var c=document.querySelector('#bilanPage .bl-shk');if(c)c.scrollIntoView({block:'center'})"]],
+  // (13/12) Séances prévues : contour pointillé au calendrier + fiche du jour (📌 Prévoir / Retirer)
+  ['a_cal_plan', ["(function(){DB.plan={};for(var i=1;i<6;i+=2){DB.plan[rankAddDays(todayStr(),i)]={at:1};}DB.plan[todayStr()]={at:1};switchView('progression',document.querySelectorAll('.bni')[2]);renderHisto();document.getElementById('calGrid').scrollIntoView()})()"]],
+  ['a_day_plan', ["(function(){var d=rankAddDays(todayStr(),2);DB.plan={};DB.plan[d]={at:1};DB.logs=DB.logs.filter(function(l){return l.date!==d;});showDayModal(d);})()"], { scroll: '#dayModalContent' }],
+  ['a_day_noplan', ["(function(){var d=rankAddDays(todayStr(),3);DB.plan={};DB.logs=DB.logs.filter(function(l){return l.date!==d;});showDayModal(d);})()"], { scroll: '#dayModalContent' }],
   // (01/11) Hypertrophie 30 jours colorée au même barème ; historique des poids avec dates modifiables
   ['a_hyper_30', ["switchView('progression',document.querySelectorAll('.bni')[2])", "_mvRange='month';renderMuscleVolume();document.getElementById('muscleVolume').scrollIntoView()"]],
   ['a_push_smith', ["switchView('seances',document.querySelectorAll('.bni')[1])", "selectSeance('s1');document.getElementById('bonusbtn-s1').click();var b=[].filter.call(document.querySelectorAll('.exbtn'),function(x){return /Incliné Smith/.test(x.textContent);})[0];if(!b)throw new Error('Smith absent');b.click();b.scrollIntoView({block:'start'});window.scrollBy(0,-20);"]],

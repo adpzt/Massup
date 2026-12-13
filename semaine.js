@@ -253,8 +253,8 @@ var WK=(function(){
     h+=bars(S.nights.map(function(x){ return {lbl:dayLbl(eve?x.k:rankAddDays(x.k,1)),v:x.m,cls:x.m==null?'':x.m>=420?'is-ok':x.m>=360?'is-warn':'is-hot',txt:x.m!=null?(Math.round(x.m/6)/10).toString().replace('.',',')+'h':'—'}; }),
       {max:600,line:420,lineLbl:'— trait : 7 h ('+(eve?'nuit du jour indiqué → réveil le lendemain':'nuit du jour d’avant → réveil le jour indiqué')+')',aria:'Durée de sommeil par nuit'});
     h+='<div class="wk-sec">Ce qu’il faut en retenir</div>'+diagHtml(actDiag(S));
-    var runOn=typeof RUN_REQ_START!=='undefined'&&ws>=RUN_REQ_START;
-    h+='<div class="wk-sec">À confirmer</div>'+stepper('run','🏃 Course','sorties'+(runOn?' · 1 obligatoire, compte 1 pt':' · comptera dans la note dès le 4 janvier'),3);
+    var runOn=typeof RUN_NOTE_START!=='undefined'&&ws>=RUN_NOTE_START; // 13/12 : course comptée dès le 07/12
+    h+='<div class="wk-sec">À confirmer</div>'+stepper('run','🏃 Course','sorties'+(runOn?' · 1 obligatoire, compte 1 pt':' · hors note cette semaine-là'),3);
     return h;
   }
   function verdictHtml(B,ws,A,theme){

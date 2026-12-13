@@ -71,8 +71,8 @@ test("v5 : malus −0,5 sans pesée ; les jours sous 1 000 pas ne comptent qu'à
 
 test("après la bascule : la course compte sur 1, les pas sur 2, sans malus en plus si la course manque", () => {
   const run = load();
-  assert.deepEqual(run("[RUN_REQ_START,STEPS_FULL_START,STEPS_MALUS_START]"), ["2027-01-18", "2027-01-04", "2027-01-04"], "course + abdo : lundi 18/01 (décision du 29/11) ; pas : 04/01");
-  run("(RUN_REQ_START=STEPS_FULL_START=STEPS_MALUS_START='2026-12-07',DB.logs.forEach(function(l,i){ l.date=rankAddDays('2026-12-07',i*2); }),DB.rank.weekly={'2026-12-07':{v:3,shaker:7,run:0}},DB.bodyWeight=[{date:'2026-12-08',weight_kg:75}],todayStr=function(){ return '2026-12-20'; },DB.profile.suppl={lait:'2026-12-01',colla:'2026-12-01'},1)");
+  assert.deepEqual(run("[RUN_NOTE_START,RUN_REQ_START,STEPS_FULL_START,STEPS_MALUS_START]"), ["2026-12-07", "2027-01-18", "2027-01-04", "2027-01-04"], "course : dès le 07/12 (décision du 13/12) ; abdo : 18/01 (29/11) ; pas : 04/01");
+  run("(RUN_NOTE_START=RUN_REQ_START=STEPS_FULL_START=STEPS_MALUS_START='2026-12-07',DB.logs.forEach(function(l,i){ l.date=rankAddDays('2026-12-07',i*2); }),DB.rank.weekly={'2026-12-07':{v:3,shaker:7,run:0}},DB.bodyWeight=[{date:'2026-12-08',weight_kg:75}],todayStr=function(){ return '2026-12-20'; },SUPPL_MIN={},DB.profile.suppl={lait:'2026-12-01',colla:'2026-12-01'},1)");
   const B = run("bilanNoteWeek('2026-12-07')");
   assert.equal(B.pil[2].m, 4);
   assert.equal(B.malus.length, 0);
@@ -241,12 +241,12 @@ test("gel (07/12) : dès le 30/11, objectif de séances au prorata ; semaine ent
   run("(todayStr=function(){ return '2026-12-13'; },DB.logs=[],DB.nutrition={},DB.profile.creaStart={date:'2026-12-07',pct:100},DB.rank.pauses=[{start:'2026-12-07',end:'2026-12-13',type:'vacances'}],1)");
   const B = run("bilanNoteWeekV5('2026-12-07')");
   assert.equal(B.salleOff, 1); assert.equal(B.pil[0].off, 1); assert.equal(B.pil[0].m, 0);
-  assert.ok(B.maxRaw < 10, "Salle retirée du total");
+  assert.equal(B.maxRaw, 10, "Salle retirée du total : nutrition 7 + pas 1 + nuits 1 + course 1 (comptée dès le 07/12)");
 });
 
 test("créatine (26/11) : tap 0 → 5 → 10 → 0 ; un shaker ajoute 5 g aujourd'hui, retirés si le shaker revient à 0", () => {
   const run = load();
-  run("(todayStr=function(){ return '2026-12-09'; },DB.nutrition={},renderBilanWeekNut=function(){},showToast=function(){},DB.profile.suppl={lait:'2026-12-01',colla:'2026-12-01'},1)");
+  run("(todayStr=function(){ return '2026-12-09'; },DB.nutrition={},renderBilanWeekNut=function(){},showToast=function(){},SUPPL_MIN={},DB.profile.suppl={lait:'2026-12-01',colla:'2026-12-01'},1)");
   assert.deepEqual(run("(function(){ var a=[]; for(var i=0;i<3;i++){ creaTapToday(); a.push(creaDose('2026-12-09')); } return a; })()"), [5, 10, 0]);
   run("(DB.nutrition={},nutTapWeek('shaker'),1)");
   assert.equal(run("creaDose('2026-12-09')"), 5, "shaker → 5 g");
@@ -267,7 +267,7 @@ test("créatine (26/11) : tap 0 → 5 → 10 → 0 ; un shaker ajoute 5 g aujour
 
 test("shaker (26/11) : un shaker remplit lait, kiwi et collagène (démarré) ; un kiwi pris seul n'est pas compté deux fois", () => {
   const run = load();
-  run("(todayStr=function(){ return '2026-12-09'; },DB.nutrition={},renderBilanWeekNut=function(){},showToast=function(){},DB.profile.suppl={lait:'2026-12-01',colla:'2026-12-01'},1)");
+  run("(todayStr=function(){ return '2026-12-09'; },DB.nutrition={},renderBilanWeekNut=function(){},showToast=function(){},SUPPL_MIN={},DB.profile.suppl={lait:'2026-12-01',colla:'2026-12-01'},1)");
   run("(nutTapWeek('kiwi'),nutTapWeek('shaker'),1)");
   assert.deepEqual(run("['shaker','lait','kiwi','colla'].map(function(f){ return nutWeekCount(f,'2026-12-07'); })"), [1, 1, 1, 1]);
   run("(nutTapWeek('shaker'),1)");
@@ -276,7 +276,16 @@ test("shaker (26/11) : un shaker remplit lait, kiwi et collagène (démarré) ; 
   assert.equal(run("nutWeekCount('shaker','2026-12-07')"), 0, "Shaker désactivé sans lait ni collagène : le + ne fait rien");
   run("(nutTapWeek('kiwi'),1)");
   assert.equal(run("nutWeekCount('kiwi','2026-12-07')"), 1, "le kiwi seul se coche");
-  assert.deepEqual(run("[supplOn('vitd','2026-11-29'),supplOn('vitd','2026-11-30'),supplOn('zinc','2026-11-30'),supplOn('huile','2026-11-30')]"), [false, true, true, false], "29/11 : plus d'huile oméga 3 (c'était la D3)");
+  assert.deepEqual(run("[supplOn('vitd','2026-11-29'),supplOn('vitd','2026-11-30'),supplOn('zinc','2026-11-30'),supplOn('huile','2026-11-30')]"), [false, true, false, false], "29/11 : plus d'huile oméga 3 (c'était la D3) ; 13/12 : zinc dès le 14/12");
+});
+
+test("13/12 : zinc dès le 14/12, lait et collagène (donc le Shaker) seulement dès le 04/01 même reçus avant ; kiwi et D3 atteints à 5/7", () => {
+  const run = load();
+  run("(DB.profile.suppl={lait:'2026-12-10',colla:'2026-12-10'},1)");
+  assert.deepEqual(run("[supplOn('zinc','2026-12-13'),supplOn('zinc','2026-12-14'),supplOn('colla','2027-01-03'),supplOn('colla','2027-01-04'),shakerOnWeek('2026-12-28'),shakerOnWeek('2027-01-04')]"), [false, true, false, true, false, true]);
+  run("(DB.profile.suppl={colla:'2027-01-20'},1)");
+  assert.equal(run("supplStartOf('colla')"), "2027-01-20", "reçu après le 04/01 : sa propre date");
+  assert.deepEqual(run("[supplOkAt('kiwi',7),supplOkAt('vitd',7),supplOkAt('zinc',7),supplOkAt('vitd',4)]"), [5, 5, 7, 3]);
 });
 
 test("semaine du 23/11 (27/11) : l'ancien compteur devient 2 × 5 g de créatine, Shaker à 0 ; note créatine /1 = jours saisis", () => {

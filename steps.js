@@ -267,30 +267,73 @@ var STEPS=(function(){
       ?'<div class="st-chart-wrap st-hourly-empty">Le détail heure par heure apparaîtra dès que le Raccourci iOS enverra une valeur par heure, de <code>steps_h00</code> à <code>steps_h23</code>. Le total journalier reste affiché ci-dessus.</div>'
       :'<div class="st-chart-wrap" data-mode="'+ST.mode+'"><div class="st-chart-bars mode-'+ST.mode+(A.app==='adrien'?' adrien':'')+(ST.mode==='day'&&data.hasHourly?' hourly':'')+'">'+bars+'</div></div>';
     return chartHead
-      +'<div class="st-chart-nav"><button type="button" onclick="STEPS._page(-1)" aria-label="Période précédente">‹</button><span>'+modeLabel+' · '+title+'</span><button type="button" onclick="STEPS._page(1)" aria-label="Période suivante" '+(data.end>=today()?'disabled':'')+'>›</button></div>'
+      +'<div class="st-chart-nav"><button type="button" onclick="STEPS._pageBtn(-1)" aria-label="Période précédente">‹</button><span>'+modeLabel+' · '+title+'</span><button type="button" onclick="STEPS._pageBtn(1)" aria-label="Période suivante" '+(data.end>=today()?'disabled':'')+'>›</button></div>'
       +'<div class="st-chart-detail"><strong class="t-'+tier(selected&&selected.v)+'">'+value+'</strong><span>'+valueLabel+'</span><small>'+detailLine+'</small></div>'
       +totalLine
       +chart
       +'<div class="st-chart-foot">'+(A.app==='adrien'&&ST.mode==='day'?data.hasHourly?'Pas par heure · total de la journée affiché dans les statistiques':'Total journalier · objectif '+fmt(GOAL)+' par jour':(A&&A.weekGoal?'Pas quotidiens · objectif '+goalTxt():'Pas quotidiens · objectif '+fmt(GOAL)+' par jour'))+'</div>';
   }
+  // ── Balayage fluide (13/12, Adrien : « quand je slide il n'y a pas de transition, c'est instantané ») ──
+  // Commun aux graphiques Pas (MASSUP + Melati) et Sommeil (sleep.js) : le graphique suit le doigt, part sur le côté
+  // si le geste est franc (> 55 px), puis la nouvelle période ARRIVE de l'autre côté ; sinon il revient en place.
+  // go(dir) change de période et re-rend (renvoie false si impossible) ; get() = le graphique (nouveau) à animer.
+  var REDUCED=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function slideIn(el,dir){
+    if(!el||!el.style||REDUCED) return;
+    el.style.transition='none'; el.style.transform='translateX('+(dir>0?28:-28)+'%)'; el.style.opacity='0';
+    void el.offsetWidth;
+    el.style.transition='transform .26s cubic-bezier(.2,.8,.3,1),opacity .2s ease-out'; el.style.transform=''; el.style.opacity='';
+  }
+  function slideGo(get,go,dir){
+    var el=get(); if(!go(dir)){ if(el&&el.style){ el.style.transition='transform .2s ease-out'; el.style.transform=''; } return; }
+    slideIn(get(),dir);
+  }
+  function swipe(wrap,get,go,canGo){
+    if(!wrap||wrap._stSwipe||!wrap.addEventListener) return; wrap._stSwipe=1;
+    if(wrap.style) wrap.style.touchAction='pan-y'; // le geste horizontal reste à nous, le défilement vertical à la page
+    var x0=null,y0=0,dx=0,drag=null;
+    wrap.addEventListener('pointerdown',function(e){ x0=e.clientX; y0=e.clientY; dx=0; drag=null; });
+    wrap.addEventListener('pointermove',function(e){
+      if(x0==null) return; dx=e.clientX-x0; var dy=e.clientY-y0;
+      if(drag===null){ if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)*1.2) drag=true; else if(Math.abs(dy)>8){ drag=false; x0=null; return; } else return; }
+      if(!drag||REDUCED) return;
+      var el=get(); if(!el||!el.style) return;
+      var resist=canGo&&!canGo(dx<0?1:-1)?0.25:0.9; // bord (période future) : élastique
+      el.style.transition='none'; el.style.transform='translateX('+(dx*resist).toFixed(1)+'px)';
+    });
+    function end(e,cancel){
+      if(x0==null){ return; } x0=null;
+      var el=get(), dir=dx<0?1:-1; if(el&&!el.style) el=null;
+      if(!cancel&&drag&&Math.abs(dx)>55&&(!canGo||canGo(dir))){
+        if(e&&e.preventDefault) e.preventDefault();
+        if(el&&!REDUCED){ el.style.transition='transform .14s ease-in,opacity .14s ease-in'; el.style.transform='translateX('+(dir>0?-28:28)+'%)'; el.style.opacity='0';
+          setTimeout(function(){ slideGo(get,go,dir); },140); }
+        else slideGo(get,go,dir);
+        wrap._stSwiped=Date.now(); // le « click » qui suit un balayage ne choisit pas de barre
+      } else if(el){ el.style.transition='transform .2s ease-out'; el.style.transform=''; }
+      drag=null;
+    }
+    wrap.addEventListener('pointerup',function(e){ end(e,false); });
+    wrap.addEventListener('pointercancel',function(){ end(null,true); });
+    wrap.addEventListener('click',function(e){ if(wrap._stSwiped&&Date.now()-wrap._stSwiped<400){ e.stopPropagation(); e.preventDefault(); } },true);
+  }
+  function chartEl(){ var body=$('stBody'); return body&&body.querySelector('.st-chart-bars'); }
   function bindChartSwipe(){
     var body=$('stBody'), wrap=body&&body.querySelector('.st-chart-wrap'); if(!wrap) return;
-    wrap.addEventListener('pointerdown',function(e){ ST.touchX=e.clientX; ST.touchY=e.clientY; });
-    wrap.addEventListener('pointerup',function(e){
-      if(ST.touchX==null) return;
-      var dx=e.clientX-ST.touchX,dy=e.clientY-ST.touchY; ST.touchX=null; ST.touchY=null;
-      if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.3) page(dx<0?1:-1);
-    });
-    wrap.addEventListener('pointercancel',function(){ST.touchX=null;ST.touchY=null;});
+    swipe(wrap,chartEl,function(dir){ return page(dir,true); },canPage);
   }
-  function page(direction){
-    if(direction>0&&periodData().end>=today()) return;
+  function canPage(direction){ return !(direction>0&&periodData().end>=today()); }
+  // Boutons ‹ › : même arrivée glissée que le balayage
+  function pageBtn(direction){ slideGo(chartEl,function(d){ return page(d,true); },direction); }
+  function page(direction,quiet){
+    if(!canPage(direction)) return false;
     if(ST.mode==='day') ST.anchor=addD(ST.anchor,direction);
     else if(ST.mode==='week') ST.anchor=addD(monOf(ST.anchor),direction*7);
     else if(ST.mode==='month') ST.anchor=monthStart(ST.anchor,direction);
     else ST.anchor=monthStart(ST.anchor,direction*12);
     ST.selected=null;
     updateHistory();
+    return true;
   }
   function setMode(mode){
     if(['day','week','month','year'].indexOf(mode)<0) return;
@@ -531,5 +574,5 @@ var STEPS=(function(){
     return true;
   }
   return {init:init,renderCard:renderCard,open:open,close:close,refresh:refresh,pull:pull,week:week,weekPts:weekPts,bloodDays:bloodDays,stepsOf:stepsOf,tier:tier,
-    renderPreservingScroll:renderPreservingScroll,renderScreen:renderScreen,saveScrolls:saveScrolls,restoreScrolls:restoreScrolls,_mode:setMode,_select:selectPoint,_selectCard:selectCardDate,_page:page,_manual:manual,_copy:copy};
+    renderPreservingScroll:renderPreservingScroll,renderScreen:renderScreen,saveScrolls:saveScrolls,restoreScrolls:restoreScrolls,_mode:setMode,_select:selectPoint,_selectCard:selectCardDate,_page:page,_pageBtn:pageBtn,swipe:swipe,slideGo:slideGo,_manual:manual,_copy:copy};
 })();
