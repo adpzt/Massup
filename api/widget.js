@@ -108,7 +108,8 @@ function buildWidget(input) {
   const logs = (Array.isArray(db.logs) ? db.logs : []).filter(hasWorkout);
   const todayLog = logs.filter((l) => l.date === today).pop() || null;
   const doneToday = !!todayLog;
-  const lastGym = logs.filter((l) => l.date < today && sessionOf(l)).sort((a, b) => (a.date < b.date ? -1 : 1)).pop();
+  const lastGym = logs.filter((l) => l.date < today && ["PUSH", "PULL"].includes(sessionOf(l))) // alternance PUSH / PULL (un LEGS au milieu ne la change pas), comme la carte du jour de l'app
+    .sort((a, b) => (a.date < b.date ? -1 : 1)).pop();
   const lastName = lastGym ? sessionOf(lastGym) : null;
   const nextName = lastName === "PUSH" ? "PULL" : "PUSH";
   const doneName = todayLog ? (sessionOf(todayLog) || "Séance") : null;

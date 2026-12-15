@@ -47,3 +47,11 @@ test("jour de shaker = lait ET collagène, dès que les deux sont activés (04/0
   run("DB.nutrition={}; nutWeekFill('shaker','2027-01-04',7)");
   assert.equal(run("shakerWeekDays('2027-01-04')"), 7, "l'ancien compteur compte toujours");
 });
+
+test("carte du jour : alternance PUSH / PULL, un LEGS au milieu ne la change pas (même règle que le widget)", () => {
+  const L = (a) => run("DB.logs=" + JSON.stringify(a) + "; dacNextSid('2026-12-17')");
+  assert.equal(L([{ date: "2026-12-14", sessions: ["s1"] }]), "s2");
+  assert.equal(L([{ date: "2026-12-14", sessions: ["s1"] }, { date: "2026-12-15", sessions: ["s3"] }]), "s2");
+  assert.equal(L([{ date: "2026-12-14", sessions: ["s1"] }, { date: "2026-12-16", sessions: ["s2"] }]), "s1");
+  assert.equal(L([]), "s1");
+});

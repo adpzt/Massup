@@ -775,6 +775,7 @@ function renderGymGreet(){
     +'<button class="gg-btn" onclick="dzOpen()" title="D&#xE9;tente &#x2014; posture &amp; &#xE9;tirements">&#x1F9D8;</button>'
     +'</div>';
   dacTilesRefresh();
+  try{ dacTodayRender(); }catch(e){ console.warn('[MASSUP] dacTodayRender:',e); }
 }
 
 // Objectifs & repères — barre 1er poids → cible, avec marqueur du niveau moyen attendu
@@ -1460,6 +1461,65 @@ function dacTilesRefresh(){
     var when=d===null?'':(d===0?'<span class="dac-today">Aujourd&#x2019;hui</span>':(d===1?'hier':'il y a '+d+'&#xA0;j'));
     el.innerHTML='<span>'+when+'</span><span>'+n+'&#xA0;exo'+(n>1?'s':'')+'</span>';
   });
+}
+// ── Carte « Prévu aujourd'hui » en tête de Séances (16/12, Adrien : « ajoute la carte dans l'app ») — Premium seulement ──
+// Quelle séance : séance préparée, sinon la même règle que le widget (api/widget.js) : après un PUSH, PULL ; sinon PUSH.
+// Quand : planOn (dates posées + routine), sauf jour gelé. Pas prévu aujourd'hui → « Prochaine séance · jeudi ».
+function dacNextSid(today){
+  var last=null;
+  (DB.logs||[]).forEach(function(l){ if(!l||!l.date||l.date>=today) return;
+    var sid=(l.sessions||[]).find(function(x){ return x==='s1'||x==='s2'; }); // un LEGS au milieu ne change pas l'alternance
+    if(sid&&(!last||l.date+(l.time||'')>last.k)) last={k:l.date+(l.time||''),sid:sid}; });
+  return last&&last.sid==='s1'?'s2':'s1';
+}
+function dacTodayState(today){
+  var lv=null; try{ lv=JSON.parse(localStorage.getItem('massup_as')||'null'); }catch(e){}
+  if(lv&&Date.now()-(lv.createdTs||0)>12*3600*1000) lv=null; // même péremption qu'asLoad
+  var live=(typeof AS!=='undefined'&&AS)||lv;
+  if(live&&live.startTs) return {k:'live',sid:live.sid||(live.sel&&live.sel.sid)||null,name:live.sname};
+  var done=(DB.logs||[]).filter(function(l){ return l&&l.date===today&&(l.sessions||[]).some(function(x){ return /^s[1-4]$/.test(x); }); })
+    .sort(function(a,b){ return (a.time||'')<(b.time||'')?-1:1; }).pop();
+  if(done) return {k:'done',sid:(done.sessions||[]).find(function(x){ return /^s[1-4]$/.test(x); }),log:done};
+  var gel=function(d){ try{ return !!gelPauseAt(d); }catch(e){ return false; } };
+  var sid=DB.prepared&&DB.prepared.sel&&DB.prepared.sel.sid||dacNextSid(today), n=0, d=today;
+  while(n<14&&(!planOn(d)||gel(d))){ n++; d=rankAddDays(today,n); }
+  return {k:n===0?'today':'next',sid:sid,day:n<14?d:null,n:n,run:n<14&&planRunDay(d),prep:!!DB.prepared};
+}
+function dacTodayRender(){
+  var g=document.getElementById('gymGreet'); if(!g) return;
+  var box=document.getElementById('dacToday');
+  if(!dacOn()){ if(box) box.remove(); return; }
+  if(!box){ box=document.createElement('div'); box.id='dacToday'; g.parentNode.insertBefore(box,g.nextSibling); }
+  var today=todayStr(), st=dacTodayState(today), s=DATA.find(function(x){ return x.id===st.sid; });
+  var cap=function(n){ n=String(n||''); return n.charAt(0)+n.slice(1).toLowerCase(); };
+  var name=s?cap(s.name):(st.name||'S&#xE9;ance'), t=s?s.t:'push', head, sub, btn, act;
+  if(st.k==='done'){
+    var n20=liveLogNote20(st.log);
+    head='Fait aujourd&#x2019;hui'; act="asViewReport('"+st.log.id+"')"; btn='Bilan de la s&#xE9;ance';
+    sub=[(st.log.duration_min?Math.round(st.log.duration_min)+'&#xA0;min':''),(n20!=null?'note '+String(n20).replace('.',',')+'/20':'')].filter(Boolean).join(' &#xB7; ')||(s?s.sub:'');
+    if(!st.log.live){ act="showDayModal('"+today+"')"; btn='Voir la journ&#xE9;e'; }
+  } else if(st.k==='live'){
+    head='S&#xE9;ance en cours'; act='asOpen()'; btn='Reprendre le LiveUp'; sub=s?s.sub:'';
+  } else {
+    var wd=st.day?new Date(st.day+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long'}):'';
+    head=st.k==='today'?'Pr&#xE9;vu aujourd&#x2019;hui':'Prochaine s&#xE9;ance'+(st.n===1?' &#xB7; demain':wd?' &#xB7; '+wd:'');
+    var mains=s?s.exos.filter(function(e){ return !e.hidden&&!e.bonus; }).length:0;
+    var durs=(DB.logs||[]).filter(function(l){ return l&&l.duration_min>20&&(l.sessions||[]).indexOf(st.sid)>=0; }).slice(-5).map(function(l){ return l.duration_min; });
+    var dur=durs.length?Math.round(durs.reduce(function(a,b){ return a+b; },0)/durs.length/5)*5:0;
+    sub=(s?s.sub:'')+(st.prep?' &#xB7; pr&#xE9;par&#xE9;e':mains?' &#xB7; '+mains+' exercices':'')+(dur?' &#xB7; ~'+dur+'&#xA0;min':'');
+    btn='Commencer le LiveUp'; act='dacTodayGo(\''+st.sid+'\')';
+  }
+  box.className='dac-today-card'; box.setAttribute('data-t',st.k==='done'?'done':t);
+  box.innerHTML='<i class="dtc-fx" aria-hidden="true"></i><div class="dtc-top"><span>'+head+'</span>'
+    +(st.run&&st.k!=='done'&&st.k!=='live'?'<span class="dtc-pill">+ cardio 25&#xA0;min</span>':'')+'</div>'
+    +'<div class="dtc-name">'+name+'</div><div class="dtc-sub">'+sub+'</div>'
+    +'<button type="button" class="dtc-btn" onclick="'+act+'"><span>'+btn+'</span><i aria-hidden="true"></i></button>';
+}
+// Ouvre le LiveUp directement sur la composition de la séance (ou sur la séance préparée). Une séance déjà composée n'est pas écrasée.
+function dacTodayGo(sid){
+  asOpen();
+  if(DB.prepared&&AS&&AS.step==='setup'&&!AS.startTs){ asLaunchPrepared(); return; }
+  if(AS&&AS.step==='setup'&&!AS.startTs) asChooseSeance(sid);
 }
 // Boîte « Meilleure perf » : la 1re du classement (même juge que recTop) — charge + reps de chaque série teintées du ressenti
 function dacRecHtml(key){
