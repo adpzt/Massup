@@ -1,1 +1,198 @@
-/* DA « Courant » · zone progres — tout préfixé html.da-courant (voir courant.css). */
+/* DA « Courant » · zone progres — tout préfixé html.da-courant (voir courant.css).
+   Maquettes : design_delivery/refonte_2026-12/v5.html (V.progres) + v7.html (jour touché, sheetHtml).
+   Règle d'Adrien : des bulles nettes, PAS de lueur partout (« un enfer ») — seule la bulle d'aujourd'hui pulse,
+   en anneau discret, et l'or de l'hypertrophie garde une lueur très légère. */
+
+/* ══════════ 1. Ordre de la page ══════════
+   calendrier → hypertrophie → indice de force → évolution des poids → toutes les progressions → séances → export.
+   Le panneau « Mode gel » disparaît (on gèle depuis le jour touché ; ses champs restent, cachés, pour addRankPause). */
+html.da-courant #view-progression.active{display:flex;flex-direction:column}
+html.da-courant #view-progression>*{order:9}
+html.da-courant #view-progression>.slbl:first-child,html.da-courant #view-progression>.chart-section:has(#calGrid){order:1}
+html.da-courant #view-progression>.mv-slbl,html.da-courant #muscleVolume{order:2}
+html.da-courant #view-progression>.slbl:has(+#forceIdx),html.da-courant #forceIdx{order:3}
+html.da-courant #view-progression>.slbl:has(+.chart-section #chartSelect),html.da-courant #view-progression>.chart-section:has(#chartSelect){order:4}
+html.da-courant #progTableToggle,html.da-courant #progTableSection{order:5}
+html.da-courant #view-progression>.slbl:has(+#logSummary),html.da-courant #logSummary{order:6}
+html.da-courant #view-progression>.slbl:has(+.chart-section .btn-export-main),html.da-courant #view-progression>.chart-section:has(.btn-export-main){order:7}
+html.da-courant #view-progression>.prog-profile-btn{order:8;margin-top:6px}
+html.da-courant #view-progression>.gel-zone{display:none!important}
+
+/* ══════════ 2. Calendrier : bulles « verre » de la couleur de la séance ══════════ */
+html.da-courant .cal-nav{margin-bottom:12px}
+html.da-courant .cal-nav-btn{width:40px;height:40px;font-size:17px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);box-shadow:none}
+html.da-courant .cal-month{font-size:17px;font-weight:600;letter-spacing:-.02em}
+html.da-courant .cal-grid{gap:6px 4px}
+html.da-courant .cal-day-name{font-size:11px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--c-dim)}
+html.da-courant .cal-day{aspect-ratio:auto;height:40px;border-radius:12px;background:none;border:1px solid transparent;box-shadow:none;text-shadow:none;
+  font-size:14px;font-weight:500;color:#C9CBD2;transition:transform .12s}
+html.da-courant .cal-day.other{opacity:1;color:#80838D}
+html.da-courant .cal-day.has-session::after{display:none}
+html.da-courant .cal-day.has-session{--c:#71FFB4;font-weight:600;color:color-mix(in srgb,var(--c) 30%,#fff);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--c) 44%,transparent),color-mix(in srgb,var(--c) 14%,transparent));
+  border-color:color-mix(in srgb,var(--c) 62%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+html.da-courant .cal-day.has-session.day-push{--c:var(--push)}
+html.da-courant .cal-day.has-session.day-pull{--c:var(--pull)}
+html.da-courant .cal-day.has-session.day-legs{--c:var(--legs)}
+html.da-courant .cal-day.has-session.day-maison{--c:var(--maison)}
+html.da-courant .cal-day.has-session.day-course{--c:var(--run)}
+html.da-courant .cal-day.has-session.day-hi{background:linear-gradient(180deg,color-mix(in srgb,var(--c) 58%,transparent),color-mix(in srgb,var(--c) 20%,transparent));border-color:color-mix(in srgb,var(--c) 80%,transparent)}
+html.da-courant .cal-day.has-session.other{opacity:.72}
+/* jours prévus : pointillés menthe ; jours gelés : verre glacé, sans lueur */
+html.da-courant .cal-day.day-planned{border:1.5px dashed rgba(113,255,180,.55);color:#CFF7E2;background:none}
+html.da-courant .cal-day.day-frozen{background:linear-gradient(180deg,rgba(127,211,255,.26),rgba(127,211,255,.08));border:1px dashed rgba(127,211,255,.55);color:#D6F0FF;text-shadow:none}
+html.da-courant .cal-day .cd-frost,html.da-courant .cal-day .cd-zen{display:none}
+html.da-courant .cal-day .cd-run{position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--run);font-size:0;line-height:0;overflow:hidden}
+html.da-courant .cal-day .cd-run *{display:none}
+/* aujourd'hui : seul à « vivre », un anneau qui s'élargit et s'efface */
+@keyframes dac-ring{0%{box-shadow:0 0 0 0 rgba(113,255,180,.5)}70%,100%{box-shadow:0 0 0 6px rgba(113,255,180,0)}}
+html.da-courant .cal-day.today{border:1.5px solid var(--acc);color:#fff;font-weight:600;animation:dac-ring 2.6s ease-out infinite}
+html.da-courant .cal-day.today.has-session{border-color:color-mix(in srgb,var(--c) 30%,#fff)}
+html.da-courant .cal-day.today.day-planned{border-style:solid}
+@media (prefers-reduced-motion:reduce){html.da-courant .cal-day.today{animation:none}}
+
+/* Séances par semaine : la pastille porte le nombre, la date du lundi dessous, à sa couleur */
+html.da-courant .freq-mini-wrap{margin-top:18px;padding-top:14px;border-top:1px solid var(--bl-line)}
+html.da-courant .freq-mini-title{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut);margin-bottom:10px}
+html.da-courant .freq-mini-bars{gap:5px}
+html.da-courant .freq-bar{--c:#FF5C6C;background:none!important;border:0!important;box-shadow:none!important;padding:0;gap:5px;min-width:0}
+html.da-courant .freq-bar.gold,html.da-courant .freq-bar.valid{--c:#3FD68A}
+html.da-courant .freq-bar.mid{--c:#A3AAB8}
+html.da-courant .freq-bar-num{width:100%;height:42px;border-radius:12px;display:grid;place-items:center;font-size:16px;font-weight:600;letter-spacing:-.01em;
+  color:color-mix(in srgb,var(--c) 30%,#fff)!important;background:linear-gradient(180deg,color-mix(in srgb,var(--c) 40%,transparent),color-mix(in srgb,var(--c) 12%,transparent));
+  border:1px solid color-mix(in srgb,var(--c) 58%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+html.da-courant .freq-bar.dac-cur .freq-bar-num{background:none;border:1.5px dashed color-mix(in srgb,var(--c) 70%,transparent);box-shadow:none}
+html.da-courant .freq-bar-lbl{font-size:10.5px;font-weight:500;letter-spacing:0;color:color-mix(in srgb,var(--c) 55%,#fff)!important;white-space:nowrap}
+html.da-courant .freq-streak{font-size:12.5px;font-weight:500;color:var(--mut);margin-top:10px}
+
+/* ══════════ 3. Hypertrophie : rouge sous le 1er trait, blanc, bleu, or après le 3e (lueur légère sur l'or seul) ══════════ */
+html.da-courant .mv-range-btn{height:30px;padding:0 12px;font-size:12.5px;font-weight:500;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid transparent;color:var(--mut)}
+html.da-courant .mv-range-btn.active{background:rgba(255,255,255,.14);border-color:transparent;color:var(--txt)}
+html.da-courant .mv-nav-btn{width:32px;height:32px;font-size:18px}
+html.da-courant #muscleVolume .mv-head{font-size:15px;font-weight:600;letter-spacing:-.01em}
+html.da-courant #muscleVolume .mv-hint{font-size:12px;font-weight:400;color:var(--mut);line-height:1.4}
+html.da-courant #muscleVolume .mv-row{margin-bottom:0;min-height:30px}
+html.da-courant #muscleVolume .mv-name{width:62px;font-size:13.5px;font-weight:500;color:var(--txt)}
+html.da-courant .mv-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.07);overflow:visible}
+html.da-courant .mv-fill{border-radius:6px}
+html.da-courant .mv-t12,html.da-courant .mv-t10,html.da-courant .mv-t20{position:absolute;top:-3px;bottom:auto;height:12px;width:1.5px;background:rgba(255,255,255,.35);right:auto}
+html.da-courant .mv-fill.blood{background:#FF5C6C}
+html.da-courant .mv-fill.low{background:#E8EAF0}
+html.da-courant .mv-fill.ok{background:var(--x-note-4)}
+html.da-courant .mv-fill.gold{background:var(--x-note-5);box-shadow:0 0 6px rgba(232,178,58,.45)}
+html.da-courant .mv-fill.over{background:#FF9F5A}
+html.da-courant .mv-val{font-size:14px;font-weight:600}
+html.da-courant .mv-val.blood{color:#FF5C6C}
+html.da-courant .mv-val.low{color:#E8EAF0}
+html.da-courant .mv-val.ok{color:var(--x-note-4)}
+html.da-courant .mv-val.gold{color:var(--x-note-5)}
+html.da-courant .mv-val.over{color:#FF9F5A}
+
+/* ══════════ 4. Évolution des poids : détail daté (3 dernières séances, charge + ressentis) ══════════ */
+html.da-courant .jt-wl{margin-top:10px}
+html.da-courant .jt-wr{display:flex;align-items:center;gap:10px;min-height:46px;border-top:1px solid var(--bl-line);min-width:0}
+html.da-courant .jt-wd{flex:none;width:56px;font-size:14px;color:var(--mut)}
+html.da-courant .jt-wr>b{flex:1;min-width:0;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* « Toutes les progressions » : une ligne avec chevron sous l'évolution des poids */
+html.da-courant #progTableToggle{font-size:15px;font-weight:600;color:var(--txt);min-height:50px;margin:-4px 0 8px;padding:0 16px;border-radius:18px;background:var(--c-glass);border:1px solid var(--gb)}
+html.da-courant #progTableToggle:before{display:none}
+html.da-courant #progTableToggle .toggle-arr{font-size:13px}
+
+/* ══════════ 5. Séances du mois / au total, export ══════════ */
+html.da-courant .ls-card{display:flex;flex-direction:column-reverse;align-items:flex-start;text-align:left;border-radius:22px;padding:14px 16px}
+html.da-courant .ls-card.accent{background:var(--x-glass);border-color:var(--gb)}
+html.da-courant .ls-val{font-size:30px;font-weight:600;letter-spacing:-.035em;margin-top:8px;color:var(--txt)}
+html.da-courant .ls-card.accent .ls-val{color:var(--txt)}
+html.da-courant .ls-lbl{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut)}
+/* Export : seul le dossier coach reste, en bouton de verre centré */
+html.da-courant #view-progression>.slbl:has(+.chart-section .btn-export-main){display:none}
+html.da-courant #view-progression>.chart-section:has(.btn-export-main){background:none;border:0;box-shadow:none;padding:0;display:flex;justify-content:center}
+html.da-courant #view-progression .export-hint,html.da-courant #view-progression .export-row{display:none!important}
+html.da-courant .btn-export-main{width:100%;height:56px;padding:0 22px;display:inline-flex;align-items:center;justify-content:center;gap:10px;border-radius:99px;
+  font-size:15px;font-weight:600;color:var(--txt);background:linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.06));border:1px solid rgba(255,255,255,.14);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 10px 30px -14px rgba(0,0,0,.8);transition:transform .15s,background .15s}
+html.da-courant .btn-export-main:active{transform:scale(.97);background:rgba(255,255,255,.2)}
+
+/* ══════════ 6. Jour touché : fiche au centre (v7) ══════════ */
+html.da-courant #dayModal .modal.day-modal.dac-jt{--c:#8C8E98;position:relative;display:flex;flex-direction:column;overflow:hidden;padding:0 16px 10px;border-radius:28px;max-height:84vh;max-height:84svh;
+  background:radial-gradient(120% 60% at 0% 0%,color-mix(in srgb,var(--c) 26%,transparent),transparent 60%),linear-gradient(180deg,#24262E,#14151B);
+  border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 30px 80px -20px rgba(0,0,0,.9);
+  -webkit-backdrop-filter:blur(28px) saturate(1.5);backdrop-filter:blur(28px) saturate(1.5)}
+html.da-courant .day-modal.dac-jt::before,html.da-courant .day-modal.dac-jt::after{display:none}
+html.da-courant .day-modal.dac-jt .dm-header{margin:0;padding:0;border:0;min-height:0;display:block}
+html.da-courant .day-modal.dac-jt .jt-x{position:absolute;top:14px;right:14px;z-index:3;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);border:0;color:var(--txt);cursor:pointer}
+html.da-courant .dac-jt .jt-ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html.da-courant .dac-jt #dayModalContent{display:flex;flex-direction:column;min-height:0;flex:1}
+html.da-courant .dac-jt .jt-head{padding:18px 2px 14px;flex:none}
+html.da-courant .dac-jt .jt-day,html.da-courant .dac-jt .jt-row{padding-right:44px}
+html.da-courant .dac-jt .jt-day{font-size:13px;color:var(--mut);font-weight:500}
+html.da-courant .dac-jt .jt-row{display:flex;align-items:baseline;gap:12px;margin-top:8px;min-width:0}
+html.da-courant .dac-jt .jt-name{flex:0 1 auto;min-width:0;font-size:38px;font-weight:600;letter-spacing:-.045em;line-height:1.05;color:color-mix(in srgb,var(--c) 40%,#fff);overflow-wrap:anywhere}
+html.da-courant .dac-jt .jt-name--mut{font-size:32px;color:#C9CBD2}
+html.da-courant .dac-jt .jt-note{margin-left:auto;flex:none;font-size:24px;font-weight:600;letter-spacing:-.03em}
+html.da-courant .dac-jt .jt-note small{font-size:13px;color:var(--c-dim);font-weight:500;margin-left:2px}
+html.da-courant .dac-jt .jt-pill{margin-left:auto;flex:none;height:24px;padding:0 10px;border-radius:99px;display:inline-flex;align-items:center;font-size:12.5px;font-weight:600;color:#CFF7E2;background:rgba(113,255,180,.12);border:1px dashed rgba(113,255,180,.5)}
+html.da-courant .dac-jt .jt-meta{font-size:13px;color:var(--mut);margin-top:6px}
+html.da-courant .dac-jt .jt-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+html.da-courant .dac-jt .jt-play,html.da-courant .dac-jt .jt-bil{display:inline-flex;align-items:center;gap:6px;height:38px;border-radius:99px;border:0;font-size:14px;cursor:pointer;transition:transform .15s}
+html.da-courant .dac-jt .jt-play{padding:0 15px 0 12px;background:var(--c);color:#0B0B0D;font-weight:600}
+html.da-courant .dac-jt .jt-bil{padding:0 10px 0 14px;background:rgba(255,255,255,.1);color:var(--txt);font-weight:500}
+html.da-courant .dac-jt .jt-play:active,html.da-courant .dac-jt .jt-bil:active{transform:scale(.96)}
+html.da-courant .dac-jt .jt-list{flex:0 1 auto;min-height:60px;overflow-y:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px;border-top:1px solid rgba(255,255,255,.07);scrollbar-width:none;
+  -webkit-mask:linear-gradient(#000 calc(100% - 22px),transparent);mask:linear-gradient(#000 calc(100% - 22px),transparent)}
+html.da-courant .dac-jt .jt-list::-webkit-scrollbar{display:none}
+html.da-courant .dac-jt .jt-ex{display:flex;align-items:center;gap:10px;min-height:52px;border-bottom:1px solid rgba(255,255,255,.07);min-width:0}
+html.da-courant .dac-jt .jt-ex:last-child{border-bottom:0;margin-bottom:16px}
+html.da-courant .dac-jt .jt-i{width:22px;height:22px;border-radius:50%;border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;font-size:11.5px;font-weight:600;color:var(--mut);flex:none}
+html.da-courant .dac-jt .jt-n{flex:1;min-width:0;font-size:14px;font-weight:500;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.da-courant .dac-jt .jt-n small{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:2px;overflow:hidden;text-overflow:ellipsis}
+/* étiquettes de ressenti : facile #3FD68A · OK #B9BFCA · dur #FFA43D · à l'échec #FF5C6C */
+html.da-courant .jt-tags{display:flex;gap:3px;flex:none}
+html.da-courant .jt-ft{min-width:24px;height:22px;padding:0 5px;border-radius:7px;display:inline-grid;place-items:center;white-space:nowrap;font-size:12px;font-weight:600;
+  color:var(--f);background:color-mix(in srgb,var(--f) 14%,transparent);border:1px solid color-mix(in srgb,var(--f) 38%,transparent)}
+/* déroulé (▶ Revoir) : le détail existant, remis à la grammaire de la fiche */
+html.da-courant .dac-jt .jt-der{padding-top:10px}
+html.da-courant .dac-jt .jt-der .dld-note{font-size:13px;color:var(--mut);margin-bottom:8px}
+html.da-courant .dac-jt .jt-der .dld-row{border-color:rgba(255,255,255,.07)}
+html.da-courant .dac-jt .jt-acts{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 18px}
+html.da-courant .dac-jt .jt-acts button{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:99px;border:0;background:rgba(255,255,255,.08);color:var(--txt);font-size:13.5px;font-weight:500;cursor:pointer}
+html.da-courant .dac-jt .jt-acts .jt-del{color:#FF8A95}
+/* chiffres du jour */
+html.da-courant .dac-jt .jt-grid{flex:none;display:grid;grid-template-columns:repeat(var(--n,4),minmax(0,1fr));gap:8px;width:100%;margin:0;padding:12px 2px;border:0;border-top:1px solid rgba(255,255,255,.07);background:none;color:var(--txt);text-align:left;font:inherit;cursor:pointer}
+html.da-courant .dac-jt div.jt-grid{cursor:default}
+html.da-courant .dac-jt .jt-lab{display:block;font-size:11.5px;font-weight:500;color:var(--mut)}
+html.da-courant .dac-jt .jt-grid b{display:block;font-size:16px;font-weight:600;margin-top:4px;white-space:nowrap}
+html.da-courant .dac-jt .jt-grid b small{font-size:11px;color:var(--c-dim);font-weight:500;margin:0 2px}
+html.da-courant .dac-jt .jt-zen{flex:none;font-size:13px;color:var(--mut);padding:0 2px 10px}
+/* lignes d'action : Ajouter / Prévoir / Geler, alignées sur la même colonne d'icônes */
+html.da-courant .dac-jt .jt-rows{flex:none}
+html.da-courant .dac-jt .jt-r,html.da-courant .dac-jt .jt-frozen{width:100%;display:flex;align-items:center;gap:12px;min-height:54px;padding:0 2px;border:0;border-top:1px solid rgba(255,255,255,.07);background:none;color:var(--txt);text-align:left;font:inherit;cursor:pointer}
+html.da-courant .dac-jt .jt-frozen{cursor:default}
+html.da-courant .dac-jt .jt-r>.jt-ic:last-child{color:var(--c-dim);margin-left:auto}
+html.da-courant .dac-jt .jt-lead{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;flex:none;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
+html.da-courant .dac-jt .jt-lead i{width:9px;height:9px;border-radius:50%;background:var(--c);display:block}
+html.da-courant .dac-jt .jt-rn{flex:1;min-width:0;font-size:15px;font-weight:500;line-height:1.2}
+html.da-courant .dac-jt .jt-rn small{display:block;font-size:12.5px;color:var(--mut);font-weight:400;margin-top:2px}
+html.da-courant .dac-jt .jt-unfreeze{flex:none;height:34px;padding:0 14px;border-radius:99px;border:0;background:rgba(127,211,255,.16);color:#BFE6FF;font-size:13.5px;font-weight:600;cursor:pointer}
+/* « Geler des jours » déplié */
+@keyframes dac-rise{from{opacity:0;transform:translateY(6px)}}
+html.da-courant .dac-jt .jt-gel{padding:2px 0 8px;animation:dac-rise .3s cubic-bezier(.2,.8,.2,1)}
+html.da-courant .dac-jt .jt-dates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html.da-courant .dac-jt .jt-dates label{display:block;min-width:0;border-radius:16px;background:rgba(255,255,255,.06);padding:9px 12px}
+html.da-courant .dac-jt .jt-dates input{display:block;width:100%;min-width:0;margin-top:3px;padding:0;border:0;background:none;color:var(--txt);font:600 16px 'Inter Tight',system-ui,sans-serif;color-scheme:dark}
+html.da-courant .dac-jt .jt-why{display:flex;gap:6px;margin-top:10px}
+html.da-courant .dac-jt .jt-why button{height:34px;padding:0 14px;border-radius:99px;border:0;background:rgba(255,255,255,.06);color:var(--mut);font-size:13px;font-weight:500;cursor:pointer}
+html.da-courant .dac-jt .jt-why button.on{background:#7FD3FF;color:#06202B}
+html.da-courant .dac-jt .jt-gelgo{width:100%;height:46px;margin-top:12px;border:0;border-radius:99px;background:#7FD3FF;color:#06202B;font-size:15px;font-weight:600;cursor:pointer;transition:transform .15s}
+html.da-courant .dac-jt .jt-gelgo:active{transform:scale(.97)}
+/* déroulé exo par exo */
+html.da-courant .dac-jt .jt-ctx{font-size:12.5px;color:#FFC94D;padding:2px 0 8px}
+html.da-courant .dac-jt .jt-coach{font-size:13px;color:var(--mut);line-height:1.45;padding:0 0 10px}
+html.da-courant .dac-jt .jt-dr{padding:10px 0;border-bottom:1px solid rgba(255,255,255,.07);min-width:0}
+html.da-courant .dac-jt .jt-dr-h{display:flex;align-items:baseline;gap:10px;min-width:0}
+html.da-courant .dac-jt .jt-dr-h .jt-n small{display:inline;font-size:12px;margin:0}
+html.da-courant .dac-jt .jt-sc{flex:none;margin-left:auto;font-size:12.5px;color:var(--mut);font-weight:500}
+html.da-courant .dac-jt b.jt-sc{font-size:15px;font-weight:600}
+html.da-courant .dac-jt b.jt-sc small{font-size:11px;color:var(--c-dim);font-weight:500;margin-left:1px}
+html.da-courant .dac-jt .jt-dr-s{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;margin-top:6px;font-size:12.5px;color:var(--mut)}
+html.da-courant .dac-jt .jt-dr--off .jt-n{color:var(--mut)}

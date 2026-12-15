@@ -2083,6 +2083,11 @@ function collaSeed1215(){
   saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
 }
 function showDayModal(date){
+  // DA « Courant » (16/12) : fiche du jour au centre façon v7 (dacShowDay) ; la fiche actuelle reste le secours
+  if(!_dacClassic&&document.documentElement.classList.contains('da-courant')){
+    try{ dacShowDay(date); return; }catch(e){ console.warn('[MASSUP] fiche du jour Courant :',e); }
+  }
+  var _dmEl=document.querySelector('#dayModal .day-modal'); if(_dmEl){ _dmEl.classList.remove('dac-jt'); _dmEl.style.removeProperty('--c'); }
   var logs=DB.logs.filter(function(l){return l.date===date;});
   var frozen=false; try{ frozen=rankInPause(date); }catch(e){}
   var sub='';
@@ -2240,6 +2245,223 @@ function showDayModal(date){
 }
 function closeDayModal(){ document.getElementById('dayModal').classList.remove('open'); }
 
+// ══════════════════════════════════════════════════
+// DA « COURANT » — JOUR TOUCHÉ (16/12, maquette design_delivery/refonte_2026-12/v7.html, sheetHtml)
+// N'agit QUE sous html.da-courant (garde dans showDayModal). Fiche au centre dans le même #dayModal
+// (classe dac-jt, styles dans courant-progres.css) : séance du jour (nom, note /20 gravée, durée · exos · séries),
+// ▶ Revoir = le déroulé existant (liveLogDetailHtml) + Modifier / Supprimer, « Bilan de la séance » = asViewReport,
+// exos faits avec charge et ressentis par série, chiffres du jour (kcal, protéines, pas, sommeil), puis
+// « Ajouter une séance » (ou Prévoir / Retirer pour un jour à venir) et « Geler des jours » replié, qui réutilise
+// addRankPause (champs cachés du panneau Mode gel). Aucune donnée nouvelle, aucune écriture hors des fonctions existantes.
+// ══════════════════════════════════════════════════
+var _dacClassic=false;
+var DAC_DAY={date:null,idx:0,der:false,gel:false,gelType:'vacances'};
+var DAC_FEEL={facile:['#3FD68A','Facile',0],ok:['#B9BFCA','OK',1],dur:['#FFA43D','Dur',2],echec:['#FF5C6C','À l’échec',3]};
+var DAC_TC={push:'var(--push)',pull:'var(--pull)',legs:'var(--legs)',maison:'var(--maison)',course:'var(--run)',seance:'#71FFB4'};
+function dacIco(k){
+  var P={play:'<path d="M8 5.5v13l11-6.5Z" fill="currentColor" stroke="none"/>',chev:'<path d="m9 6 6 6-6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',up:'<path d="m6 15 6-6 6 6"/>',
+    plus:'<path d="M12 5v14M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',snow:'<path d="M12 2v20M4.9 6l14.2 12M19.1 6 4.9 18"/>',
+    pin:'<path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11Z"/><circle cx="12" cy="10" r="2"/>',pencil:'<path d="M4 20h4L19 9l-4-4L4 16Z"/>',
+    trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',resume:'<path d="M5 12a7 7 0 1 0 2-5M5 4v4h4"/>'};
+  return '<svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true">'+(P[k]||'')+'</svg>';
+}
+function dacLongDate(d){
+  var x=new Date(d+'T12:00:00'), J=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'],
+    M=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+  return J[x.getDay()]+' '+x.getDate()+' '+M[x.getMonth()]+(x.getFullYear()!==getNow().getFullYear()?' '+x.getFullYear():'');
+}
+function dacShortDate(d){ var M=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.']; var p=d.split('-'); return parseInt(p[2],10)+' '+M[parseInt(p[1],10)-1]; }
+function dacNb(n){ return Math.round(n).toLocaleString('fr-FR').replace(/\s/g,' '); }
+// Type dominant d'un log (même règle que la couleur du calendrier : une séance complète impose sa couleur)
+function dacLogType(l){
+  if(l.sport) return l.sport==='course'?'course':'maison';
+  var ss=l.sessions||[], t='';
+  ss.forEach(function(sid){ if(t||sid.indexOf('exo:')===0||sid.indexOf('autre:')===0) return; if(sid==='sb'){ t='maison'; return; }
+    var s=DATA.find(function(x){return x.id===sid;}); if(s) t=s.t==='pull2'?'pull':s.t; });
+  if(!t) ss.forEach(function(sid){ if(t) return; if(sid.indexOf('exo:')===0){ var inf=findExoIndex(sid.slice(4)); if(inf) t=inf.seance.t==='pull2'?'pull':inf.seance.t; } else if(sid.indexOf('autre:')===0) t=sid==='autre:Course'?'course':'maison'; });
+  if(t==='bonus') t='maison';
+  return DAC_TC[t]?t:'seance';
+}
+function dacLogName(l){
+  if(l.sport==='course') return 'Course';
+  var ss=l.sessions||[], n='';
+  ss.forEach(function(sid){ if(n||sid.indexOf('exo:')===0) return;
+    if(sid.indexOf('autre:')===0){ n=sid.slice(6); return; }
+    var s=DATA.find(function(x){return x.id===sid;}); if(s) n=s.name; });
+  if(!n) n=ss.some(function(sid){return sid.indexOf('exo:')===0;})?'À la carte':'Séance';
+  // PUSH → Push (les noms courts en capitales passent en casse de titre, comme la maquette)
+  return /^[A-Z0-9 ]+$/.test(n)?n.charAt(0)+n.slice(1).toLowerCase():n;
+}
+function dacNoteVar(n){ var c=note20Cls(n); return c==='n-gold'?'var(--x-note-5)':c==='n-blue'?'var(--x-note-4)':c==='n-green'?'var(--x-note-3)':c==='n-orange'?'var(--x-note-2)':'var(--x-note-1)'; }
+// Ressenti d'une série (duo gauche/droite : le plus dur des deux)
+function dacSetFeel(s){
+  if(s.feelG&&s.feelD){ var a=DAC_FEEL[s.feelG], b=DAC_FEEL[s.feelD]; if(a&&b) return a[2]>=b[2]?s.feelG:s.feelD; return a?s.feelG:s.feelD; }
+  return DAC_FEEL[s.feel]?s.feel:null;
+}
+function dacTagsHtml(x,sets){
+  return '<span class="jt-tags">'+sets.map(function(s){
+    var f=dacSetFeel(s), F=f?DAC_FEEL[f]:null;
+    return '<span class="jt-ft" style="--f:'+(F?F[0]:'#8C8E98')+'"'+(F?' title="'+F[1]+'"':'')+'>'+cntShort(x,s.reps)+'</span>';
+  }).join('')+'</span>';
+}
+// Charge d'un exo fait : « 56 kg », « 22 kg » ; variation dans la séance : « 48-52 kg »
+function dacLoadTxt(x,sets){
+  var inf=findExoIndex(x.key), u=x.unite||(inf&&inf.exo&&inf.exo.unite)||'kg';
+  if(typeof cntU==='function'&&cntU(x)===u) return '';
+  var ws=sets.map(function(s){ return s.w!=null?s.w:(x.w!=null?x.w:x.weight); }).filter(function(w){ return w!=null&&w!==''&&!isNaN(w); }).map(Number);
+  if(!ws.length) return '';
+  var lo=Math.min.apply(null,ws), hi=Math.max.apply(null,ws), f=function(v){ return String(v).replace('.',','); };
+  return (lo===hi?f(hi):f(lo)+'-'+f(hi))+' '+u;
+}
+function dacExoRowsHtml(l){
+  var rows='', i=0;
+  (l.live.exos||[]).forEach(function(x){
+    var sets=x.sets||[]; if(!sets.length) return;
+    i++;
+    var sub, tags='';
+    if(x.cardio&&typeof cardioSummary==='function'){ sub=cardioSummary(x.cardio).split(' &#xB7; ').slice(1).join(' &#xB7; '); }
+    else { sub=dacLoadTxt(x,sets); tags=dacTagsHtml(x,sets); }
+    rows+='<div class="jt-ex"><span class="jt-i">'+i+'</span><span class="jt-n">'+getExoName(x.key)+(sub?'<small>'+sub+'</small>':'')+'</span>'+tags+'</div>';
+  });
+  return rows;
+}
+// Déroulé de la séance (▶ Revoir) : exo par exo, note /5 (asScoreExo), charge et ressentis — mêmes règles d'affichage
+// que liveLogDetailHtml (annexe jamais commencé masqué, bonus non comptés « hors note », exo passé), sans emoji
+function dacDerouleHtml(l){
+  var ctxMap={temps:'manque de temps',blessure:'blessure ou douleur',energie:'\u00E9nergie ou sommeil',malade:'malade'}, h='';
+  if(l.live.context&&ctxMap[l.live.context]) h+='<div class="jt-ctx">Contexte d\u00E9clar\u00E9 : '+ctxMap[l.live.context]+' \u2014 malus compens\u00E9s</div>';
+  if(l.live.coachNote) h+='<div class="jt-coach">'+l.live.coachNote+'</div>';
+  (l.live.exos||[]).forEach(function(x){
+    var side=liveExoSide(x), counted=liveExoCounted(x), sets=x.sets||[];
+    if(side&&!sets.length) return;
+    if(!sets.length){ if(x.status==='skipped') h+='<div class="jt-dr jt-dr--off"><div class="jt-dr-h"><span class="jt-n">'+getExoName(x.key)+'</span><span class="jt-sc">pass\u00E9</span></div></div>'; return; }
+    var right;
+    if(x.cardio) right='<span class="jt-sc">cardio</span>';
+    else if(side&&!counted) right='<span class="jt-sc">bonus \u00B7 hors note</span>';
+    else { var sc=asScoreExo(x); right='<b class="jt-sc" style="color:'+(sc>=4?'#3FD68A':sc>=2.5?'#FFC94D':'#FF5C6C')+'">'+String(sc).replace('.',',')+'<small>/5</small></b>'; }
+    var sub=x.cardio&&typeof cardioSummary==='function'?'<span>'+cardioSummary(x.cardio).split(' &#xB7; ').slice(1).join(' &#xB7; ')+'</span>'
+      :(dacLoadTxt(x,sets)?'<span>'+dacLoadTxt(x,sets)+'</span>':'')+dacTagsHtml(x,sets);
+    var note=counted&&x.status==='skipped'&&sets.length<(x.n||3)?' <small>'+(x.pain?'arr\u00EAt douleur, compt\u00E9':'\u00E9court\u00E9, compt\u00E9')+'</small>':'';
+    h+='<div class="jt-dr"><div class="jt-dr-h"><span class="jt-n">'+getExoName(x.key)+note+'</span>'+right+'</div><div class="jt-dr-s">'+sub+'</div></div>';
+  });
+  return h;
+}
+function dacDayNums(date){
+  if(date>todayStr()) return '';
+  var c=[];
+  try{ var e=(typeof INTAKE!=='undefined'&&INTAKE.day)?INTAKE.day(date):null;
+    if(e){ c.push(['Kcal',dacNb(e.kcal)]); if(e.prot>0) c.push(['Protéines',dacNb(e.prot)+'<small>g</small>']); } }catch(err){}
+  try{ var st=stepsAt(date); if(st!=null&&st>0) c.push(['Pas',dacNb(st)]); }catch(err){}
+  try{ var sm=sleepMinutes((DB.sleepLog||{})[rankAddDays(date,-1)]); if(sm) c.push(['Sommeil',Math.floor(sm/60)+'<small>h</small>'+String(sm%60).padStart(2,'0')]); }catch(err){}
+  if(!c.length) return '';
+  var nut=c[0][0]==='Kcal'&&typeof INTAKE!=='undefined'&&INTAKE.open;
+  return '<'+(nut?'button type="button" onclick="closeDayModal();INTAKE.open(\''+date+'\')" aria-label="Voir la nutrition du jour"':'div')+' class="jt-grid" style="--n:'+c.length+'">'
+    +c.map(function(v){ return '<div><span class="jt-lab">'+v[0]+'</span><b>'+v[1]+'</b></div>'; }).join('')+(nut?'</button>':'</div>');
+}
+function dacShowDay(date){
+  if(DAC_DAY.date!==date) DAC_DAY={date:date,idx:0,der:false,gel:false,gelType:'vacances'};
+  var logs=DB.logs.filter(function(l){return l.date===date;});
+  if(DAC_DAY.idx>=logs.length) DAC_DAY.idx=0;
+  var l=logs[DAC_DAY.idx]||null, today=todayStr(), future=date>today;
+  var frozen=false; try{ frozen=rankInPause(date); }catch(e){}
+  var planned=!logs.length&&date>=today&&planOn(date);
+  var t=l?dacLogType(l):planned?'seance':frozen?'gel':'repos';
+  var col=l?DAC_TC[t]:planned?'#71FFB4':frozen?'#7FD3FF':'#8C8E98';
+  var head='<div class="jt-head"><div class="jt-day">'+dacLongDate(date)+'</div>', list='';
+  if(l){
+    var hasLive=!!(l.live&&(l.live.exos||[]).length), note=l.live?liveLogNote20(l):null;
+    var meta=[];
+    if(l.sport==='course'&&l.run){ if(l.run.km) meta.push(String(Math.round(l.run.km*100)/100).replace('.',',')+' km'); if(l.run.sec) meta.push(Math.round(l.run.sec/60)+' min'); }
+    else {
+      if(l.duration_min) meta.push(l.duration_min+' min');
+      if(hasLive){
+        var ex=(l.live.exos||[]).filter(function(x){ return (x.sets||[]).length; }), ns=ex.reduce(function(a,x){ return a+x.sets.length; },0);
+        meta.push(ex.length+' exercice'+(ex.length>1?'s':'')); meta.push(ns+' série'+(ns>1?'s':''));
+      } else if(!l.sport) meta.push('séance manuelle');
+    }
+    head+='<div class="jt-row"><span class="jt-name">'+dacLogName(l)+'</span>'
+      +(note!=null?'<span class="jt-note" style="color:'+dacNoteVar(note)+'">'+String(note).replace('.',',')+'<small>/20</small></span>':'')+'</div>'
+      +(meta.length?'<div class="jt-meta">'+meta.join(' · ')+'</div>':'');
+    var id=String(l.id).replace(/'/g,'');
+    var edit=l.sport&&typeof SPORT!=='undefined'?'SPORT.edit(\''+id+'\')':'edOpen(\''+id+'\')';
+    if(hasLive) head+='<div class="jt-btns"><button type="button" class="jt-play" onclick="dacDayDer()" aria-expanded="'+DAC_DAY.der+'">'+dacIco(DAC_DAY.der?'up':'play')+(DAC_DAY.der?'R\u00E9sum\u00E9':'Revoir')+'</button>'
+      +'<button type="button" class="jt-bil" onclick="asViewReport(\''+id+'\')">Bilan de la séance'+dacIco('chev')+'</button></div>';
+    else head+='<div class="jt-btns"><button type="button" class="jt-bil" onclick="closeDayModal();'+edit+'">'+dacIco('pencil')+'Modifier</button>'
+      +(l.sport?'<button type="button" class="jt-bil" onclick="dacDayClassic(\''+date+'\')">Détail'+dacIco('chev')+'</button>':'')+'</div>';
+    if(hasLive){
+      if(DAC_DAY.der){
+        // Le déroulé (mêmes règles que liveLogDetailHtml : notes /5, bonus, passés, contexte, mot du coach) + les actions
+        list='<div class="jt-list jt-der">'+dacDerouleHtml(l)
+          +'<div class="jt-acts">'+(l.date===today?'<button type="button" onclick="asResumeLog(\''+id+'\')">'+dacIco('resume')+'Reprendre</button>':'')
+          +'<button type="button" onclick="closeDayModal();'+edit+'">'+dacIco('pencil')+'Modifier</button>'
+          +'<button type="button" class="jt-del" onclick="deleteLog(\''+id+'\')">'+dacIco('trash')+'Supprimer</button></div></div>';
+      } else list='<div class="jt-list">'+dacExoRowsHtml(l)+'</div>';
+    }
+  } else {
+    head+='<div class="jt-row"><span class="jt-name jt-name--mut">'+(planned?'Séance prévue':frozen?'Jour gelé':'Repos')+'</span>'
+      +(planned?'<span class="jt-pill">prévu</span>':'')+'</div>';
+    if(planned) head+='<div class="jt-meta">'+(planRunDay(date)?'Salle + course':'Salle')+(planRoutineOn(date)&&!(DB.plan&&DB.plan[date])?' · routine':'')+'</div>';
+  }
+  head+='</div>';
+  // Autres activités du même jour (course + salle…) : on bascule la fiche dessus
+  var more='';
+  if(logs.length>1) more='<div class="jt-rows">'+logs.map(function(x,i){ if(i===DAC_DAY.idx) return '';
+    return '<button type="button" class="jt-r" onclick="DAC_DAY.idx='+i+';DAC_DAY.der=false;dacShowDay(\''+date+'\')"><span class="jt-lead" style="--c:'+DAC_TC[dacLogType(x)]+'"><i></i></span><span class="jt-rn">'+dacLogName(x)+'</span>'+dacIco('chev')+'</button>'; }).join('')+'</div>';
+  var zen='';
+  if(dzDayDone(date)){ var dz=DB.dz[date], zl=[]; if(dz.stretch) zl.push('Étirements de séance'); if(dz.am) zl.push('routine du matin'); if(dz.pm) zl.push('routine du soir');
+    zen='<div class="jt-zen">'+zl.join(' · ')+'</div>'; }
+  // Actions : ajouter (passé / aujourd'hui), prévoir ou retirer (aujourd'hui sans séance / à venir)
+  var acts='';
+  if(!future) acts+='<button type="button" class="jt-r" onclick="closeDayModal();edOpen(null);if(typeof ED!==\'undefined\'&&ED){ED.date=\''+date+'\';edRender();}"><span class="jt-lead" style="--c:var(--pull)">'+dacIco('plus')+'</span><span class="jt-rn">Ajouter une séance</span>'+dacIco('chev')+'</button>';
+  if(!logs.length&&date>=today) acts+='<button type="button" class="jt-r" onclick="planToggle(\''+date+'\')"><span class="jt-lead" style="--c:#71FFB4">'+dacIco('pin')+'</span><span class="jt-rn">'+(planned?'Retirer la séance prévue':'Prévoir une séance')+'</span>'+dacIco('chev')+'</button>';
+  // Gel : jour déjà gelé → dégeler ; sinon « Geler des jours » replié
+  var gel='';
+  if(frozen){
+    var p=((DB.rank&&DB.rank.pauses)||[]).find(function(x){return x.start<=date&&date<=x.end;});
+    gel='<div class="jt-frozen"><span class="jt-lead" style="--c:#7FD3FF">'+dacIco('snow')+'</span><span class="jt-rn">'+(p&&p.type==='blessure'?'Blessure':'Vacances')+(p?'<small>'+'gel du '+dacShortDate(p.start)+' au '+dacShortDate(p.end)+'</small>':'')+'</span>'
+      +'<button type="button" class="jt-unfreeze" onclick="delRankPauseByDate(\''+date+'\')">Dégeler</button></div>';
+  } else {
+    gel='<button type="button" class="jt-r" onclick="DAC_DAY.gel=!DAC_DAY.gel;dacShowDay(\''+date+'\')" aria-expanded="'+DAC_DAY.gel+'"><span class="jt-lead" style="--c:#7FD3FF">'+dacIco('snow')+'</span><span class="jt-rn">Geler des jours<small>vacances, blessure</small></span>'+dacIco(DAC_DAY.gel?'up':'down')+'</button>';
+    if(DAC_DAY.gel) gel+='<div class="jt-gel"><div class="jt-dates"><label><span class="jt-lab">Du</span><input type="date" id="jtGelFrom" value="'+date+'"></label><label><span class="jt-lab">Au</span><input type="date" id="jtGelTo" value="'+date+'"></label></div>'
+      +'<div class="jt-why" role="group" aria-label="Motif">'+[['vacances','Vacances'],['blessure','Blessure']].map(function(m){ return '<button type="button" class="'+(DAC_DAY.gelType===m[0]?'on':'')+'" aria-pressed="'+(DAC_DAY.gelType===m[0])+'" onclick="DAC_DAY.gelType=\''+m[0]+'\';dacShowDay(\''+date+'\')">'+m[1]+'</button>'; }).join('')+'</div>'
+      +'<button type="button" class="jt-gelgo" onclick="dacDayGel()">Geler ces jours</button></div>';
+  }
+  var dm=document.querySelector('#dayModal .day-modal');
+  dm.classList.add('dac-jt'); dm.style.setProperty('--c',col);
+  document.getElementById('dayModalTitle').innerHTML='<button type="button" class="jt-x" onclick="closeDayModal()" aria-label="Fermer">'+dacIco('x')+'</button>';
+  document.getElementById('dayModalContent').innerHTML=head+list+more+dacDayNums(date)+zen+'<div class="jt-rows">'+acts+gel+'</div>';
+  document.getElementById('dayModal').classList.add('open');
+}
+function dacDayDer(){ DAC_DAY.der=!DAC_DAY.der; dacShowDay(DAC_DAY.date); }
+// Fiche actuelle (cartes course / sport détaillées) depuis la fiche Courant
+function dacDayClassic(date){ _dacClassic=true; try{ showDayModal(date); } finally { _dacClassic=false; } }
+// « Geler ces jours » : passe par addRankPause (mêmes contrôles, même toast) via les champs du panneau Mode gel
+function dacDayGel(){
+  var f=document.getElementById('jtGelFrom'), to=document.getElementById('jtGelTo');
+  var rt=document.getElementById('rpType'), rs=document.getElementById('rpStart'), re=document.getElementById('rpEnd');
+  if(!f||!to||!rs||!re){ showToast('&#x26A0; Gel indisponible'); return; }
+  if(rt) rt.value=DAC_DAY.gelType==='blessure'?'blessure':'vacances';
+  rs.value=f.value; re.value=to.value;
+  addRankPause();
+  if(rs.value===''){ DAC_DAY.gel=false; dacShowDay(DAC_DAY.date); } // vidé = période enregistrée
+}
+// Évolution des poids (DA Courant) : les 3 dernières séances de l'exo choisi, datées, charge + ressenti de chaque série
+function dacWeightLast(){
+  var hist=document.getElementById('weightHistory'); if(!hist) return;
+  var box=document.getElementById('dacWeightLast');
+  if(!document.documentElement.classList.contains('da-courant')){ if(box) box.innerHTML=''; return; }
+  if(!box){ box=document.createElement('div'); box.id='dacWeightLast'; box.className='dac-only jt-wl'; hist.parentNode.insertBefore(box,hist); }
+  var sel=document.getElementById('chartSelect'), key=sel&&sel.value, rows=[];
+  (DB.logs||[]).forEach(function(l){ if(!key||!l.live||!l.live.exos) return;
+    l.live.exos.forEach(function(x){ if(x.key===key&&(x.sets||[]).length&&!x.cardio) rows.push({d:l.date,x:x}); }); });
+  rows.sort(function(a,b){ return b.d.localeCompare(a.d); });
+  box.innerHTML=rows.slice(0,3).map(function(r){
+    return '<div class="jt-wr"><span class="jt-wd">'+dacShortDate(r.d)+'</span><b>'+(dacLoadTxt(r.x,r.x.sets)||'—')+'</b>'+dacTagsHtml(r.x,r.x.sets)+'</div>';
+  }).join('');
+}
+// Icônes fines à la place des emoji sur la page Progression et la fiche du jour (courant.js, DA Courant seulement)
+document.addEventListener('DOMContentLoaded',function(){ if(typeof dacAddRoots==='function'){ dacAddRoots('#view-progression'); dacAddRoots('#dayModal'); } });
+
 function renderHisto(){
   renderCal();
   renderNoTrainingBanner();
@@ -2295,6 +2517,7 @@ function getExoName(key){
 }
 
 function renderWeightChart(){
+  try{ dacWeightLast(); }catch(e){ console.warn('[MASSUP] dacWeightLast:',e); } // DA Courant seulement (vide sinon)
   if(typeof Chart==='undefined') return;
   var key=document.getElementById('chartSelect').value;
   var arr=DB.weights[key]||[];
@@ -2505,8 +2728,10 @@ function renderFreqChart(){
     var cls=count>=goal+1?'freq-bar gold':count>=goal?'freq-bar valid':(!strict&&count>=goal-1)?'freq-bar mid':'freq-bar low';
     var lbl=w===0?'★':('S-'+w);
     var bar=document.createElement('div');
-    bar.className=cls;
-    bar.innerHTML='<span class="freq-bar-num">'+(count?fmtSeances(count):'·')+'</span><span class="freq-bar-lbl">'+lbl+'</span>';
+    bar.className=cls+(w===0?' dac-cur':''); // dac-cur : semaine en cours (pointillés en DA Courant seulement)
+    // DA Courant (16/12) : la date du lundi (30/11, 7/12…) remplace S-6… — span dac-only, invisible en DA actuelle
+    bar.innerHTML='<span class="freq-bar-num">'+(count?fmtSeances(count):'·')+'</span><span class="freq-bar-lbl daa-only">'+lbl+'</span>'
+      +'<span class="freq-bar-lbl dac-only">'+wstart.getDate()+'/'+(wstart.getMonth()+1)+'</span>';
     bar.title=(w===0?'Cette semaine':'Il y a '+w+' sem.')+' · '+fmtSeances(count)+' séance'+(count>1?'s':'');
     barsEl.appendChild(bar);
   }
@@ -2575,6 +2800,7 @@ function muscleVolumeBarsHtml(vol,extra,compact,extraCls){
       +'<span class="mv-name">'+g.label+'</span>'
       +'<div class="mv-bar"><div class="mv-fill '+cls+'" style="width:'+pW+'%"></div>'
       +(xW>0?'<div class="mv-fill '+(extraCls||'ghost')+'" style="width:'+xW+'%"></div>':'')
+      +'<span class="mv-t12 dac-only" style="left:'+(volScale(g.label).grey/SCALE*100)+'%"></span>' // 1er trait (DA Courant seulement)
       +'<span class="mv-t10" style="left:'+(volScale(g.label).blue/SCALE*100)+'%"></span><span class="mv-t20" style="left:'+(volScale(g.label).gold/SCALE*100)+'%"></span></div>'
       +'<span class="mv-val '+cls+'">'+vd+(x?'<em>+'+xd+'</em>':'')+'</span>'
       +'</div>';
@@ -2618,6 +2844,7 @@ function muscleVolumeMonthBarsHtml(vol){
     h+='<div class="mv-row mv-month">'
       +'<span class="mv-name">'+g.label+'</span>'
       +'<div class="mv-bar"><div class="mv-fill '+cls+'" style="width:'+Math.min(100,value/SCALE*100).toFixed(1)+'%"></div>'
+      +'<span class="mv-t12 dac-only" style="left:'+(sc.grey/25*100)+'%"></span>'
       +'<span class="mv-t10" style="left:'+(sc.blue/25*100)+'%"></span><span class="mv-t20" style="left:'+(sc.gold/25*100)+'%"></span></div>'
       +'<span class="mv-val '+cls+'">'+valueLabel+'<em>'+String(Math.round(perWeek*10)/10).replace('.',',')+'/sem</em></span>'
       +'</div>';
