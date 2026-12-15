@@ -566,12 +566,12 @@ var BILAN=(function(){
     try{ if(typeof INTAKE!=='undefined'&&INTAKE.syncGoals) INTAKE.syncGoals(); }catch(e){}
     try{ creaFixWeek1123(); }catch(e){}
     var curWs=rankMonday(today()), B0=bilanNoteWeek(curWs);
-    host.innerHTML=alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+'<hr class="bl-hr">'+duoHtml()+'<hr class="bl-hr">'+weightHtml()+'<hr class="bl-hr">'+notesHtml(B0,curWs)+'<hr class="bl-hr">'+melatiHtml();
+    host.innerHTML=(typeof WRAPPED!=='undefined'?WRAPPED.bilan():'')+alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+'<hr class="bl-hr">'+duoHtml()+'<hr class="bl-hr">'+weightHtml()+'<hr class="bl-hr">'+notesHtml(B0,curWs)+'<hr class="bl-hr">'+melatiHtml();
     S.pop=null;
     try{ if(typeof PV!=='undefined'&&S.mel) PV.render(); }catch(e){ console.warn('[MASSUP] PV:',e); }
     if(S.screen) renderScreen();
     if(S.sheet) renderSheet();
-    if(!autoNews()) autoNight();
+    if(!(typeof WRAPPED!=='undefined'&&WRAPPED.pending())&&!autoNews()) autoNight();
   }
 
   /* ══════════ ESPACE POIDS (plein écran) ══════════ */
