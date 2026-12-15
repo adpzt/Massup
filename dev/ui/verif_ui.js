@@ -48,16 +48,16 @@ if (!jobs.length) { console.log('Aucun écran ne correspond.'); process.exit(2);
   const wk = engine === 'webkit' ? '_wk' : '', tag = engine === 'webkit' ? ' · Safari' : '';
   for (const schemeName of schemes) for (const { app, screen: [name, actions, opt = {}] } of jobs) {
     const scheme = schemeName, kscheme = scheme + (wk ? '@wk' : '');
-    let errors = [], shots = [], res = { contrast: [], overflow: [], clipped: [] };
+    let errors = [], shots = [], res = { contrast: [], overflow: [], clipped: [], overlap: [], center: [] };
     // WebKit s'essouffle après des dizaines d'écrans dans le même navigateur : 2e essai avec un navigateur neuf
     for (let attempt = 0; attempt < 2; attempt++) {
     errors = [];
     try {
-    const { ctx, page } = await newPage(browser, base, { scheme, width, height, seed: app.seed ? seeds[app.seed] : null, errors });
+    const { ctx, page } = await newPage(browser, base, { scheme, width, height, seed: app.seed ? seeds[app.seed] : null, errors, iphone: engine === 'webkit' && /^c_/.test(name) }); // Premium en WebKit = iPhone 12 installé (encoche, ×3)
     await page.goto(base + app.page); await wait(1800);
     for (const a of actions) { try { await page.evaluate(a); } catch (e) { errors.push('action « ' + a.slice(0, 50) + ' » : ' + e.message.split('\n')[0].slice(0, 120)); } await wait(700); }
     await wait(900); // les panneaux s'animent : une capture trop tôt paraît délavée
-    shots = []; res = { contrast: [], overflow: [], clipped: [] };
+    shots = []; res = { contrast: [], overflow: [], clipped: [], overlap: [], center: [] };
     const take = async suffix => {
       const f = `${name}_${scheme}${wk}${suffix}.png`; await page.screenshot({ path: path.join(OUT, f) }); shots.push(f);
       const r = await page.evaluate(`(${audit.toString()})()`);
@@ -85,15 +85,17 @@ if (!jobs.length) { console.log('Aucun écran ne correspond.'); process.exit(2);
     }
     }
     // séparer nouveaux / déjà connus
-    const fresh = { contrast: [], overflow: [], clipped: [] }; let nOld = 0;
+    const fresh = { contrast: [], overflow: [], clipped: [], overlap: [], center: [] }; let nOld = 0;
     for (const k of Object.keys(res)) for (const x of res[k]) { const key = keyOf(name, kscheme, k, x); allKeys.push(key); if (known.has(key)) nOld++; else fresh[k].push(x); }
-    const n = fresh.contrast.length + fresh.overflow.length + fresh.clipped.length + errors.length; issues += n; old += nOld;
+    const n = fresh.contrast.length + fresh.overflow.length + fresh.clipped.length + fresh.overlap.length + fresh.center.length + errors.length; issues += n; old += nOld;
     report.push({ name, scheme, engine, shots, errors, nouveaux: fresh, connus: nOld, tout: { ...res } });
     console.log((n ? '❌ ' : '✅ ') + name + ' [' + scheme + tag + '] — ' + shots.length + ' capture(s)' + (n ? ` · NOUVEAU : ${fresh.overflow.length} débordement(s) · ${fresh.clipped.length} texte(s) coupé(s) · ${fresh.contrast.length} contraste(s) < AA · ${errors.length} erreur(s) JS` : '') + (nOld ? ` · (${nOld} déjà connu(s))` : ''));
     Object.assign(res, fresh);
     for (const e of errors) console.log('     ⚠️  ' + e);
     for (const o of res.overflow.slice(0, 6)) console.log('     ↔️  ' + o.sel + ' : ' + o.why + (o.txt ? ' « ' + o.txt + ' »' : ''));
     for (const c of res.clipped.slice(0, 4)) console.log('     ✂️  ' + c.sel + ' « ' + c.txt + ' »');
+    for (const c of res.overlap.slice(0, 6)) console.log('     🔀 textes superposés : ' + c.sel + ' « ' + c.txt + ' »');
+    for (const c of res.center.slice(0, 6)) console.log('     🎯 icône décentrée : ' + c.sel + ' ' + c.txt);
     for (const c of res.contrast.slice(0, 6)) console.log('     🎨 ' + c.ratio + ':1 (min ' + c.need + ') ' + c.sel + ' « ' + c.txt + ' » ' + c.color + ' sur ' + c.bg);
   }
   await browser.close();

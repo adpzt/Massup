@@ -26,10 +26,17 @@ function serve() {
   });
 }
 
-async function newPage(browser, base, { scheme = 'dark', width = 390, height = 844, dsf = 2, seed = null, errors = [] } = {}) {
+async function newPage(browser, base, { scheme = 'dark', width = 390, height = 844, dsf = 2, seed = null, errors = [], iphone = false } = {}) {
+  if (iphone) dsf = 3;
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: dsf, isMobile: true, hasTouch: true, userAgent: UA, colorScheme: scheme, serviceWorkers: 'block' });
   const page = await ctx.newPage();
   await page.route('**/*', r => r.request().url().startsWith(base) ? r.continue() : r.abort());
+  // iPhone 12 en app installée : encoche 47 px, barre du bas 34 px (Playwright ne connaît pas env(safe-area-inset-*))
+  if (iphone) await page.route(/\.(css|html)(\?|$)/, async r => {
+    if (!r.request().url().startsWith(base)) return r.abort();
+    const x = await r.fetch(); const t = (await x.text()).replace(/env\(\s*safe-area-inset-(top|bottom|left|right)\s*(,[^()]*)?\)/g, (m, d) => ({ top: '47px', bottom: '34px' }[d] || '0px'));
+    await r.fulfill({ response: x, body: t });
+  });
   page.on('pageerror', e => errors.push('JS : ' + e.message.slice(0, 200)));
   page.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load resource|net::/.test(m.text())) errors.push('console : ' + m.text().slice(0, 200)); });
   if (seed) await page.addInitScript(seed);

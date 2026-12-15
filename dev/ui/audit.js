@@ -72,5 +72,39 @@ module.exports = function audit() {
     if (cr < need) { const k = 'k' + sel(el) + cs.color; if (seen.has(k)) return; seen.add(k);
       contrast.push({ ratio: +cr.toFixed(2), need, sel: sel(el), txt: txt.slice(0, 40), color: cs.color, bg: `rgb(${bg.r | 0},${bg.g | 0},${bg.b | 0})`, fs: cs.fontSize }); }
   });
-  return { contrast: contrast.sort((a, b) => a.ratio - b.ratio), overflow, clipped };
+  // ── Premium (16/12, Adrien : textes posés l'un sur l'autre et croix décentrées, passés inaperçus) ──
+  const overlap = [], center = [];
+  if (document.documentElement.classList.contains('da-courant')) {
+    const T = [];
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n; (n = tw.nextNode());) {
+      if (!n.nodeValue.trim()) continue; const el = n.parentElement; if (!el || el.closest('script,style,svg,option,.bnav,[aria-hidden="true"]')) continue;
+      const g = document.createRange(); g.selectNodeContents(n);
+      for (const r of g.getClientRects()) {
+        if (r.width < 3 || r.height < 3 || r.bottom < 0 || r.top > H || r.right < 0 || r.left > W || !visible(el, r)) continue;
+        // ligne coupée par un ancêtre qui défile / masque : on ne garde que la partie visible
+        let b = { l: r.left, t: r.top + r.height * .18, r: r.right, b: r.bottom - r.height * .18 };
+        for (let e = el; e && e !== document.body; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.overflowX !== 'visible' || cs.overflowY !== 'visible') { const q = e.getBoundingClientRect(); b = { l: Math.max(b.l, q.left), t: Math.max(b.t, q.top), r: Math.min(b.r, q.right), b: Math.min(b.b, q.bottom) }; } }
+        if (b.r - b.l > 2 && b.b - b.t > 2) T.push({ n, el, b, txt: n.nodeValue.trim() });
+      }
+    }
+    const opaqueUpTo = (el, stop) => { for (let e = el; e && e !== stop && e.nodeType === 1; e = e.parentElement) { const cs = getComputedStyle(e); if (layer(e).a > .55 || cs.position === 'fixed' || cs.position === 'sticky' || (cs.backdropFilter || cs.webkitBackdropFilter || 'none') !== 'none') return true; } return false; };
+    for (let i = 0; i < T.length; i++) for (let j = i + 1; j < T.length; j++) {
+      const a = T[i], c = T[j]; if (a.n === c.n) continue;
+      const w = Math.min(a.b.r, c.b.r) - Math.max(a.b.l, c.b.l), h = Math.min(a.b.b, c.b.b) - Math.max(a.b.t, c.b.t); if (w < 3 || h < 3) continue;
+      let com = a.el; while (com && !com.contains(c.el)) com = com.parentElement;
+      if (opaqueUpTo(a.el, com) || opaqueUpTo(c.el, com)) continue; // l'un recouvre l'autre avec un fond : voulu
+      const k = 'v' + sel(a.el) + sel(c.el); if (seen.has(k)) continue; seen.add(k);
+      overlap.push({ sel: sel(a.el), txt: a.txt.slice(0, 28) + ' ✕ ' + c.txt.slice(0, 28) });
+    }
+    document.querySelectorAll('button,[role="button"]').forEach(b => {
+      const r = b.getBoundingClientRect(); if (r.width > 76 || Math.abs(r.width - r.height) > 8 || !visible(b, r)) return;
+      const svg = [...b.querySelectorAll('svg')].filter(s => s.getBoundingClientRect().width > 4), t = b.textContent.trim(); let q = null;
+      if (!t && svg.length === 1) q = svg[0].getBoundingClientRect();
+      else if (t.length === 1 && !svg.length) { const g = document.createRange(); g.selectNodeContents(b); q = g.getBoundingClientRect(); }
+      if (!q || q.width < 2) return; const dx = (q.left + q.right - r.left - r.right) / 2, dy = (q.top + q.bottom - r.top - r.bottom) / 2;
+      if (Math.abs(dx) > 1.5 || Math.abs(dy) > 2.5) { const k = 'm' + sel(b); if (seen.has(k)) return; seen.add(k); center.push({ sel: sel(b), txt: 'décalage ' + dx.toFixed(1) + ' / ' + dy.toFixed(1) + ' px' }); }
+    });
+  }
+  return { contrast: contrast.sort((a, b) => a.ratio - b.ratio), overflow, clipped, overlap, center };
 };
