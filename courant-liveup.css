@@ -1,1 +1,330 @@
 /* DA « Courant » · zone liveup — tout préfixé html.da-courant (voir courant.css). */
+/* ═══ LiveUp (16/12/2026) — maquette validée : design_delivery/refonte_2026-12/v5.html (LV.choixA, pret, intro, serie, repos, fin)
+   Plein écran, cadre à la couleur de la séance (--sess-c, posé par da.css : as-t-*, as-exorest, as-mood-*), rien ne défile,
+   marges 24-28 px (Adrien : « tout trop collé au cadre »), retour toujours à gauche, bouton principal remonté.
+   Le HTML propre à Courant est rendu par app-4-liveup.js (fonctions *C, classes dac-*) ; ce fichier n'agit qu'en Courant. */
+
+/* ══════════ 1. Jetons ══════════ */
+html.da-courant #asOverlay{
+  --f-facile:#3FD68A; --f-ok:#B9BFCA; --f-dur:#FFA43D; --f-echec:#FF5C6C;   /* ressenti d'une série */
+  --dac-gold:#E8B23A; --dac-pos:#71FFB4; --dac-neg:#FF7B72;
+  --dac-card:rgba(17,18,23,.82); --dac-ghost:rgba(255,255,255,.075); --dac-line:rgba(255,255,255,.07); --dac-line2:rgba(255,255,255,.14);
+  --dac-sub:#D4D5DB; --dac-ink:#0B0B0D;
+  background:radial-gradient(120% 46% at 50% 0%,color-mix(in srgb,var(--sess-c) 15%,transparent),transparent 72%),var(--bg);
+}
+/* cadre de couleur conservé, qui respire doucement ; il suit l'arrondi de l'écran de l'iPhone */
+html.da-courant #asOverlay .as-frame,html.da-courant #asOverlay.as-exorest .as-frame,html.da-courant #asOverlay[class*="as-mood-"] .as-frame{
+  border-radius:max(0px,calc(env(safe-area-inset-top) * 1.1));
+  box-shadow:inset 0 0 0 3px var(--sess-c),inset 0 0 40px color-mix(in srgb,var(--sess-c) 20%,transparent);
+  animation:dac-frame 3.6s ease-in-out infinite}
+@keyframes dac-frame{50%{box-shadow:inset 0 0 0 3px var(--sess-c),inset 0 0 64px color-mix(in srgb,var(--sess-c) 32%,transparent)}}
+
+/* ══════════ 2. Gabarit : barre · corps · bas ══════════ */
+html.da-courant #asOverlay .as-body{padding:calc(env(safe-area-inset-top) + 10px) 24px calc(env(safe-area-inset-bottom) + 18px)}
+html.da-courant #asOverlay .as-hdr{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;gap:6px;padding:4px 0 6px}
+html.da-courant #asOverlay .as-hdr-left{flex-direction:row;align-items:center;gap:6px}
+html.da-courant #asOverlay .as-hdr-right{flex-direction:row;justify-content:flex-end;align-items:center;gap:6px}
+html.da-courant #asOverlay .as-hdr-mid{padding-top:0;text-align:center;min-width:0}
+html.da-courant #asOverlay .as-hdr-title{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+html.da-courant #asOverlay .as-hdr-sub{font-size:13px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.da-courant #asOverlay .dac-ib{width:38px;height:38px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--txt);display:grid;place-items:center;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .15s}
+html.da-courant #asOverlay .dac-ib:active{transform:scale(.92)}
+html.da-courant #asOverlay .dac-i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+/* le retour vit en bas à gauche quand l'écran a son bouton carré */
+html.da-courant #asBody:has(.dac-back) .as-hdr .as-backbtn{display:none}
+/* pas de points de pagination : l'avancée se lit dans la barre et sur l'écran */
+html.da-courant #asOverlay .as-dots{display:none}
+html.da-courant #asOverlay .as-scroll{padding-left:0;padding-right:0}
+html.da-courant #asOverlay .as-scroll.dac-fit{display:flex;flex-direction:column;padding:6px 0 4px;overflow-x:hidden}
+
+html.da-courant #asOverlay .as-foot{gap:10px;padding-top:12px;align-items:stretch}
+/* bouton principal : dégradé de la couleur de séance + reflet qui passe */
+html.da-courant #asOverlay .dac-cta,html.da-courant #asOverlay .as-foot .as-cta{flex:1;min-width:0;min-height:62px;border:0;border-radius:24px;position:relative;overflow:hidden;isolation:isolate;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--sess-c) 78%,#fff),var(--sess-c) 50%,color-mix(in srgb,var(--sess-c) 90%,#000));
+  box-shadow:0 14px 34px -14px var(--sess-c),inset 0 1px 0 rgba(255,255,255,.35);color:var(--dac-ink);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 14px;
+  font-size:18px;font-weight:600;letter-spacing:-.02em;line-height:1.15;text-align:center;cursor:pointer;transition:transform .15s,opacity .2s}
+/* reflet : on fait glisser le fond (pas de transform → rien ne dépasse du bouton) */
+html.da-courant #asOverlay .dac-cta::after,html.da-courant #asOverlay .as-foot .as-cta::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.4) 50%,transparent 60%) no-repeat;background-size:250% 100%;background-position:110% 0;animation:dac-shine 4s ease-in-out infinite}
+@keyframes dac-shine{55%,100%{background-position:-10% 0}}
+html.da-courant #asOverlay .dac-cta:active,html.da-courant #asOverlay .as-foot .as-cta:active{transform:scale(.98)}
+html.da-courant #asOverlay .dac-cta:disabled{opacity:.4;pointer-events:none;box-shadow:none}
+html.da-courant #asOverlay .dac-cta:disabled::after{animation:none}
+html.da-courant #asOverlay .dac-cta-t{display:flex;align-items:center;gap:10px}
+html.da-courant #asOverlay .dac-cta small,html.da-courant #asOverlay .as-foot .as-cta-sub{font-size:13px;font-weight:500;color:rgba(11,11,13,.8);opacity:1;font-family:inherit}
+html.da-courant #asOverlay .dac-sq,html.da-courant #asOverlay .as-foot .as-ghost-btn{flex:none;min-width:62px;min-height:62px;padding:0 14px;border-radius:22px;border:0;color:var(--txt);
+  background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
+  display:grid;place-items:center;font-size:15px;font-weight:500;cursor:pointer;transition:transform .15s}
+html.da-courant #asOverlay .dac-sq{width:62px;padding:0}
+html.da-courant #asOverlay .dac-sq:active,html.da-courant #asOverlay .as-foot .as-ghost-btn:active{transform:scale(.95)}
+html.da-courant #asOverlay .dac-sq:disabled{opacity:.3}
+html.da-courant #asOverlay .as-foot .as-ghost-btn:disabled{visibility:hidden}
+html.da-courant #asOverlay .dac-sq .dac-i{width:22px;height:22px}
+
+/* petites actions en pastilles */
+html.da-courant #asOverlay .dac-acts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+html.da-courant #asOverlay .dac-acts button{white-space:nowrap;height:36px;padding:0 13px;border-radius:99px;border:0;background:var(--dac-ghost);font-size:13px;font-weight:500;color:var(--mut);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+html.da-courant #asOverlay .dac-acts button .dac-i{width:16px;height:16px}
+html.da-courant #asOverlay .dac-acts button.neg{color:var(--dac-neg)}
+html.da-courant #asOverlay .dac-acts button:active{transform:scale(.96)}
+
+/* étiquette de ressenti */
+html.da-courant #asOverlay .dac-ft{white-space:nowrap;letter-spacing:0;min-width:34px;height:30px;padding:0 8px;border-radius:9px;display:inline-grid;place-items:center;font-size:15px;font-weight:600;
+  color:var(--f);background:color-mix(in srgb,var(--f) 14%,transparent);border:1px solid color-mix(in srgb,var(--f) 38%,transparent)}
+html.da-courant #asOverlay .dac-ft.sm{min-width:28px;height:24px;padding:0 6px;font-size:13px;border-radius:7px}
+html.da-courant #asOverlay .f-facile{--f:var(--f-facile)} html.da-courant #asOverlay .f-ok{--f:var(--f-ok)}
+html.da-courant #asOverlay .f-dur{--f:var(--f-dur)} html.da-courant #asOverlay .f-echec{--f:var(--f-echec)}
+html.da-courant #asOverlay .dac-tags{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+
+/* entrée douce (une fois par écran : .as-still = même écran re-rendu) */
+html.da-courant #asOverlay .dac-rise{animation:dac-rise .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes dac-rise{from{opacity:0;transform:translateY(12px)}}
+html.da-courant #asBody.as-still .dac-rise,html.da-courant #asBody.as-still .dac-demo{animation:none}
+
+/* ══════════ 3. Choix du programme : bandes en diagonale droite ══════════ */
+html.da-courant #asOverlay .dac-choose{padding:4px 0 0;overflow:hidden}
+html.da-courant #asOverlay .dac-bands{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin:0 -24px}
+html.da-courant #asOverlay .dac-band{flex:1 1 0;min-height:0;position:relative;overflow:hidden;isolation:isolate;margin:-22px 0 0;width:100%;border:0;border-radius:0;
+  display:flex;align-items:center;gap:12px;padding:12px 28px 0;text-align:left;color:var(--txt);cursor:pointer;font:inherit;
+  clip-path:polygon(0 22px,100% 0,100% calc(100% - 22px),0 100%);background:var(--dac-mesh);background-size:150% 150%;animation:dac-mesh 16s ease-in-out infinite alternate}
+html.da-courant #asOverlay .dac-band.first{margin-top:0;padding-top:0;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),0 100%)}
+html.da-courant #asOverlay .dac-band.last{clip-path:polygon(0 22px,100% 0,100% 100%,0 100%)}
+html.da-courant #asOverlay .dac-band.first.last{clip-path:none}
+html.da-courant #asOverlay .dac-band::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(5,6,8,.62),rgba(5,6,8,.22) 72%,rgba(5,6,8,.4))}
+html.da-courant #asOverlay .dac-band:active{filter:brightness(1.15)}
+@keyframes dac-mesh{0%{background-position:0% 0%}100%{background-position:100% 100%}}
+/* fond « maillage » par séance (mêmes teintes que la maquette) */
+html.da-courant #asOverlay .dac-band.t-push{--dac-mesh:radial-gradient(45% 80% at 82% 25%,rgba(255,122,61,.62),transparent 70%),radial-gradient(40% 70% at 52% 100%,rgba(255,79,94,.5),transparent 70%),radial-gradient(35% 60% at 18% 8%,rgba(255,176,61,.38),transparent 70%),#0D0705}
+html.da-courant #asOverlay .dac-band.t-pull{--dac-mesh:radial-gradient(45% 80% at 80% 30%,rgba(61,139,255,.62),transparent 70%),radial-gradient(40% 70% at 45% 100%,rgba(43,200,245,.42),transparent 70%),radial-gradient(35% 60% at 15% 10%,rgba(77,91,255,.45),transparent 70%),#040812}
+html.da-courant #asOverlay .dac-band.t-legs{--dac-mesh:radial-gradient(45% 80% at 82% 28%,rgba(184,92,255,.6),transparent 70%),radial-gradient(40% 70% at 50% 100%,rgba(255,94,200,.38),transparent 70%),radial-gradient(35% 60% at 16% 10%,rgba(122,61,255,.45),transparent 70%),#0A0512}
+html.da-courant #asOverlay .dac-band.t-oth{--dac-mesh:radial-gradient(45% 80% at 82% 28%,rgba(138,147,165,.5),transparent 70%),radial-gradient(40% 70% at 50% 100%,rgba(91,98,115,.45),transparent 70%),radial-gradient(35% 60% at 16% 10%,rgba(200,206,216,.25),transparent 70%),#08090C}
+html.da-courant #asOverlay .dac-band.t-maison{--dac-mesh:radial-gradient(45% 80% at 82% 28%,rgba(155,140,255,.55),transparent 70%),radial-gradient(40% 70% at 50% 100%,rgba(91,124,255,.4),transparent 70%),radial-gradient(35% 60% at 16% 10%,rgba(122,108,240,.4),transparent 70%),#07061A}
+html.da-courant #asOverlay .dac-band-l{flex:1;min-width:0}
+html.da-courant #asOverlay .dac-band .bn{display:block;font-size:46px;font-weight:600;letter-spacing:-.05em;line-height:.95;text-transform:lowercase;overflow-wrap:anywhere}
+html.da-courant #asOverlay .dac-band .bn::first-letter{text-transform:uppercase}
+html.da-courant #asOverlay .dac-band .bn.long{font-size:34px;letter-spacing:-.04em}
+html.da-courant #asOverlay .dac-band .bm{display:block;font-size:13px;color:rgba(245,245,247,.86);margin-top:6px;overflow-wrap:anywhere}
+html.da-courant #asOverlay .dac-band .br{flex:none;margin-left:auto;text-align:right;font-size:12.5px;color:rgba(245,245,247,.86);display:flex;flex-direction:column;align-items:flex-end;gap:6px;white-space:nowrap}
+html.da-courant #asOverlay .dac-seams{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:3;overflow:visible}
+html.da-courant #asOverlay .dac-seam-run{stroke-dasharray:46 700;animation:dac-seam 1.7s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes dac-seam{from{stroke-dashoffset:60}to{stroke-dashoffset:-700}}
+/* séance préparée à l'avance */
+html.da-courant #asOverlay .dac-prep{display:flex;align-items:center;gap:12px;padding:12px 8px 12px 16px;margin:0 0 12px;border-radius:20px;cursor:pointer;color:var(--txt);
+  background:radial-gradient(120% 100% at 0% 0%,color-mix(in srgb,var(--dac-pos) 16%,transparent),transparent 60%),var(--dac-card);border:1px solid color-mix(in srgb,var(--dac-pos) 30%,transparent)}
+html.da-courant #asOverlay .dac-prep>.dac-i{color:var(--dac-pos)}
+html.da-courant #asOverlay .dac-prep-t{flex:1;min-width:0}
+html.da-courant #asOverlay .dac-prep-t b{display:block;font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.da-courant #asOverlay .dac-prep-t small{display:block;font-size:12.5px;color:var(--mut);margin-top:2px}
+html.da-courant #asOverlay .dac-prep-x{width:40px;height:40px;border-radius:50%;border:0;background:var(--dac-ghost);color:var(--mut);display:grid;place-items:center;flex:none}
+/* raccourcis du bas */
+html.da-courant #asOverlay .dac-alt{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;padding-top:14px}
+html.da-courant #asOverlay .dac-alt button{height:58px;border-radius:16px;border:0;background:var(--dac-ghost);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-size:12px;font-weight:500;color:var(--mut);cursor:pointer;white-space:nowrap}
+html.da-courant #asOverlay .dac-alt button .dac-i{color:var(--txt)}
+html.da-courant #asOverlay .dac-alt button:active{transform:scale(.96)}
+
+/* ══════════ 4. Prêt ══════════ */
+html.da-courant #asOverlay .dac-ready{justify-content:center}
+html.da-courant #asOverlay .dac-ready-n{font-size:60px;font-weight:600;letter-spacing:-.06em;line-height:.92;text-transform:lowercase;overflow-wrap:anywhere}
+html.da-courant #asOverlay .dac-ready-n::first-letter{text-transform:uppercase}
+html.da-courant #asOverlay .dac-ready-n.long{font-size:44px}
+html.da-courant #asOverlay .dac-sub{font-size:14px;color:var(--mut);margin-top:8px}
+html.da-courant #asOverlay .dac-lineup{position:relative;margin-top:20px;display:block}
+html.da-courant #asOverlay .dac-lineup::before{content:"";position:absolute;left:15px;top:20px;bottom:20px;width:2px;background:linear-gradient(var(--sess-c),rgba(255,255,255,.08))}
+html.da-courant #asOverlay .as-orow.dac-lu{display:flex;align-items:center;gap:12px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;position:relative;
+  min-height:clamp(40px,calc((100dvh - 380px) / var(--n)),56px)}
+html.da-courant #asOverlay .as-orow.dac-lu.dragging{background:var(--dac-card);border-radius:14px;z-index:5}
+html.da-courant #asOverlay .dac-lu .k{width:32px;height:32px;border-radius:50%;background:var(--bg);border:2px solid var(--dac-line2);display:grid;place-items:center;font-size:13px;font-weight:600;flex:none;z-index:1}
+html.da-courant #asOverlay .dac-lu:first-child .k{background:var(--sess-c);border-color:var(--sess-c);color:var(--dac-ink)}
+html.da-courant #asOverlay .dac-lu .n{flex:1;min-width:0;font-size:15px;font-weight:500;line-height:1.25;overflow-wrap:anywhere}
+html.da-courant #asOverlay .dac-lu .n em{font-style:normal;font-size:12px;font-weight:500;color:var(--mut);margin-left:4px}
+html.da-courant #asOverlay .dac-lu .n small{display:block;font-size:12.5px;color:var(--mut);font-weight:400;margin-top:2px}
+html.da-courant #asOverlay .dac-lu .as-drag{width:40px;height:40px;opacity:1;color:var(--c-dim)}
+
+/* ══════════ 5. Intro d'un exo ══════════ */
+html.da-courant #asOverlay .dac-intro{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:0;padding-top:4px}
+html.da-courant #asOverlay .dac-name{font-size:30px;font-weight:600;letter-spacing:-.035em;line-height:1.05;overflow-wrap:anywhere}
+html.da-courant #asOverlay .dac-name.err{color:var(--dac-neg)}
+html.da-courant #asOverlay .dac-chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+html.da-courant #asOverlay .dac-chips span{height:28px;padding:0 11px;border-radius:99px;background:var(--dac-ghost);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:5px;color:var(--dac-sub);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.da-courant #asOverlay .dac-chips .dac-i{width:14px;height:14px}
+html.da-courant #asOverlay .dac-focus{margin-top:10px}
+html.da-courant #asOverlay .dac-demo{flex:1 1 auto;min-height:96px;max-height:250px;margin-top:14px;border-radius:26px;position:relative;overflow:hidden;background:#DCE1E8;
+  box-shadow:0 26px 60px -26px var(--sess-c),0 0 0 1px rgba(255,255,255,.1);animation:dac-pop .5s cubic-bezier(.2,.8,.2,1) both}
+html.da-courant #asOverlay .dac-demo img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);max-width:none;object-fit:contain;mix-blend-mode:multiply}
+@keyframes dac-pop{from{opacity:0;transform:scale(.95)}}
+html.da-courant #asOverlay .dac-gap{flex:1;min-height:8px}
+/* record à battre : doré, avec le ressenti de chaque série */
+html.da-courant #asOverlay .dac-rec{border-radius:18px;background:linear-gradient(135deg,rgba(232,178,58,.16),rgba(232,178,58,.04));border:1px solid rgba(232,178,58,.32);padding:11px 14px;margin-top:12px;flex:none}
+html.da-courant #asOverlay .dac-rec-h{display:flex;align-items:center;gap:7px;color:var(--dac-gold);font-size:13px;font-weight:600}
+html.da-courant #asOverlay .dac-rec-h .dac-i{width:16px;height:16px}
+html.da-courant #asOverlay .dac-rec-h em{margin-left:auto;font-style:normal;color:var(--mut);font-weight:500}
+html.da-courant #asOverlay .dac-rec-v{display:flex;align-items:center;justify-content:space-between;margin-top:8px;gap:10px}
+html.da-courant #asOverlay .dac-rec-v>b{font-size:30px;font-weight:600;letter-spacing:-.04em;line-height:1;white-space:nowrap}
+html.da-courant #asOverlay .dac-rec-v>b small{font-size:14px;color:var(--c-dim);font-weight:500;margin-left:4px;letter-spacing:0}
+html.da-courant #asOverlay .dac-rec-v>b.nokg{font-size:14px;color:var(--mut);font-weight:500;letter-spacing:0}
+html.da-courant #asOverlay .dac-obj{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13.5px;color:var(--dac-sub);flex:none}
+html.da-courant #asOverlay .dac-obj .dac-i{width:16px;height:16px;color:var(--dac-pos)}
+html.da-courant #asOverlay .dac-obj b{font-weight:600;color:var(--txt);margin-left:4px}
+html.da-courant #asOverlay .dac-obj em{margin-left:auto;font-style:normal;color:var(--mut);font-size:12.5px;white-space:nowrap}
+/* charge et reps visées : une carte, une ligne chacune */
+html.da-courant #asOverlay .dac-chg{margin-top:10px;border-radius:20px;background:var(--dac-card);border:1px solid var(--dac-line);padding:4px 8px 4px 16px;flex:none;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+html.da-courant #asOverlay .dac-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px}
+html.da-courant #asOverlay .dac-chg .dac-row+.dac-row{border-top:1px solid var(--dac-line)}
+html.da-courant #asOverlay .dac-row .lab{font-size:14px;font-weight:500;color:var(--txt);min-width:0}
+html.da-courant #asOverlay .dac-row .lab em{display:block;font-style:normal;font-size:12px;color:var(--mut);margin-top:1px}
+html.da-courant #asOverlay .dac-intro .lc-live{margin-top:10px;flex:none}
+html.da-courant #asOverlay .dac-cue{margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--sess-c) 10%,transparent);border-left:3px solid var(--sess-c);font-size:16px;font-weight:600;line-height:1.35;letter-spacing:-.01em}
+html.da-courant #asOverlay .dac-cue .cue-bless{font-size:13px;font-weight:500;color:var(--mut);margin-top:6px}
+
+/* champ de charge (−  56 kg  +) commun à l'intro et à la série */
+html.da-courant #asOverlay .as-wrow,html.da-courant #asOverlay .as-wrow.small{transform:none;margin:0;gap:8px}
+html.da-courant #asOverlay .as-wbtn{width:44px;height:44px;border-radius:50%;border:0;background:var(--dac-ghost);color:var(--txt);font-size:20px;font-weight:500;display:grid;place-items:center;padding:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+html.da-courant #asOverlay .as-wbtn.plus{background:var(--dac-ghost);color:var(--txt)}
+html.da-courant #asOverlay .as-winput{font-size:30px;font-weight:600;letter-spacing:-.045em;color:var(--txt);border-bottom:0;width:3.1ch;min-width:52px;text-align:right;padding:0}
+html.da-courant #asOverlay .as-wunit{font-size:14px;font-weight:500;color:var(--c-dim);margin-left:-4px;margin-right:4px}
+
+/* compteur « séries à 56 kg × 10 » */
+html.da-courant #asOverlay .lc-live{border-radius:16px;background:var(--dac-ghost);border:0;padding:10px 14px}
+html.da-courant #asOverlay .lc-live .lc-top{font-size:12.5px;color:var(--mut)}
+html.da-courant #asOverlay .lc-live .lc-top strong{color:var(--txt);font-weight:600}
+
+/* ══════════ 6. Série ══════════ */
+html.da-courant #asOverlay .dac-work{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:0;min-height:0}
+html.da-courant #asOverlay .dac-duo{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px;border-radius:99px;background:var(--dac-ghost);font-size:13px;font-weight:500;color:var(--dac-sub);margin-bottom:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.da-courant #asOverlay .dac-duo .dac-i{width:14px;height:14px}
+html.da-courant #asOverlay .dac-sethead{display:flex;flex-direction:column;align-items:center;gap:9px}
+html.da-courant #asOverlay .dac-sethead span{font-size:14px;font-weight:600;color:var(--mut)}
+html.da-courant #asOverlay .dac-sd{display:flex;gap:5px}
+html.da-courant #asOverlay .dac-sd i{width:24px;height:4px;border-radius:4px;background:rgba(255,255,255,.14);display:block}
+html.da-courant #asOverlay .dac-sd i.d{background:var(--txt)} html.da-courant #asOverlay .dac-sd i.c{background:var(--sess-c)}
+html.da-courant #asOverlay .dac-repwrap{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;margin-top:26px}
+html.da-courant #asOverlay .dac-repwrap::before{content:"";position:absolute;width:280px;height:280px;left:50%;top:42%;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
+  background:radial-gradient(circle,color-mix(in srgb,var(--sess-c) 30%,transparent),transparent 64%);animation:dac-breath 3.6s ease-in-out infinite}
+@keyframes dac-breath{50%{transform:translate(-50%,-50%) scale(1.14);opacity:.65}}
+html.da-courant #asOverlay .dac-big{font-size:116px;font-weight:600;letter-spacing:-.07em;line-height:.85;text-align:center;font-variant-numeric:proportional-nums}
+html.da-courant #asOverlay .dac-big.long{font-size:84px}
+html.da-courant #asOverlay .dac-big small{display:block;font-size:20px;font-weight:500;color:var(--mut);letter-spacing:-.01em;margin-top:12px}
+html.da-courant #asOverlay .dac-goal{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 16px;border-radius:99px;font-size:15px;font-weight:600;margin-top:18px;
+  color:var(--f);background:color-mix(in srgb,var(--f) 14%,transparent);max-width:100%}
+html.da-courant #asOverlay .dac-goal .dac-i{width:16px;height:16px}
+html.da-courant #asOverlay .dac-prev{display:flex;align-items:center;justify-content:center;gap:10px;font-size:14px;color:var(--mut);margin-top:22px;flex-wrap:wrap}
+html.da-courant #asOverlay .dac-prev-w{font-size:13px;color:var(--c-dim)}
+html.da-courant #asOverlay .dac-work .as-wrow{margin-top:22px}
+html.da-courant #asOverlay .dac-work .as-winput{font-size:36px;width:3ch}
+html.da-courant #asOverlay .dac-work .as-wbtn{width:48px;height:48px}
+html.da-courant #asOverlay .dac-work .dac-acts{margin-top:22px}
+html.da-courant #asOverlay .dac-work .as-work-timer{margin-top:16px}
+html.da-courant #asOverlay .dac-work .as-evo-chip{margin-top:10px}
+
+/* ══════════ 7. Saisie après la série ══════════ */
+html.da-courant #asOverlay .dac-ask{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center}
+html.da-courant #asOverlay .dac-mini{color:var(--txt);font-weight:600;font-size:14px;gap:6px;padding:0 0 10px;font-variant-numeric:tabular-nums}
+html.da-courant #asOverlay .dac-mini .dac-i{width:16px;height:16px;color:var(--sess-c)}
+html.da-courant #asOverlay .dac-ask-t{font-size:24px;font-weight:600;letter-spacing:-.03em;line-height:1.15}
+html.da-courant #asOverlay .dac-card{margin-top:16px;border-radius:24px;padding:16px;background:var(--dac-card);border:1px solid var(--dac-line);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+html.da-courant #asOverlay .dac-lab{font-size:13px;font-weight:500;color:var(--mut);margin:14px 0 8px}
+html.da-courant #asOverlay .dac-card>.dac-lab:first-child{margin-top:0}
+html.da-courant #asOverlay .dac-lab em{font-style:normal;color:var(--c-dim)}
+html.da-courant #asOverlay .dac-ask .as-reps-val{font-size:56px;font-weight:600;letter-spacing:-.05em;color:var(--txt);min-width:2.2ch;line-height:1}
+html.da-courant #asOverlay .dac-ask .as-reps-val small{font-size:16px;color:var(--c-dim);font-weight:500;letter-spacing:0}
+html.da-courant #asOverlay .dac-feels{gap:6px}
+html.da-courant #asOverlay .as-feel.dac-feel{min-height:48px;padding:6px 4px;border-radius:14px;font-size:14px;font-weight:600;color:var(--f);
+  background:color-mix(in srgb,var(--f) 10%,transparent);border:1px solid color-mix(in srgb,var(--f) 30%,transparent);transform:none;justify-content:center;line-height:1.15}
+html.da-courant #asOverlay .as-feel.dac-feel.goal{border-style:dashed;border-color:color-mix(in srgb,var(--f) 60%,transparent)}
+html.da-courant #asOverlay .as-feel.dac-feel.on{background:var(--f);color:var(--dac-ink);border-color:var(--f);transform:none}
+html.da-courant #asOverlay .dac-defs{font-size:12px;color:var(--mut);margin-top:10px}
+html.da-courant #asOverlay .dac-ask .as-ask-hint{font-size:13px;color:var(--sess-c);font-weight:600;min-height:0;margin-top:8px}
+html.da-courant #asOverlay .dac-ask .as-ask-hint:empty{display:none}
+
+/* ══════════ 8. Repos ══════════ */
+html.da-courant #asOverlay .dac-rest{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:stretch;text-align:center;min-height:0}
+html.da-courant #asOverlay .dac-rest-msg{font-size:17px;font-weight:600;letter-spacing:-.02em;color:var(--sess-c);margin-bottom:14px}
+html.da-courant #asOverlay .dac-ring{position:relative;width:220px;height:220px;margin:0 auto;flex:none}
+html.da-courant #asOverlay .dac-ring svg{width:220px;height:220px;display:block}
+html.da-courant #asOverlay .dac-ring .bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:6.5}
+html.da-courant #asOverlay .dac-ring .fg{fill:none;stroke:var(--sess-c);stroke-width:6.5;stroke-linecap:round;filter:none}
+html.da-courant #asOverlay .dac-ring-in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 30px}
+html.da-courant #asOverlay .dac-ring-in b{font-size:52px;font-weight:600;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+html.da-courant #asOverlay .dac-ring-in span{font-size:13px;color:var(--mut);line-height:1.3;overflow-wrap:anywhere}
+html.da-courant #asOverlay .dac-rest .dac-acts{margin-top:18px}
+html.da-courant #asOverlay .dac-nx{margin-top:28px;text-align:left;border-radius:24px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--sess-c) 30%,transparent);
+  background:radial-gradient(120% 100% at 0% 0%,color-mix(in srgb,var(--sess-c) 16%,transparent),transparent 60%),var(--dac-card);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+html.da-courant #asOverlay .dac-nx-h{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+html.da-courant #asOverlay .dac-nx-h b{color:var(--txt);font-size:15px;font-weight:600}
+html.da-courant #asOverlay .dac-nx-h span{display:inline-flex;align-items:center;gap:5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.da-courant #asOverlay .dac-nx-h .dac-i{width:14px;height:14px}
+html.da-courant #asOverlay .dac-nx-c{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;margin-top:12px;gap:10px}
+html.da-courant #asOverlay .dac-nx-c .lab{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mut);white-space:nowrap}
+html.da-courant #asOverlay .dac-nx-c .lab.gold{color:var(--dac-gold)}
+html.da-courant #asOverlay .dac-nx-c .lab .dac-i{width:15px;height:15px}
+html.da-courant #asOverlay .dac-nx-c .big{font-size:40px;font-weight:600;letter-spacing:-.045em;line-height:1;margin-top:8px;display:flex;align-items:baseline;gap:6px}
+html.da-courant #asOverlay .dac-nx-c .big small{font-size:14px;color:var(--c-dim);font-weight:500;letter-spacing:0}
+html.da-courant #asOverlay .dac-nx-c .big .dac-ft{align-self:center;margin-right:2px}
+html.da-courant #asOverlay .dac-nx-c .big.none{color:var(--c-dim)}
+html.da-courant #asOverlay .dac-nx-c .vs{font-size:13px;color:var(--c-dim);padding-bottom:8px}
+html.da-courant #asOverlay .dac-nx-c>div:last-child{text-align:right}
+html.da-courant #asOverlay .dac-nx-c>div:last-child .lab,html.da-courant #asOverlay .dac-nx-c>div:last-child .big{justify-content:flex-end}
+html.da-courant #asOverlay .dac-nx-f{display:flex;align-items:center;gap:12px;margin-top:14px;padding-top:12px;border-top:1px solid var(--dac-line);font-size:12.5px;color:var(--mut)}
+html.da-courant #asOverlay .dac-nx-f b{color:var(--txt);font-weight:600}
+html.da-courant #asOverlay .dac-dots{flex:1;display:flex;gap:6px}
+html.da-courant #asOverlay .dac-dots i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.12);display:block}
+html.da-courant #asOverlay .dac-dots i.d{background:var(--txt)}
+html.da-courant #asOverlay .dac-nx-name{font-size:24px;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin-top:8px;overflow-wrap:anywhere}
+html.da-courant #asOverlay .dac-nx-meta{font-size:13px;color:var(--mut);margin-top:4px}
+html.da-courant #asOverlay .dac-nx-rec{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid var(--dac-line);font-size:13px;font-weight:600;color:var(--txt);flex-wrap:wrap}
+html.da-courant #asOverlay .dac-nx-rec>.dac-i{width:15px;height:15px;color:var(--dac-gold)}
+html.da-courant #asOverlay .dac-nx-rec>span:first-of-type{color:var(--dac-gold);margin-right:2px}
+html.da-courant #asOverlay .dac-nx-rec .dac-tags{margin-left:auto}
+
+/* ══════════ 9. Bilan de séance (slide 1) ══════════ */
+html.da-courant #asOverlay .dac-fin{display:flex;flex-direction:column;align-items:stretch;text-align:center;width:100%}
+html.da-courant #asOverlay .dac-score{display:flex;align-items:baseline;justify-content:center;gap:4px}
+html.da-courant #asOverlay .dac-score b{font-size:112px;font-weight:600;letter-spacing:-.06em;line-height:.85;color:var(--sess-c);font-variant-numeric:proportional-nums}
+html.da-courant #asOverlay .dac-score span{font-size:30px;color:var(--c-dim);font-weight:500}
+html.da-courant #asOverlay .dac-fin-t{font-size:22px;font-weight:600;letter-spacing:-.02em;color:var(--sess-c);margin-top:14px}
+html.da-courant #asOverlay .dac-fin-s{font-size:14px;color:var(--dac-sub);line-height:1.4;margin-top:8px}
+html.da-courant #asOverlay .dac-fin-s.dim{color:var(--mut);font-size:12.5px}
+html.da-courant #asOverlay .dac-force{margin-top:22px;text-align:left;border-radius:20px;background:var(--dac-card);border:1px solid var(--dac-line);padding:14px 14px 6px;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+html.da-courant #asOverlay .dac-force-h{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+html.da-courant #asOverlay .dac-force-h b{font-size:15px;font-weight:600}
+html.da-courant #asOverlay .dac-force-h span{font-weight:600;text-align:right}
+html.da-courant #asOverlay .dac-fx{display:flex;align-items:center;gap:12px;min-height:44px;font-size:14.5px;border-top:1px solid var(--dac-line)}
+html.da-courant #asOverlay .dac-force-h+.dac-fx{margin-top:8px}
+html.da-courant #asOverlay .dac-fx .n{flex:1;min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;gap:6px}
+html.da-courant #asOverlay .dac-fx .gold{color:var(--dac-gold);display:inline-flex}
+html.da-courant #asOverlay .dac-fx .gold .dac-i{width:15px;height:15px}
+html.da-courant #asOverlay .dac-fx .d{font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:4px}
+html.da-courant #asOverlay .dac-fx .d .dac-i{width:14px;height:14px}
+html.da-courant #asOverlay .up{color:var(--dac-pos)} html.da-courant #asOverlay .dn{color:var(--dac-neg)} html.da-courant #asOverlay .eq{color:var(--mut)}
+
+/* ══════════ 10. Autres écrans du LiveUp : même peau (typo, verre) ══════════ */
+html.da-courant #asOverlay .as-exo-kicker{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut)}
+html.da-courant #asOverlay .as-lbl{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut)}
+
+/* « Réduire les animations » : tout s'arrête net */
+@media (prefers-reduced-motion:reduce){
+  html.da-courant #asOverlay .as-frame,html.da-courant #asOverlay .dac-cta::after,html.da-courant #asOverlay .as-foot .as-cta::after,html.da-courant #asOverlay .dac-repwrap::before,
+  html.da-courant #asOverlay .dac-seam-run,html.da-courant #asOverlay .dac-band,html.da-courant #asOverlay .dac-rise,html.da-courant #asOverlay .dac-demo{animation:none}
+}
+/* petits écrans (iPhone SE…) : on resserre sans rien couper */
+@media (max-height:760px){
+  html.da-courant #asOverlay .dac-big{font-size:96px}
+  html.da-courant #asOverlay .dac-big.long{font-size:72px}
+  html.da-courant #asOverlay .dac-ring,html.da-courant #asOverlay .dac-ring svg{width:180px;height:180px}
+  html.da-courant #asOverlay .dac-ring-in b{font-size:44px}
+  html.da-courant #asOverlay .dac-band .bn{font-size:38px}
+  html.da-courant #asOverlay .dac-band .bn.long{font-size:30px}
+  html.da-courant #asOverlay .dac-nx{margin-top:18px}
+  html.da-courant #asOverlay .dac-score b{font-size:92px}
+}
+html.da-courant #asOverlay .lc-live{width:100%;max-width:none;margin-left:0;margin-right:0}
+/* bas d'écran à trois boutons (composer la séance) : le bouton principal garde la place, les boutons texte se replient */
+html.da-courant #asOverlay .as-foot .as-cta{flex:1 0 46%}
+html.da-courant #asOverlay .as-foot .as-ghost-btn{flex:0 1 auto;font-size:14px;line-height:1.2;text-align:center}

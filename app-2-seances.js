@@ -1252,7 +1252,7 @@ function lcLiveHtml(x){
   var pc=function(v){ return Math.max(0,Math.min(100,v/T*100)); };
   var wB=pc(base.done), wT=Math.min(100-wB,pc(today)), wL=Math.min(100-wB-wT,pc(left));
   var cls=r>=1?' hot':r>=0.75?' warn':'';
-  return '<div class="lc-live'+cls+'" id="as-lc"><div class="lc-top"><span>&#x1F4CA; S&#xE9;ries &#xE0; '+base.lbl+'</span>'
+  return '<div class="lc-live'+cls+'" id="as-lc"><div class="lc-top"><span><span class="daa-only">&#x1F4CA; </span>S&#xE9;ries &#xE0; '+base.lbl+'</span>'
     +'<strong>'+lcNum(tot)+' / '+T+'</strong></div>'
     +'<div class="lc-bar lc-bar3"><i class="lc-b" style="width:'+wB.toFixed(1)+'%"></i><i class="lc-t holo-fill" style="width:'+wT.toFixed(1)+'%"></i><i class="lc-l" style="width:'+wL.toFixed(1)+'%"></i></div>'
     +(r>=1?'<div class="lc-sub">'+((typeof SAISON!=='undefined'&&SAISON.realIdAt(todayStr())==='seche')?'S&#xE8;che&#x202F;: tenir cette charge, c\'est d&#xE9;j&#xE0; gagner.':'Objectif d&#xE9;pass&#xE9;&#x202F;: c\'est le moment de monter.')+'</div>':'')

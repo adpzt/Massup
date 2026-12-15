@@ -705,6 +705,356 @@ function asRenderBubble(){
   b.innerHTML='<span class="as-bubble-dot"></span><span class="as-bubble-txt">'+txt+'</span><span class="as-bubble-time" id="asBubbleTime">'+(AS.restEnd?formatTime(asRestRemain()):'')+'</span>';
 }
 
+// ══ DA « Courant » (16/12/2026) — RENDU SEUL du LiveUp quand <html> porte da-courant (Réglages › Design) ══
+// Maquette validée : design_delivery/refonte_2026-12/v5.html (LV.choixA, pret, intro, serie, repos, fin). Styles : courant-liveup.css.
+// Règle : mêmes boutons, mêmes onclick, mêmes id (asW, asR, as-rest-time, as-ring-fg, as-work-time…) que le rendu actuel.
+// Aucune logique de séance ici (états AS, minuteurs, séries, notation, duo, sons, push, sauvegarde) : on ne fait que LIRE.
+function asDAC(){ try{ return !!(typeof document!=='undefined'&&document.documentElement&&document.documentElement.classList&&document.documentElement.classList.contains('da-courant')); }catch(e){ return false; } }
+var DAC_IC={
+  shrink:'<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/>',
+  vol:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+  mute:'<path d="M11 5 6 9H2v6h4l5 4V5Z"/><path d="m16 9 6 6M22 9l-6 6"/>',
+  menu:'<path d="M4 7h16M4 12h16M4 17h16"/>',
+  back:'<path d="m15 18-6-6 6-6"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  trophy:'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M17 5.5h3V7a3 3 0 0 1-3 3M7 5.5H4V7a3 3 0 0 0 3 3"/>',
+  target:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  flame:'<path d="M12 3c1.2 3.5 5.5 5.5 5.5 10.5a5.5 5.5 0 0 1-11 0c0-2.3 1.1-3.9 2.3-5 .2 2 1.2 3.2 2.4 3.2 0-3.2-1-5.6.8-8.7Z"/>',
+  grip:'<circle cx="9" cy="6" r="1.2" fill="currentColor"/><circle cx="15" cy="6" r="1.2" fill="currentColor"/><circle cx="9" cy="12" r="1.2" fill="currentColor"/><circle cx="15" cy="12" r="1.2" fill="currentColor"/><circle cx="9" cy="18" r="1.2" fill="currentColor"/><circle cx="15" cy="18" r="1.2" fill="currentColor"/>',
+  alert:'<circle cx="12" cy="12" r="9"/><path d="M12 8v4.5M12 16h.01"/>',
+  layers:'<path d="m12 3 9 5-9 5-9-5Z"/><path d="m3 13 9 5 9-5"/>',
+  ball:'<circle cx="12" cy="12" r="9"/><path d="m12 7 4 3-1.5 4.5h-5L8 10Z"/><path d="M12 3v4M21 10h-5M15 21l-.5-6.5M9 21l.5-6.5M3 10h5"/>',
+  zap:'<path d="M13 2 4 14h7l-1 8 9-12h-7Z"/>',
+  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  skip:'<path d="m5 5 8 7-8 7V5ZM13 5l8 7-8 7"/>',
+  timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+  arrup:'<path d="M12 19V5M6 11l6-6 6 6"/>',
+  arrdn:'<path d="M12 5v14M6 13l6 6 6-6"/>'
+};
+function dacI(k,cls){ return '<svg class="dac-i'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(DAC_IC[k]||'')+'</svg>'; }
+// Ressentis : étiquettes colorées sans emoji (« à l'échec » = allé au bout, pas un raté)
+var DAC_FEEL={facile:'Facile',ok:'OK',dur:'Dur',echec:'&#xC0; l&#x2019;&#xE9;chec'};
+function dacFt(feel,txt,cls){ var f=DAC_FEEL[feel]?feel:'ok'; return '<span class="dac-ft f-'+f+(cls?' '+cls:'')+'" title="'+DAC_FEEL[f]+'">'+txt+'</span>'; }
+// Couleur d'une séance (lignes d'énergie entre les bandes)
+var DAC_COL={push:'#FF8452',pull:'#4D9DFF',legs:'#C97BFF',oth:'#A3AAB8',maison:'#9B8CFF'};
+function dacSeanceType(s){ return s.id==='sm'?'maison':(s.t==='pull2'?'pull':(s.t==='push'||s.t==='pull'||s.t==='legs')?s.t:'oth'); }
+// « il y a 4 j » : dernière séance de ce programme (lecture des logs)
+function dacLastSeance(sid){
+  var d=null; (DB.logs||[]).forEach(function(l){ if(l&&l.date&&(l.sessions||[]).indexOf(sid)>=0&&(!d||l.date>d)) d=l.date; });
+  if(!d) return '';
+  var n=Math.round((new Date(todayStr()+'T12:00:00')-new Date(d+'T12:00:00'))/86400000);
+  return n<=0?'aujourd&#x2019;hui':n===1?'hier':'il y a '+n+'&#x202F;j';
+}
+// Record à battre : même juge que l'intro actuelle et la slide Classements (recCompare)
+function dacBestRec(x){
+  try{
+    var rs=recSessions(x.key,x.n).filter(function(s){ return (s.sets||[]).length; });
+    if(!rs.length) return null;
+    var o={inv:asIsInverse(x.key),isKg:/kg/.test(x.unite||'')&&!x.repT};
+    rs.sort(function(a,b){ var c=recCompare(a,b,x.n,o); return c!==0?c:a.date.localeCompare(b.date); });
+    return rs[0];
+  }catch(e){ return null; }
+}
+// « La dernière fois » : la même série lors de la dernière exécution comptée de l'exo (hors séance en cours)
+function dacLastSet(x,setNo){
+  try{
+    var cur=[String(AS.savedLogId),String(AS.resumeLogId)], before=asSessionDate(), out=null;
+    (DB.logs||[]).filter(function(l){ return l.live&&l.live.exos&&l.date&&l.date<=before&&cur.indexOf(String(l.id))<0; })
+      .sort(function(a,b){ return b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||''); })
+      .some(function(l){ return l.live.exos.some(function(e){
+        if(e.key!==x.key||!liveExoCounted(e)) return false;
+        var s=(e.sets||[])[setNo-1]; if(s) out={reps:s.reps,feel:s.feel,w:s.w!=null?s.w:e.w,date:l.date};
+        return true; }); });
+    return out;
+  }catch(e){ return null; }
+}
+// Reps visées d'une série (gros chiffre de la série, « Objectif » du repos) : objectif du jour, sinon la fourchette
+function dacTarget(x,setNo){
+  var u=cntU(x), lbl=u==='reps'?'reps':(u==='s'?'secondes':u);
+  if(x.uni) lbl+=' par c&#xF4;t&#xE9;';
+  if(x.bonusMode){ var d=asDefReps(x); return {v:String(d),u:lbl}; }
+  var last=!!x.rHi&&setNo>=x.n, t=null; try{ t=asTodayTargets(x); }catch(e){}
+  if(t&&t.reps[setNo-1]!=null) return {v:t.reps[setNo-1]+(last?'+':''),u:lbl};
+  if(x.rHi) return {v:last?x.rHi+'+':fsRangeStr(x),u:lbl};
+  return {v:String(x.reps),u:lbl};
+}
+function dacRest(sec){ return sec>=90?formatTime(sec):sec+'&#x202F;s'; }
+function dacHeader(title,sub,showList){
+  return '<div class="as-hdr dac-hdr">'
+    +'<div class="as-hdr-left"><button class="as-exit dac-ib" onclick="asMinimize()" title="R&#xE9;duire &#x2014; la s&#xE9;ance continue" aria-label="R&#xE9;duire">'+dacI('shrink')+'</button>'
+    +(asCanBack()?'<button class="as-hbtn as-backbtn dac-ib" onclick="asBack()" title="Retour" aria-label="Retour">'+dacI('back')+'</button>':'')+'</div>'
+    +'<div class="as-hdr-mid"><div class="as-hdr-title">'+title+'</div>'+(sub?'<div class="as-hdr-sub">'+sub+'</div>':'')+'</div>'
+    +'<div class="as-hdr-right">'
+    +(showList?'<button class="as-hbtn dac-ib" onclick="asToggleSheet(true)" title="Liste des exercices" aria-label="Liste des exercices">'+dacI('menu')+'</button>':'')
+    +'<button class="as-hbtn dac-ib" onclick="asToggleSound()" title="Sons" aria-label="'+(AS.sound===false?'Activer les sons':'Couper les sons')+'">'+dacI(AS.sound===false?'mute':'vol')+'</button>'
+    +'</div></div>';
+}
+// Retour toujours à gauche (bouton carré) — le même asBack() que l'en-tête actuel
+function dacBackSq(){ return '<button class="dac-sq dac-back" onclick="asBack()" aria-label="Retour"'+(asCanBack()?'':' disabled')+'>'+dacI('back')+'</button>'; }
+
+// ── Choix du programme : bandes en diagonale droite, séparées par une ligne d'énergie ──
+function asRenderSetupC(){
+  var h=asHeader('Quel programme&#x202F;?','',false);
+  h+='<div class="as-scroll dac-fit dac-choose">';
+  if(DB.prepared){
+    h+='<div class="dac-prep" role="button" tabindex="0" onclick="asLaunchPrepared()">'+dacI('zap')
+      +'<span class="dac-prep-t"><b>'+DB.prepared.sname+'</b><small>pr&#xE9;par&#xE9;e &#xE0; l&#x2019;avance &#xB7; '+DB.prepared.count+' exercices</small></span>'
+      +'<button class="dac-prep-x" onclick="event.stopPropagation();asDeletePrepared()" aria-label="Supprimer la s&#xE9;ance pr&#xE9;par&#xE9;e">'+dacI('x')+'</button></div>';
+  }
+  var list=DATA.filter(function(s){ return s.exos.some(function(e){ return !e.hidden; }); });
+  h+='<div class="dac-bands">';
+  list.forEach(function(s,i){
+    var vis=s.exos.filter(function(e){ return !e.hidden; }), mains=vis.filter(function(e){ return !e.bonus; }).length, bonus=vis.length-mains;
+    var ty=dacSeanceType(s), last=dacLastSeance(s.id);
+    h+='<button class="dac-band t-'+ty+(i===0?' first':'')+(i===list.length-1?' last':'')+'" data-col="'+DAC_COL[ty]+'" onclick="asChooseSeance(\''+s.id+'\')">'
+      +'<span class="dac-band-l"><span class="bn'+(s.name.length>8?' long':'')+'">'+s.name+'</span><span class="bm">'+s.sub+'</span></span>'
+      +'<span class="br"><span>'+mains+' exos'+(bonus?' &#xB7; '+bonus+' bonus':'')+'</span>'+(last?'<span>'+last+'</span>':'')+'</span></button>';
+  });
+  h+='</div></div>';
+  h+='<div class="as-foot dac-foot dac-alt">'
+    +'<button onclick="asCancelSetup()">'+dacI('x')+'Annuler</button>'
+    +(DB.prepared?'':'<button onclick="asChooseCarte()">'+dacI('layers')+'&#xC0; la carte</button>')
+    +'<button onclick="asOtherSport()">'+dacI('ball')+'Autre sport</button></div>';
+  return h;
+}
+// Lignes d'énergie entre les bandes (posées après le rendu : il faut les hauteurs réelles)
+function dacSeams(root){
+  var box=root&&root.querySelector&&root.querySelector('.dac-bands'); if(!box) return;
+  var old=box.querySelector('.dac-seams'); if(old) old.parentNode.removeChild(old);
+  var bs=Array.prototype.slice.call(box.querySelectorAll('.dac-band')), W=box.clientWidth, H=box.clientHeight;
+  if(!W||!H||bs.length<2) return;
+  var defs='<defs><filter id="dacSgl" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="2"/></filter>', body='';
+  bs.slice(0,-1).forEach(function(b,i){
+    var B=b.offsetTop+b.offsetHeight, pts='0,'+B+' '+W+','+(B-22), c1=b.getAttribute('data-col'), c2=bs[i+1].getAttribute('data-col'), dl='animation-delay:-'+(i*0.45).toFixed(2)+'s';
+    defs+='<linearGradient id="dacSg'+i+'" x1="0" x2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="'+c2+'"/></linearGradient>';
+    body+='<polyline points="'+pts+'" fill="none" stroke="url(#dacSg'+i+')" stroke-width="4" opacity=".35" filter="url(#dacSgl)"/>'
+      +'<polyline points="'+pts+'" fill="none" stroke="url(#dacSg'+i+')" stroke-width="1.6"/>'
+      +'<polyline class="dac-seam-run" points="'+pts+'" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="'+dl+'" filter="url(#dacSgl)"/>'
+      +'<polyline class="dac-seam-run" points="'+pts+'" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" style="'+dl+'"/>';
+  });
+  box.insertAdjacentHTML('beforeend','<svg class="dac-seams" viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+defs+'</defs>'+body+'</svg>');
+}
+
+// ── Prêt : nom en grand, « N séries · ~durée », liste numérotée (poignées à droite, même glisser-déposer) ──
+function asRenderReadyC(){
+  var sets=0, sec=0;
+  AS.exos.forEach(function(x){ var n=x.n||3; sets+=n; sec+=n*((x.rest>0?x.rest:90)+45)+90; });
+  var min=Math.max(5,Math.round(sec/300)*5), nm=String(AS.sname||'');
+  var h=asHeader('Pr&#xEA;t&#x202F;?','',false);
+  h+='<div class="as-scroll dac-fit dac-ready" style="--n:'+Math.max(1,AS.exos.length)+'">';
+  h+='<div class="dac-ready-n dac-rise'+(nm.replace(/&[^;]+;/g,'x').length>9?' long':'')+'">'+nm+'</div>';
+  h+='<div class="dac-sub">'+sets+' s&#xE9;ries &#xB7; ~'+min+'&#x202F;min</div>';
+  h+='<div class="as-order dac-lineup">';
+  AS.exos.forEach(function(x,i){
+    var reps=x.rHi?fsRangeStr(x):cntShort(x,x.reps);
+    h+='<div class="as-orow dac-lu dac-rise" style="animation-delay:'+(80+i*50)+'ms"><span class="k">'+(i+1)+'</span>'
+      +'<span class="n">'+x.name+(x.main===false?' <em>bonus</em>':'')+'<small>'+(x.repT&&cntU(x)===x.unite?'':x.weight+'&#x202F;'+x.unite+' &#xB7; ')+x.n+' &#xD7; '+reps+'</small></span>'
+      +'<span class="as-drag g" onpointerdown="asDragStart(event,'+i+',\'.as-orow\')" title="Glisser pour r&#xE9;ordonner" aria-label="R&#xE9;ordonner">'+dacI('grip')+'</span></div>';
+  });
+  h+='</div></div>';
+  h+='<div class="as-foot dac-foot"><button class="dac-sq" onclick="asBackToSetup()" aria-label="Retour">'+dacI('back')+'</button>'
+    +'<button class="dac-cta" onclick="asGo()"><span class="dac-cta-t">D&#xE9;marrer</span></button></div>';
+  return h;
+}
+
+// ── Intro d'un exo (slide 1) : nom, pastilles, grande image, record à battre, charge ──
+function dacRecBox(x,rb){
+  var isKg=/kg/.test(x.unite||'')&&!x.repT, u=cntU(x);
+  var tags=(rb.sets||[]).map(function(s){ return dacFt(s.feel,(s.reps!=null?s.reps:'')+(u==='s'?'s':'')); }).join('');
+  return '<div class="dac-rec dac-rise"><div class="dac-rec-h">'+dacI('trophy')+'<span>Record &#xE0; battre</span><em>'+formatDateShort(rb.date)+'</em></div>'
+    +'<div class="dac-rec-v">'+(isKg?'<b>'+recWRange(rb,'<small>'+x.unite+'</small>')+'</b>':'<b class="nokg">'+cntFmt(x,'').trim()+'</b>')+'<span class="dac-tags">'+tags+'</span></div></div>';
+}
+function asRenderIntroC(x){
+  var h='<div class="as-intro dac-intro">';
+  if(AS.introIdx===0){
+    var hasImg=x.img&&IMGS[x.img], ip=asDuoPartner(x);
+    h+='<div class="dac-name dac-rise">'+x.name+'</div>';
+    h+='<div class="dac-chips dac-rise"><span>'+x.n+' s&#xE9;rie'+(x.n>1?'s':'')+'</span><span>'+(x.rHi?fsRangeStr(x)+' reps':cntFmt(x,x.reps))+(x.uni?' /c&#xF4;t&#xE9;':'')+'</span>'
+      +(x.rest>0?'<span>repos '+dacRest(x.rest)+'</span>':'')+(ip>=0?'<span class="duo">'+dacI('link')+'duo &#xB7; '+AS.exos[ip].name+'</span>':'')+'</div>';
+    if(x.focus) h+='<div class="as-focus dac-focus" role="note"><b>'+x.focus[0]+'</b><span>'+x.focus[1]+'</span></div>';
+    h+=hasImg?'<div class="dac-demo"><img src="'+IMGS[x.img]+'" alt="'+x.name+'"/></div>':'<div class="dac-gap"></div>';
+    var rb=dacBestRec(x);
+    h+=rb?dacRecBox(x,rb):'<div class="dac-rec first dac-rise"><div class="dac-rec-h">'+dacI('trophy')+'<span>Premi&#xE8;re fois : la perf du jour pose le record.</span></div></div>';
+    try{ var nt=asTodayTargets(x); if(nt) h+='<div class="dac-obj">'+dacI('target')+'<span>Objectif du jour <b>'+nxFmt(nt.reps)+'</b></span><em>'+(nt.mine?'ton choix':nt.floor?'tout dans la fourchette':'+'+nt.add+' vs '+formatDateShort(nt.date))+'</em></div>'; }catch(e){}
+    h+='<div class="dac-chg"><div class="dac-row"><span class="lab">Charge<em>r&#xE9;f. '+x.w0+'&#x202F;'+x.unite+'</em></span>'+asWeightRow(x,true)+'</div>'+asRepsRow(x)+'</div>';
+    h+=lcLiveHtml(x);
+    if(x.evo) h+='<div class="as-evo-chip">'+dacI('zap')+'&#xC9;volution en cours : '+x.evo.from+'&#x2192;'+x.evo.to+' '+x.unite+' &#xB7; aujourd\'hui '+asEvoPlanStr(x)+'</div>';
+  } else if(AS.introIdx===1){
+    // « Pas de conseil sur l'intro, il y a déjà l'écran conseils » (Adrien, 15/12) : la consigne passe ici
+    h+='<div class="as-exo-kicker">'+x.name+'</div><div class="dac-name">&#xC0; faire</div>';
+    if(x.cue) h+='<div class="dac-cue">'+x.cue+(x.bless?'<div class="cue-bless">'+x.bless+'</div>':'')+'</div>';
+    h+='<div class="as-intro-list">';
+    x.tips.forEach(function(t,i){ h+='<div class="as-do big" style="animation-delay:'+(i*0.08)+'s">'+t+'</div>'; });
+    h+='</div>';
+  } else {
+    h+='<div class="as-exo-kicker">'+x.name+'</div><div class="dac-name err">&#xC0; &#xE9;viter</div>';
+    h+='<div class="as-intro-list">';
+    x.errs.forEach(function(t,i){ h+='<div class="as-dont big" style="animation-delay:'+(i*0.08)+'s">'+t+'</div>'; });
+    h+='</div>';
+  }
+  return h+'</div>';
+}
+
+// ── Série : en-tête compact, gros nombre de reps avec halo, « vise l'échec », la dernière fois, charge, petits boutons ──
+function asRenderWorkC(x){
+  var n=x.n||0, si=AS.setIdx, t=dacTarget(x,si), g=x.bonusMode?null:fsGoal(x,si), wp=asDuoPartner(x);
+  var h='<div class="as-work dac-work">';
+  if(wp>=0) h+='<div class="dac-duo">'+dacI('link')+'Duo avec '+AS.exos[wp].name+'</div>';
+  if(x.bonusMode){
+    var bn=x.sets.length-(x.bonusFrom!=null?x.bonusFrom:x.n)+1;
+    h+='<div class="dac-sethead"><span>S&#xE9;rie bonus '+Math.max(1,bn)+'</span></div>';
+  } else {
+    h+='<div class="dac-sethead"><span>S&#xE9;rie '+si+' sur '+n+'</span>';
+    if(n>0&&n<=12){ h+='<div class="dac-sd">'; for(var i=1;i<=n;i++) h+='<i class="'+(i<si?'d':i===si?'c':'')+'"></i>'; h+='</div>'; }
+    h+='</div>';
+  }
+  if(x.evo&&!x.bonusMode) h+='<div class="as-evo-chip">'+dacI('zap')+'&#xC9;volution '+x.evo.from+'&#x2192;'+x.evo.to+' '+x.unite+' &#xB7; plan '+asEvoPlanStr(x)+'</div>';
+  var big=x.repT?'<span class="as-target-reps">'+cntFmt(x,x.reps)+'</span>':t.v;
+  h+='<div class="dac-repwrap"><div class="dac-big dac-rise'+(String(t.v).length>3||x.repT?' long':'')+'">'+big+(x.repT?'':'<small>'+t.u+'</small>')+'</div>';
+  if(x.bonusMode) h+='<span class="dac-goal f-ok">Volume gratuit</span>';
+  else if(g==='echec') h+='<span class="dac-goal f-echec">'+dacI('flame')+'Vise l&#x2019;&#xE9;chec</span>';
+  else if(g) h+='<span class="dac-goal f-'+g+'">Vise '+(g==='dur'?'dur':'OK')+' &#xB7; '+FS_GOAL_HINT[g]+'</span>';
+  h+='</div>';
+  if(asIsTimedExercise(x)){
+    h+='<div class="as-work-timer"><div class="as-work-timer-readout"><span class="as-work-time" id="as-work-time">'+formatTime(asWorkRemain())+'</span><span class="as-work-timer-status" id="as-work-timer-status">'+(asWorkRemain()?'Temps restant':'Temps cible atteint')+'</span></div></div>';
+  }
+  var ls=x.bonusMode?null:dacLastSet(x,si);
+  if(ls&&ls.reps!=null) h+='<div class="dac-prev">La derni&#xE8;re fois '+dacFt(ls.feel,ls.reps+(cntU(x)==='s'?'s':'')+' &#xB7; '+DAC_FEEL[DAC_FEEL[ls.feel]?ls.feel:'ok'])
+    +(ls.w!=null&&ls.w!==x.weight&&/kg/.test(x.unite||'')?'<span class="dac-prev-w">&#xE0; '+ls.w+'&#x202F;'+x.unite+'</span>':'')+'</div>';
+  h+=asWeightRow(x,true);
+  h+='<div class="dac-acts">';
+  if(x.bonusMode) h+='<button onclick="asStopBonus()">'+dacI('check')+'S&#x2019;arr&#xEA;ter l&#xE0;</button>';
+  else h+='<button onclick="asSkipSet()">Passer la s&#xE9;rie</button><button onclick="asSkipExo()">Passer l&#x2019;exo</button><button class="neg" onclick="asStopPain()">'+dacI('alert')+'Douleur</button>';
+  h+='</div></div>';
+  return h;
+}
+
+// ── Saisie après une série : reps, ressentis en étiquettes colorées (le bouton Valider est en bas) ──
+function asRenderAskC(x){
+  var p=AS.pend||{reps:asDefReps(x),feel:null};
+  var h='<div class="dac-ask">';
+  h+='<div class="as-mini-timer dac-mini'+(AS.restEnd?'':' off')+'">'+dacI('timer')+'<span id="as-mini-rest">'+formatTime(asRestRemain())+'</span> repos</div>';
+  var lbl=p.setNo>x.n?'S&#xE9;rie bonus':'S&#xE9;rie '+p.setNo+' sur '+x.n;
+  h+='<div class="dac-ask-t">'+(p.editIdx!=null?'Corriger la s&#xE9;rie '+p.setNo+' sur '+x.n:lbl+' &#x2014; alors&#x202F;?')+'</div>';
+  h+='<div class="dac-card">';
+  h+='<div class="dac-lab">'+cntAsk(x)+(x.uni?' <em>par c&#xF4;t&#xE9;</em>':'')+'</div>';
+  var st=cntStep(x), goal=fsGoal(x,p.setNo);
+  h+='<div class="as-reps-row"><button class="as-wbtn" onclick="asPendReps(-'+st+')" aria-label="Moins">&#x2212;</button>'
+    +'<span class="as-reps-val" id="asPendReps">'+cntShort(x,p.reps)+'</span>'
+    +'<button class="as-wbtn plus" onclick="asPendReps('+st+')" aria-label="Plus">+</button></div>';
+  if(p.editIdx!=null&&cntU(x)!==x.unite){
+    var wst=x.repT?x.inc:1;
+    h+='<div class="dac-lab">Poids de cette s&#xE9;rie</div>';
+    h+='<div class="as-reps-row"><button class="as-wbtn" onclick="asPendW(-'+wst+')" aria-label="Moins">&#x2212;</button>'
+      +'<span class="as-reps-val" id="asPendW">'+(p.w!=null?p.w:x.weight)+'<small> '+x.unite+'</small></span>'
+      +'<button class="as-wbtn plus" onclick="asPendW('+wst+')" aria-label="Plus">+</button></div>';
+  }
+  var row=function(cur,side){ return '<div class="as-feel-row dac-feels">'+AS_FEELS.map(function(f){
+    return '<button class="as-feel dac-feel f-'+f.v+(cur===f.v?' on':'')+(f.v===goal?' goal':'')+'" onclick="asPendFeel(\''+f.v+'\''+(side?',\''+side+'\'':'')+')">'+f.lbl+'</button>'; }).join('')+'</div>'; };
+  if(x.uni){
+    h+='<div class="dac-lab">C&#xF4;t&#xE9; gauche</div>'+row(p.feelG,'g');
+    h+='<div class="dac-lab">C&#xF4;t&#xE9; droit</div>'+row(p.feelD,'d');
+  } else {
+    h+='<div class="dac-lab">C&#x2019;&#xE9;tait comment&#x202F;?</div>'+row(p.feel,null);
+  }
+  if(goal) h+='<div class="as-fs-defs dac-defs">Facile = 4+ reps en r&#xE9;serve &#xB7; OK = 2-3 &#xB7; Dur = 1 &#xB7; &#xC0; l&#x2019;&#xE9;chec = 0</div>';
+  h+='<div class="as-ask-hint" id="as-ask-hint">'+(AS.restOver?'Repos termin&#xE9; &#x2014; valide et encha&#xEE;ne&#x202F;!':'')+'</div>';
+  h+='</div></div>';
+  return h;
+}
+
+// ── Repos : anneau, +30 s, carte « Série suivante : objectif vs record », avancée exo / séance ──
+function asRenderRestC(x,inter){
+  var rem=asRestRemain(), C=2*Math.PI*54;
+  var nxtIdx=inter?asPendingAfter():-1, nxt=nxtIdx>=0?AS.exos[nxtIdx]:null;
+  var ls=x.sets.length?x.sets[x.sets.length-1]:null, sub;
+  if(inter) sub=nxt?'ensuite&#x202F;: '+nxt.name:'dernier exo boucl&#xE9;';
+  else if(ls&&!x.duo) sub='s&#xE9;rie '+x.sets.length+' faite &#xB7; '+cntFmt(x,ls.reps);
+  else sub='prochaine s&#xE9;rie';
+  var h='<div class="dac-rest'+(inter?' inter':'')+'">';
+  if(inter){
+    var good=x.sets.length&&x.sets.every(function(s){ return !setHardFail(s,x.reps); });
+    h+='<div class="dac-rest-msg">'+asPick(good?AS_BETWEEN_GOOD:AS_BETWEEN_ROUGH)+'</div>';
+  }
+  h+='<div class="as-ring dac-ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="54"/>'
+    +'<circle id="as-ring-fg" class="fg" cx="60" cy="60" r="54" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(AS.restTotal?(C*(1-rem/AS.restTotal)).toFixed(1):0)+'" transform="rotate(-90 60 60)"/></svg>'
+    +'<div class="dac-ring-in"><b class="as-ring-time" id="as-rest-time">'+formatTime(rem)+'</b><span>'+sub+'</span></div></div>';
+  h+='<div class="dac-acts"><button onclick="asAddRest(30)">+30&#x202F;s</button>'+(inter?'<button onclick="asOneMoreSet()">S&#xE9;ries bonus</button>':'')+'</div>';
+  var tot=0, done=0;
+  AS.exos.forEach(function(e){ var k=(e.sets||[]).length; done+=k; tot+=e.status==='skipped'?k:Math.max(e.n||0,k); });
+  if(inter&&nxt){
+    var nb=dacBestRec(nxt);
+    h+='<div class="dac-nx dac-rise"><div class="dac-nx-h"><span>Exercice suivant</span><span>S&#xE9;ance <b>'+done+'/'+tot+'</b></span></div>'
+      +'<div class="dac-nx-name">'+nxt.name+'</div>'
+      +'<div class="dac-nx-meta">'+nxt.n+' &#xD7; '+(nxt.rHi?fsRangeStr(nxt)+' reps':cntFmt(nxt,nxt.reps))+(nxt.repT&&cntU(nxt)===nxt.unite?'':' &#xB7; '+nxt.weight+'&#x202F;'+nxt.unite)+'</div>'
+      +(nb?'<div class="dac-nx-rec">'+dacI('trophy')+'<span>Record</span>'+recWRange(nb,nxt.unite)+'<span class="dac-tags">'+(nb.sets||[]).map(function(s){ return dacFt(s.feel,s.reps,'sm'); }).join('')+'</span></div>':'')
+      +'</div>';
+  } else if(!inter){
+    var si=AS.setIdx, t=dacTarget(x,si), rb=x.bonusMode?null:dacBestRec(x), rs=rb&&(rb.sets||[])[si-1], rw=rs?(rs.w!=null?rs.w:rb.w):null;
+    var exDone=(x.sets||[]).length+(x.skippedSets||0), dots='';
+    for(var i=0;i<(x.n||0)&&i<12;i++) dots+='<i class="'+(i<exDone?'d':'')+'"></i>';
+    h+='<div class="dac-nx dac-rise"><div class="dac-nx-h"><b>'+(x.bonusMode?'S&#xE9;rie bonus':'S&#xE9;rie '+si+' / '+x.n)+'</b><span>'+(x.duo?dacI('link')+x.name+' &#xB7; ':'')+x.weight+'&#x202F;'+x.unite+'</span></div>'
+      +'<div class="dac-nx-c"><div><span class="lab">'+dacI('target')+'Objectif</span><div class="big">'+t.v+'<small>'+(cntU(x)==='reps'?'reps':t.u)+'</small></div></div><div class="vs">vs</div>'
+      +'<div><span class="lab gold">'+dacI('trophy')+'Record'+(rw!=null&&rw!==x.weight&&/kg/.test(x.unite||'')?' &#xB7; '+rw+'&#x202F;'+x.unite:'')+'</span>'
+      +(rs?'<div class="big">'+dacFt(rs.feel,DAC_FEEL[DAC_FEEL[rs.feel]?rs.feel:'ok'],'sm')+rs.reps+'<small>'+(cntU(x)==='reps'?'reps':'')+'</small></div>':'<div class="big none">&#x2014;</div>')+'</div></div>'
+      +'<div class="dac-nx-f"><span>Exercice</span><div class="dac-dots">'+dots+'</div><span>S&#xE9;ance <b>'+done+'/'+tot+'</b></span></div></div>';
+  }
+  h+='</div>';
+  return h;
+}
+// Bas d'écran d'un exo en Courant : retour à gauche + bouton principal remonté
+function asExoFootC(x){
+  var back=dacBackSq();
+  if(AS.phase==='intro'){
+    var last=AS.introIdx>=2;
+    return '<div class="as-foot dac-foot">'+back
+      +'<button class="dac-cta" onclick="'+(last?'asStartExo()':'asIntroNav(1)')+'"><span class="dac-cta-t">'+(last?'C&#x2019;est parti':'Suivant')+'</span><small>'
+      +(last?'s&#xE9;rie 1 sur '+x.n+(x.repT?'':' &#xB7; '+x.weight+'&#x202F;'+x.unite):(AS.introIdx===0?'les conseils':'les erreurs &#xE0; &#xE9;viter'))+'</small></button>'
+      +(last?'':'<button class="dac-sq" onclick="asStartExo()" title="Passer l\'intro" aria-label="Passer l&#x2019;intro">'+dacI('skip')+'</button>')
+      +'</div>';
+  }
+  if(AS.phase==='work') return '<div class="as-foot dac-foot">'+back+'<button class="dac-cta" onclick="asSetDone()"><span class="dac-cta-t">'+dacI('check')+'S&#xE9;rie termin&#xE9;e</span></button></div>';
+  if(AS.phase==='ask'){
+    var p=AS.pend||{}, ok=x.uni?(p.feelG&&p.feelD):!!p.feel;
+    return '<div class="as-foot dac-foot">'+back+'<button class="dac-cta" '+(ok?'':'disabled ')+'onclick="asValidateSet()"><span class="dac-cta-t">'+dacI('check')+'Valider</span></button></div>';
+  }
+  if(AS.phase==='rest'||AS.phase==='exorest') return '<div class="as-foot dac-foot">'+back+'<button class="dac-cta" onclick="asSkipRest()"><span class="dac-cta-t">Passer le repos</span></button></div>';
+  return '';
+}
+
+// ── Bilan de séance (slide 1) : la note en grand, la force exo par exo vs la dernière fois ──
+function dacPct(v){ var r=Math.round(v*10)/10; return (r>0?'+':r<0?'&#x2212;':'&#xB1;')+String(Math.abs(r)).replace('.',',')+'&#x202F;%'; }
+function asRenderReportC0(g,gi,doneCt,skipCt,eng,side){
+  var h='<div class="dac-fin g-'+gi.cls+'">';
+  h+='<div class="dac-score"><b class="as-grade-num" data-cu="'+g+'">0</b><span>/20</span></div>';
+  h+='<div class="dac-fin-t">'+gi.title+'</div>';
+  h+='<div class="dac-fin-s">'+asGradeSummary(g,doneCt,skipCt,eng.length)+'</div>';
+  try{ var rp=asRepriseCtx(); if(rp) h+='<div class="dac-fin-s dim">Reprise apr&#xE8;s '+rp.days+' j d&#x2019;arr&#xEA;t : note lue avec indulgence.</div>'; }catch(e){}
+  var rows=[], sum=0, cnt=0;
+  try{
+    asTodayRanks().forEach(function(R){
+      var x=R.x, n=R.n, isKg=/kg/.test(x.unite||'')&&!x.repT&&!asIsInverse(x.key);
+      var prev=R.sess.filter(function(s){ return String(s.id)!==String(R.today.id)&&s.date<=R.today.date; }).sort(function(a,b){ return b.date.localeCompare(a.date); })[0];
+      var val=function(s){ return isKg?recE1RM(s,n):(s.sets||[]).slice(0,n).reduce(function(a,q){ return a+(q.reps||0); },0); };
+      var pct=null; if(prev&&!asIsInverse(x.key)){ var a=val(prev), b=val(R.today); if(a>0) pct=(b/a-1)*100; }
+      if(pct!=null){ sum+=pct; cnt++; }
+      rows.push({n:x.name||getExoName(x.key),pct:pct,top:R.rank===1&&R.sess.length>1});
+    });
+  }catch(e){}
+  if(rows.length){
+    h+='<div class="dac-force"><div class="dac-force-h"><b>Force</b>'+(cnt?'<span class="'+(sum/cnt>0.05?'up':sum/cnt<-0.05?'dn':'eq')+'">'+dacPct(sum/cnt)+' vs le dernier '+(AS.sname||'')+'</span>':'')+'</div>';
+    rows.forEach(function(r){
+      var cl=r.pct==null?'eq':r.pct>0.05?'up':r.pct<-0.05?'dn':'eq';
+      h+='<div class="dac-fx"><span class="n">'+r.n+(r.top?'<span class="gold" title="Record">'+dacI('trophy')+'</span>':'')+'</span>'
+        +'<span class="d '+cl+'">'+(r.pct==null?'1re fois':(cl==='up'?dacI('arrup'):cl==='dn'?dacI('arrdn'):'')+dacPct(r.pct))+'</span></div>';
+    });
+    h+='</div>';
+  }
+  if(side.length) h+='<div class="dac-fin-s dim">'+side.length+' bonus tent&#xE9;'+(side.length>1?'s':'')+' &#x2014; hors note, z&#xE9;ro malus</div>';
+  return h+'</div>';
+}
+
 // ── Rendu principal ──
 function asMoodClass(){
   if(AS.step!=='report') return '';
@@ -728,6 +1078,7 @@ function asRender(){
   else if(AS.step==='report') html=asRenderReport();
   var _newScreen=STEPS.renderScreen(body,html,renderKey,_asDir);
   _asDir='fwd';
+  if(AS.step==='setup'&&asDAC()){ try{ dacSeams(body); }catch(e){ console.warn('dacSeams',e); } } // DA Courant : lignes d'énergie
   if(AS.step==='report'&&_newScreen) animCountUpAll(body); // chiffres qui montent sur le bilan (pas à chaque bouton)
   var ov=document.getElementById('asOverlay');
   if(ov){
@@ -744,6 +1095,7 @@ function asRender(){
 // Header : grille 44 / 1fr / 44 → titre TOUJOURS centré. Sortie = icône nue à gauche,
 // à droite une colonne burger puis son.
 function asHeader(title,sub,showList){
+  if(asDAC()) return dacHeader(title,sub,showList);
   return '<div class="as-hdr">'
     +'<div class="as-hdr-left">'
     +'<button class="as-exit" onclick="asMinimize()" title="R&#xE9;duire &#x2014; la s&#xE9;ance continue">'+AS_EXIT_SVG+'</button>'
@@ -826,6 +1178,7 @@ function asSlideDots(n,cur,fnName){
 
 // ── Écran 1 : CHOIX DE LA SÉANCE (v2 01/08 — grandes cartes, une par séance) ──
 function asRenderSetup(){
+  if(asDAC()) return asRenderSetupC();
   var sel=AS.sel;
   var h=asHeader('LiveUp','c\'est quoi le programme ce soir&#x202F;?',false);
   h+='<div class="as-scroll">';
@@ -1535,6 +1888,7 @@ function asToReady(){
 
 // ── Écran 2 : prêt / motivation / ordre ──
 function asRenderReady(){
+  if(asDAC()) return asRenderReadyC();
   var h=asHeader('Pr&#xEA;t &#xE0; envoyer ?',AS.sname+' &#xB7; '+AS.exos.length+' exercices',false);
   h+='<div class="as-scroll as-center">';
   h+='<div class="as-hype-wrap"><div class="as-ready-hype">&#x1F525;</div>'
@@ -1654,13 +2008,19 @@ function asRenderExo(){
   var x=AS.exos[AS.cur];
   if(!x) return asRenderEnd();
   var sub='Exo '+(AS.cur+1)+'/'+AS.exos.length+' &#xB7; '+asElapsedMin()+' min';
-  var h=asHeader(AS.sname,sub,true);
+  var dac=asDAC()&&!(exoIsCardio(x.key)&&(AS.phase==='intro'||AS.phase==='work'||AS.phase==='ask')); // DA Courant (hors panneau cardio)
+  var _es='exercice '+(AS.cur+1)+' sur '+AS.exos.length;
+  var h=!dac?asHeader(AS.sname,sub,true)
+    :AS.phase==='intro'?asHeader(AS.sname,_es,true)
+    :AS.phase==='rest'?asHeader('Repos',x.name,true)
+    :AS.phase==='exorest'?asHeader('Exo termin&#xE9;',_es,true)
+    :asHeader(x.name,_es+' &#xB7; '+asElapsedMin()+'&#x202F;min',true);
   // Écrans série + timer : tout tient SANS scroll (retour Adrien 02/08)
   var fit=(AS.phase==='work'||AS.phase==='rest'||AS.phase==='exorest');
   // Cardio (19/10, cardio.js) : un seul panneau type de machine + paliers remplace intro, chrono et saisie
   var cardio=exoIsCardio(x.key)&&(AS.phase==='intro'||AS.phase==='work'||AS.phase==='ask');
   if(cardio) fit=false;
-  h+='<div class="as-scroll'+(AS.phase!=='intro'&&!cardio?' as-center':'')+(fit?' as-fit':'')+'" data-t="'+(x.t||'')+'">';
+  h+='<div class="as-scroll'+(AS.phase!=='intro'&&!cardio?' as-center':'')+(fit?' as-fit':'')+(dac?' dac-fit dac-ph-'+AS.phase:'')+'" data-t="'+(x.t||'')+'">';
   if(cardio) h+=asCardioPanelHtml(x);
   else if(AS.phase==='intro') h+=asRenderIntro(x);
   else if(AS.phase==='work') h+=asRenderWork(x);
@@ -1669,7 +2029,7 @@ function asRenderExo(){
   else if(AS.phase==='exorest') h+=asRenderRest(x,true);
   h+='</div>';
   h+=asDots();
-  if(!cardio) h+=asExoFoot(x);
+  if(!cardio) h+=dac?asExoFootC(x):asExoFoot(x);
   h+=asSheet();
   return h;
 }
@@ -1732,6 +2092,10 @@ function asRepsRow(x){
   if(!x||x.repT||exoIsCardio(x.key)) return '';
   var lc=null; try{ lc=loadCount(x.key,{key:x.key,sets:[]},{w:x.weight,r:x.gR}); }catch(e){}
   if(!lc||lc.lvl==null) return '';
+  if(asDAC()) return '<div id="as-reps-blk" class="dac-row"><span class="lab">Reps vis&#xE9;es<em>'+(x.gR!=null?'ton choix':'auto')+'</em></span>'
+    +'<div class="as-wrow small"><button class="as-wbtn" onclick="asChgR(-1)" aria-label="Palier de reps en dessous">&#x2212;</button>'
+    +'<input class="as-winput" id="asR" type="number" step="1" min="1" inputmode="numeric" value="'+lc.lvl+'" onblur="asSetR(this)" onkeydown="if(event.key===\'Enter\')this.blur()"/>'
+    +'<span class="as-wunit">reps</span><button class="as-wbtn plus" onclick="asChgR(1)" aria-label="Palier de reps au-dessus">+</button></div></div>';
   return '<div id="as-reps-blk"><div class="as-lbl" style="text-align:center;">Reps vis&#xE9;es <span class="as-lbl-hint">'+(x.gR!=null?'ton choix':'auto &#xB7; tes 5 derni&#xE8;res s&#xE9;ances')+' &#xB7; compteur de s&#xE9;ries</span></div>'
     +'<div class="as-wrow small">'
     +'<button class="as-wbtn" onclick="asChgR(-1)" aria-label="Palier de reps en dessous">&#x2212;</button>'
@@ -1760,6 +2124,7 @@ function asLcRefresh(x){
 // Intro en 3 slides : présentation → conseils → erreurs à éviter
 function asRenderIntro(x){
   asEvoSync(x);
+  if(asDAC()) return asRenderIntroC(x);
   var h='<div class="as-intro">';
   if(AS.introIdx===0){
     var hasImg=x.img&&IMGS[x.img];
@@ -1810,6 +2175,7 @@ function asStartExo(){ AS.phase='work'; AS.setIdx=asNextSetIdx(AS.exos[AS.cur]);
 function asRenderWork(x){
   asEnsureWorkTimer(x);
   asEvoSync(x);
+  if(asDAC()) return asRenderWorkC(x);
   var h='<div class="as-work">';
   var _wp=asDuoPartner(x);
   h+='<div class="as-exo-kicker">'+(_wp>=0?'&#x1F517; Duo avec '+AS.exos[_wp].name:AS.sname)+'</div>';
@@ -1954,6 +2320,7 @@ function asStopBonus(){
   else asGotoNextPending();
 }
 function asRenderAsk(x){
+  if(asDAC()) return asRenderAskC(x);
   var p=AS.pend||{reps:asDefReps(x),feel:null};
   var h='<div class="as-mini-timer'+(AS.restEnd?'':' off')+'">&#x23F1; <span id="as-mini-rest">'+formatTime(asRestRemain())+'</span> repos</div>';
   h+='<div class="as-exo-kicker">'+x.name+'</div>';
@@ -2094,6 +2461,7 @@ function asValidateSet(){
 function asStatBubble(x){ return exoStatsHTML(x.key,x.name); }
 function asRenderRest(x,inter){
   if(!inter) asEvoSync(x); // le poids affiché pour la prochaine série suit le plan d'évolution
+  if(asDAC()) return asRenderRestC(x,inter);
   var rem=asRestRemain();
   var C=2*Math.PI*54;
   var nxtIdx=inter?asPendingAfter():-1;

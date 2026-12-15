@@ -644,6 +644,8 @@ function asRenderReport(){
       +'<div class="as-grade-sum">Cardio enregistr&#xE9; &#x2014; il ne se note pas sur 20.'+(_cdOnly.cardio.type==='course'?' Ta sortie &#xAB;&#x202F;Courir&#x202F;&#xBB; de la semaine est coch&#xE9;e.':'')+'</div>'
       +asCardioTotalsHtml(_cdOnly.cardio)
       +'</div>';
+  } else if(view===0&&asDAC()){
+    h+=asRenderReportC0(g,gi,doneCt,skipCt,_eng,_side); // DA Courant (rendu seul, mêmes chiffres)
   } else if(view===0){
     h+='<div class="as-grade-wrap g-'+gi.cls+'">'
       +'<div class="as-grade-emoji anim-'+gi.anim+'">'+gi.emoji+'</div>'
