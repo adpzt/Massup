@@ -44,7 +44,7 @@ html.da-courant .cb-row[aria-expanded="true"] .cb-n small{display:none} /* la 1r
 html.da-courant .cb-act{flex:none;display:inline-flex;align-items:center;height:30px;padding:0 13px;border-radius:99px;background:var(--c-chip);font-size:13px;font-weight:500;white-space:nowrap}
 
 /* ══════════ 2. Liste du haut et carte « Bonjour » ══════════ */
-html.da-courant .cb-card{margin:8px 16px 0;padding:4px 16px;border-radius:22px;background:var(--c-glass);border:1px solid var(--gb);box-shadow:var(--c-hi);-webkit-backdrop-filter:var(--c-blur);backdrop-filter:var(--c-blur)}
+html.da-courant .cb-card{margin:8px 16px 0;padding:4px 16px;border-radius:22px;background:var(--c-glass);border:1px solid var(--gb);box-shadow:var(--c-hi);}
 html.da-courant .bl-topcard{margin:10px 16px}
 html.da-courant .bl-sit{padding:18px 16px!important}
 html.da-courant .bl-sit__name{font-size:34px;line-height:1.05;padding-bottom:6px;margin-bottom:-6px} /* sans rogner le bas du « j » */
@@ -147,7 +147,7 @@ html.da-courant .cb-nsep{padding:16px 0 8px;font-size:12.5px;font-weight:500;col
 html.da-courant .cb-more{appearance:none;display:block;width:100%;min-height:46px;padding:0;border:0;border-top:1px solid var(--bl-line);background:none;color:var(--mut);font-size:13px;font-weight:500;text-align:left;cursor:pointer}
 html.da-courant .cb-sec .bl-mel{padding:2px 0 18px;border-top:0}
 html.da-courant .cb-sec .bl-mel[hidden]{display:none}
-html.da-courant .bl-mel .pv-card{padding:0;border:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+html.da-courant .bl-mel .pv-card{padding:0;border:0;border-radius:0;background:none;box-shadow:none;}
 html.da-courant .bl-mel .pv-head{gap:12px;margin:0 0 12px}
 html.da-courant .bl-mel .pv-ava{display:none} /* la fleur est déjà dans le titre */
 html.da-courant .bl-mel .pv-head{padding-left:52px}
@@ -192,7 +192,7 @@ html.da-courant .bl-mel .pv-replay{min-height:34px;margin-top:10px;padding:0 13p
 /* ══════════ 8. Feuilles du bas : pesée, mensurations, nuit, créatine ══════════ */
 html.da-courant .bl-scrim{background:rgba(0,0,0,.6)}
 html.da-courant .bl-layer .bl-sheet{left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom)*.4);max-height:calc(92vh - 8px);padding:10px 18px calc(18px + env(safe-area-inset-bottom)*.4);border-radius:30px;
-  background:linear-gradient(180deg,rgba(33,35,42,.985),rgba(19,20,25,.99));border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 30px 80px -20px rgba(0,0,0,.9);-webkit-backdrop-filter:blur(28px) saturate(1.5);backdrop-filter:blur(28px) saturate(1.5)}
+  background:linear-gradient(180deg,rgba(33,35,42,.985),rgba(19,20,25,.99));border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 30px 80px -20px rgba(0,0,0,.9);}
 html.da-courant .bl-sheet__grab{width:38px;margin:0 auto 14px;background:rgba(255,255,255,.14)}
 html.da-courant .bl-sheet__t{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;letter-spacing:-.02em}
 html.da-courant .bl-sheet div>.bl-sheet__t[style]{justify-content:center}

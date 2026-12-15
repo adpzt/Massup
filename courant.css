@@ -21,7 +21,7 @@ html.da-courant{
   --bl-line:rgba(255,255,255,.07);
   --x-line:rgba(255,255,255,.07);
   --c-glass:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.022));
-  --c-blur:blur(22px) saturate(1.5);
+  --c-blur:none; /* 16/12 : le flou des cartes était refait à chaque image du fond animé (3 img/s sur iPhone 12) */
   --c-hi:inset 0 1px 0 rgba(255,255,255,.07);
   --c-dim:#8C8E98;
   --c-chip:rgba(255,255,255,.075);
@@ -69,7 +69,7 @@ html.da-courant .slbl{font-weight:600;letter-spacing:-.01em;text-transform:none}
 
 /* ══════════ 5. Verre (cartes) ══════════ */
 html.da-courant .bl-alerts,html.da-courant .bl-obj,html.da-courant .wn-card{background:var(--c-glass);border:1px solid var(--gb);
-  -webkit-backdrop-filter:var(--c-blur);backdrop-filter:var(--c-blur);box-shadow:var(--c-hi)}
+  box-shadow:var(--c-hi)}
 
 /* ══════════ 6. Bilan ══════════ */
 html.da-courant .bl-alerts{border-radius:22px;margin:6px 16px 0}
@@ -78,18 +78,21 @@ html.da-courant .bl-alert .bl-meta{font-weight:500;font-size:13px}
 /* carte du haut : « Bonjour Adrien » + J-20, contour dégradé qui tourne ; les objectifs deviennent une carte à part */
 html.da-courant .bl-topcard{background:none;border:0;box-shadow:none;overflow:visible;margin:10px 16px 6px}
 html.da-courant .bl-topcard>.bl-hr{display:none}
-@property --dac-ang{syntax:'<angle>';inherits:false;initial-value:0deg}
-@keyframes dac-spin{to{--dac-ang:360deg}}
+@keyframes dac-spin{to{transform:rotate(360deg)}}
 html.da-courant .bl-sit{position:relative;isolation:isolate;border-radius:24px;padding:18px 18px 20px!important;
   background:radial-gradient(120% 80% at 100% 0%,rgba(63,217,255,.13),transparent 55%),radial-gradient(90% 70% at 0% 0%,rgba(113,255,180,.10),transparent 55%),rgba(14,16,22,.92)}
 html.da-courant .bl-sit::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.3px;z-index:-1;pointer-events:none;
-  background:conic-gradient(from var(--dac-ang),#71FFB4,#3FD9FF,#5B7CFF,rgba(91,124,255,.12) 55%,rgba(113,255,180,.12) 80%,#71FFB4);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:dac-spin 9s linear infinite}
+  display:none}
+html.da-courant .dac-bord{position:absolute;inset:0;border-radius:inherit;padding:1.3px;z-index:-1;pointer-events:none;overflow:hidden;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude}
+html.da-courant .dac-bord>i{position:absolute;left:50%;top:50%;width:460px;height:460px;margin:-230px 0 0 -230px;will-change:transform;animation:dac-spin 9s linear infinite;
+  background:conic-gradient(#71FFB4,#3FD9FF,#5B7CFF,rgba(91,124,255,.12) 55%,rgba(113,255,180,.12) 80%,#71FFB4)}
+html:not(.da-courant) .dac-bord{display:none}
 html.da-courant .bl-sit__name{font-size:34px;font-weight:600;letter-spacing:-.035em}
 html.da-courant .bl-sit__name::before{content:"Bonjour "}
 html.da-courant .bl-pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:99px;background:rgba(113,255,180,.12);border:1px solid rgba(113,255,180,.35);color:var(--acc);font-size:12.5px;font-weight:600;box-shadow:none}
 html.da-courant .bl-sit .bl-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc);animation:dac-pulse 2.4s ease-in-out infinite}
-@keyframes dac-pulse{50%{box-shadow:0 0 0 5px rgba(113,255,180,0),0 0 10px rgba(113,255,180,.9)}}
+@keyframes dac-pulse{50%{opacity:.35;transform:scale(.7)}}
 html.da-courant .bl-hero{grid-template-columns:42% minmax(0,1fr);margin-top:22px;padding-top:20px;border-top:1px solid var(--bl-line)}
 html.da-courant .bl-hero .bl-lbl{display:none}
 html.da-courant .bl-hero__v{font-size:46px;margin-top:0;letter-spacing:-.05em}
@@ -177,7 +180,7 @@ html.da-courant .dac-enter.bl-page>*:nth-child(n+5),html.da-courant .dac-enter>.
 
 /* ══════════ 7. Mouvement réduit ══════════ */
 @media (prefers-reduced-motion:reduce){
-  html.da-courant .bg-fx::before,html.da-courant .bg-fx::after,html.da-courant .bl-sit::before,html.da-courant .bl-sit .bl-pill::before,html.da-courant .dac-enter *,html.da-courant .st-overlay-adrien .st-bars i,html.da-courant #inOverlay .in-bars i{animation:none}
+  html.da-courant .bg-fx::before,html.da-courant .bg-fx::after,html.da-courant .dac-bord>i,html.da-courant .bl-sit .bl-pill::before,html.da-courant .dac-enter *,html.da-courant .st-overlay-adrien .st-bars i,html.da-courant #inOverlay .in-bars i{animation:none}
 }
 
 /* ══════════ 9. Bascule Réglages › Design (visible dans les deux DA) ══════════ */
@@ -208,5 +211,12 @@ html.da-courant .bl-kids .bl-plus{font-size:18px;line-height:1}
 
 /* ══════════ 14. Aurore (courant.js, data-dmesh) ══════════ */
 html.da-courant [data-dmesh]{position:relative;overflow:hidden;isolation:isolate}
-html.da-courant .dac-cv{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;display:block;filter:blur(7px);transform:scale(1.14)} /* le flou efface le grain du 64 × 40 agrandi */
+html.da-courant .dac-cv{position:absolute;left:-16%;top:-16%;width:132%;height:132%;z-index:-2;pointer-events:none;display:block;will-change:transform}
+html.da-courant .dac-cv1{animation:dac-ma 19s ease-in-out infinite alternate}
+html.da-courant .dac-cv2{animation:dac-mb 13s ease-in-out infinite alternate}
+@keyframes dac-ma{0%{transform:translate3d(-7%,-5%,0) scale(1.04)}50%{transform:translate3d(6%,4%,0) scale(1.16)}100%{transform:translate3d(-3%,8%,0) scale(1.08)}}
+@keyframes dac-mb{0%{transform:translate3d(10%,6%,0) scale(1.1)}50%{transform:translate3d(-9%,-7%,0) scale(1)}100%{transform:translate3d(5%,-10%,0) scale(1.18)}}
+html.dac-cover .bg-fx{display:none}
+html.dac-cover #main-app *,html.dac-cover #main-app *::before,html.dac-cover #main-app *::after{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){html.da-courant .dac-cv{animation:none}}
 html:not(.da-courant) .dac-cv{display:none}

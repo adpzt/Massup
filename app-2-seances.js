@@ -13,6 +13,7 @@ function init(){
   initWeights();
   try{ weightsSeed1213(); }catch(e){ console.warn('[MASSUP] weightsSeed1213:',e); }
   try{ collaSeed1215(); }catch(e){ console.warn('[MASSUP] collaSeed1215:',e); }
+  try{ purgeTest1216(); }catch(e){ console.warn('[MASSUP] purgeTest1216:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -2201,6 +2202,22 @@ function weightsSeed1213(){
 }
 // 15/12 (Adrien) : collagène pris le lundi 14/12 → noté une seule fois (drapeau local), seulement si la semaine
 // n'a encore aucun collagène et si on est encore dans cette semaine. Le suivi démarre au 14/12 s'il n'avait pas de date.
+// 16/12 (Adrien : « tu supprimes la séance cardio et la séance push du mercredi, c'était des fausses pour tester ») :
+// les deux séances de 0 h 13 et 0 h 18, et leur ligne au journal de douleur. Une fois par appareil, avec tombstone
+// (même chemin que le bouton Supprimer) : elles ne reviennent ni du cloud ni d'un autre appareil.
+function purgeTest1216(){
+  var flag='massup_purgeTest1216'; try{ if(localStorage.getItem(flag)) return; }catch(e){}
+  var ids=['1797376408963','1797376704215'], n=0;
+  DB.logs=(DB.logs||[]).filter(function(l){ var k=l&&ids.indexOf(String(l.id))>=0; if(k) n++; return !k; });
+  if(!DB.deletedLogs) DB.deletedLogs=[];
+  ids.forEach(function(id){ if(DB.deletedLogs.indexOf(id)<0) DB.deletedLogs.push(id); });
+  if(Array.isArray(DB.painLog)) DB.painLog=DB.painLog.filter(function(p){
+    if(!p||p.date!=='2026-12-16'||!p.byLog) return true;
+    ids.forEach(function(id){ delete p.byLog[id]; });
+    return Object.keys(p.byLog).length>0||p.level>0||!!p.note||(p.zones||[]).length>0; });
+  saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
+  return n;
+}
 function collaSeed1215(){
   var flag='massup_collaSeed1215'; try{ if(localStorage.getItem(flag)) return; }catch(e){}
   if(todayStr()>'2026-12-20'||typeof nutWeekFill!=='function') return;

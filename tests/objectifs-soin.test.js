@@ -55,3 +55,20 @@ test("carte du jour : alternance PUSH / PULL, un LEGS au milieu ne la change pas
   assert.equal(L([{ date: "2026-12-14", sessions: ["s1"] }, { date: "2026-12-16", sessions: ["s2"] }]), "s1");
   assert.equal(L([]), "s1");
 });
+
+test("les deux fausses séances du 16/12 partent avec leur tombstone, rien d'autre", () => {
+  run("localStorage.removeItem('massup_purgeTest1216'); DB.deletedLogs=[]; DB.logs=[{id:1797359851497,date:'2026-12-15',sessions:['s2']},{id:1797376408963,date:'2026-12-16',sessions:[]},{id:'1797376704215',date:'2026-12-16',sessions:['s1']}];"
+    +"DB.painLog=[{date:'2026-12-15',level:2,zones:['coude'],byLog:{'1797359851497':{level:2}}},{date:'2026-12-16',level:0,zones:[],note:'',byLog:{'1797376408963':{level:0},'1797376704215':{level:0}}}];");
+  assert.equal(run("purgeTest1216()"), 2);
+  assert.equal(run("DB.logs.length"), 1);
+  assert.equal(run("DB.painLog.length"), 1);
+  assert.equal(run("DB.deletedLogs.length"), 2);
+  assert.equal(run("purgeTest1216()"), undefined, "une seule fois");
+});
+
+test("créatine : −3 par jour sans prise, +4 net avec 5 g", () => {
+  run("DB.profile.creaStart={date:'2026-12-01',pct:50}; DB.nutrition={}; ensureNutriDay('2026-12-02').crea=0; ensureNutriDay('2026-12-03').crea=5;");
+  assert.equal(run("Math.round(CREA.LOSS)"), 3);
+  assert.equal(run("Math.round(creaGain(5)-CREA.LOSS)"), 4);
+  assert.equal(run("Math.round(creaGain(10)-CREA.LOSS)"), 9);
+});

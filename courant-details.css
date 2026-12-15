@@ -29,7 +29,7 @@ html.da-courant .dcd-top__t b{display:block;font-size:15px;font-weight:600;lette
 html.da-courant .dcd-top__t small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* pages qui défilent en entier (Nutrition, Note) : l'en-tête reste en haut, sur un voile flouté */
 html.da-courant #inBody>.dcd-top,html.da-courant .dcd-npage>.dcd-top{position:sticky;top:0;z-index:5;margin:0 -16px 8px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px}
-html.da-courant #inBody>.dcd-top::before,html.da-courant .dcd-npage>.dcd-top::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;pointer-events:none;background:rgba(5,6,8,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
+html.da-courant #inBody>.dcd-top::before,html.da-courant .dcd-npage>.dcd-top::before{content:"";position:absolute;inset:0 0 -14px;z-index:-1;pointer-events:none;background:rgba(5,6,8,.72);-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
 html.da-courant .dcd-ib{width:40px;height:40px;padding:0;border:0;border-radius:50%;background:var(--c-chip);color:var(--txt);display:grid;place-items:center;cursor:pointer;flex:none;transition:transform .15s}
 html.da-courant .dcd-ib:active{transform:scale(.92)}
 html.da-courant .dcd-ib--void{background:none}
@@ -42,7 +42,7 @@ html.da-courant .dcd-ib--sm .dcd-i{width:16px;height:16px}
 /* ══════════ 3. Cartes en verre ══════════
    (sans flou d'arrière-plan : le fond est déjà un dégradé doux, et le flou recalculé à chaque image coûterait cher à l'iPhone) */
 html.da-courant .dcd-card,html.da-courant .dcd-stat,html.da-courant #sleepOverlay .slp-advice{
-  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.026));border:1px solid var(--gb);box-shadow:var(--c-hi);-webkit-backdrop-filter:none;backdrop-filter:none}
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.026));border:1px solid var(--gb);box-shadow:var(--c-hi);}
 html.da-courant .dcd-card{border-radius:22px;padding:16px;margin:0 0 10px;min-width:0;opacity:1}
 html.da-courant .dcd-lab{min-width:0;font-size:13px;font-weight:500;color:var(--mut)}
 html.da-courant .dcd-sub{display:block;margin:4px 0 0;font-size:13px;font-weight:500;line-height:1.4;color:var(--mut)}

@@ -42,7 +42,7 @@ html.da-courant .gg-btn .dai{width:19px;height:19px;vertical-align:0}
 html.da-courant .sgrid-main,html.da-courant .sgrid-mini{gap:8px;margin-bottom:10px}
 html.da-courant .sc[data-t]{position:relative;display:flex;flex-direction:column;min-height:96px;padding:14px 14px 12px;border-radius:20px;
   background:radial-gradient(130% 100% at 0% 0%,color-mix(in srgb,var(--c) 13%,transparent),transparent 60%),linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
-  border:1px solid rgba(255,255,255,.08);box-shadow:var(--c-hi);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);transition:border-color .2s,background .2s,transform .15s}
+  border:1px solid rgba(255,255,255,.08);box-shadow:var(--c-hi);transition:border-color .2s,background .2s,transform .15s}
 html.da-courant .sc[data-t].active{transform:none;box-shadow:var(--c-hi);border-color:color-mix(in srgb,var(--c) 50%,transparent);
   background:radial-gradient(130% 100% at 0% 0%,color-mix(in srgb,var(--c) 26%,transparent),color-mix(in srgb,var(--c) 6%,transparent) 70%),linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02))}
 html.da-courant .sc[data-t]:active{transform:scale(.98)}
@@ -57,7 +57,7 @@ html.da-courant .dac-today{font-size:11px;font-weight:600;color:var(--c);border:
 
 /* ══════════ 4. Panneau des exos : une carte de verre, une flèche vers la tuile ══════════ */
 html.da-courant #panels .panel.active{position:relative;margin:4px 0 10px;padding:6px 10px;border-radius:22px;background:var(--c-glass);border:1px solid var(--gb);
-  -webkit-backdrop-filter:var(--c-blur);backdrop-filter:var(--c-blur);box-shadow:var(--c-hi);animation:dac-rise .35s cubic-bezier(.2,.8,.2,1) both}
+  box-shadow:var(--c-hi);animation:dac-rise .35s cubic-bezier(.2,.8,.2,1) both}
 html.da-courant #panels .panel.active::before{content:"";position:absolute;top:-6px;left:calc(25% - 6px);width:12px;height:12px;background:inherit;border-left:1px solid var(--gb);border-top:1px solid var(--gb);
   transform:rotate(45deg);-webkit-clip-path:polygon(0 0,100% 0,0 100%);clip-path:polygon(0 0,100% 0,0 100%)}
 html.da-courant #view-seances:has(.sc.active:nth-child(2)) #panels .panel.active::before{left:calc(75% - 6px)}

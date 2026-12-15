@@ -831,16 +831,11 @@ function dacSeams(root){
   var old=box.querySelector('.dac-seams'); if(old) old.parentNode.removeChild(old);
   var bs=Array.prototype.slice.call(box.querySelectorAll('.dac-band,.cdc-band')), W=box.clientWidth, H=box.clientHeight;
   if(!W||!H||bs.length<2) return;
-  var defs='<defs><filter id="dacSgl" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="2"/></filter>', body='';
+  var h='', ang=Math.atan2(-22,W)*180/Math.PI, len=Math.sqrt(W*W+22*22);
   bs.slice(0,-1).forEach(function(b,i){
-    var B=b.offsetTop+b.offsetHeight, pts='0,'+B+' '+W+','+(B-22), c1=b.getAttribute('data-col'), c2=bs[i+1].getAttribute('data-col'), dl='animation-delay:-'+(i*0.45).toFixed(2)+'s';
-    defs+='<linearGradient id="dacSg'+i+'" x1="0" x2="1"><stop offset="0" stop-color="'+c1+'"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="'+c2+'"/></linearGradient>';
-    body+='<polyline points="'+pts+'" fill="none" stroke="url(#dacSg'+i+')" stroke-width="4" opacity=".35" filter="url(#dacSgl)"/>'
-      +'<polyline points="'+pts+'" fill="none" stroke="url(#dacSg'+i+')" stroke-width="1.6"/>'
-      +'<polyline class="dac-seam-run" points="'+pts+'" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" style="'+dl+'" filter="url(#dacSgl)"/>'
-      +'<polyline class="dac-seam-run" points="'+pts+'" fill="none" stroke="#fff" stroke-width="1.4" stroke-linecap="round" style="'+dl+'"/>';
+    h+='<i style="top:'+(b.offsetTop+b.offsetHeight-.8).toFixed(1)+'px;width:'+len.toFixed(1)+'px;transform:rotate('+ang.toFixed(3)+'deg);--a:'+b.getAttribute('data-col')+';--b:'+bs[i+1].getAttribute('data-col')+'"><b style="animation-delay:-'+(i*.5).toFixed(2)+'s"></b></i>';
   });
-  box.insertAdjacentHTML('beforeend','<svg class="dac-seams" viewBox="0 0 '+W+' '+H+'" aria-hidden="true">'+defs+'</defs>'+body+'</svg>');
+  box.insertAdjacentHTML('beforeend','<span class="dac-seams" aria-hidden="true">'+h+'</span>');
 }
 
 // ── Prêt : nom en grand, « N séries · ~durée », liste numérotée (poignées à droite, même glisser-déposer) ──

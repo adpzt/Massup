@@ -18,13 +18,12 @@ html.da-courant .cdc-cta{position:relative;overflow:hidden;flex:1;min-width:0;he
   background:linear-gradient(135deg,color-mix(in srgb,var(--cdc-cta) 78%,#fff),var(--cdc-cta) 50%,color-mix(in srgb,var(--cdc-cta) 82%,#000))!important;
   box-shadow:0 14px 34px -14px var(--cdc-cta),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,opacity .2s}
 /* reflet qui passe : animé par la position du fond (un transform élargirait la zone de défilement du bouton) */
-html.da-courant .cdc-cta::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.4) 50%,transparent 60%) no-repeat;
-  background-size:300% 100%;background-position:100% 0;animation:cdc-shine 4s ease-in-out infinite}
-@keyframes cdc-shine{0%{background-position:100% 0}55%,100%{background-position:0 0}}
+html.da-courant .cdc-cta::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.4) 50%,transparent 65%);
+  transform:translateX(-110%);will-change:transform;animation:dac-shine 4s ease-in-out infinite}
 html.da-courant .cdc-cta:active{transform:scale(.98)}
 html.da-courant .cdc-cta.wait{opacity:.6}
 html.da-courant .cdc-sq{flex:none;width:62px;height:62px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.08)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);}
 html.da-courant .cdc-gh{flex:1;min-width:0;height:48px;border-radius:18px;background:var(--cdc-ghost)!important;font-size:15px!important;font-weight:500;color:var(--cdc-txt)!important}
 html.da-courant .cdc-lab{font-size:13px;font-weight:500;color:var(--cdc-mut)}
 html.da-courant .cdc-pill{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.92);color:#0B0B0D;font-size:12.5px;font-weight:600;white-space:nowrap}
@@ -129,7 +128,7 @@ html.da-courant .cdc-acts{display:flex;justify-content:center;gap:8px;margin-top
 html.da-courant .cdc-acts button{height:34px;padding:0 14px;border-radius:99px;background:var(--cdc-ghost)!important;font-size:13px!important;font-weight:500;color:var(--cdc-txt)!important}
 html.da-courant .cdc-edit{margin-top:10px}
 html.da-courant .cdc-nx{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:20px;background:var(--cdc-card);border:1px solid var(--cdc-line);
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 html.da-courant .cdc-nx .cdc-lab{flex:1;min-width:0}
 html.da-courant .cdc-nx .cdc-lab b{display:block;color:var(--cdc-txt);font-size:15px;font-weight:600;margin-top:2px}
 html.da-courant .cdc-nx-v{font-size:15px;font-weight:600;white-space:nowrap}
@@ -140,7 +139,7 @@ html.da-courant .cdc-seg button{flex:1;height:36px;border-radius:99px;background
 html.da-courant .cdc-seg button.on{background:var(--cdc-txt)!important;color:#0B0B0D!important}
 html.da-courant .cdc-sfl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 html.da-courant .cdc-f{display:flex;flex-direction:column;min-width:0;margin:0;border-radius:14px;background:var(--cdc-card);border:1px solid var(--cdc-line);padding:9px 10px;
-  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 html.da-courant .cdc-f:focus-within{border-color:color-mix(in srgb,var(--cdc-c) 60%,transparent)}
 html.da-courant .cdc-f .cdc-lab{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.da-courant .cdc-fv{display:flex;align-items:baseline;gap:3px;min-width:0;margin-top:4px}

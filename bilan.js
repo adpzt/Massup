@@ -398,7 +398,7 @@ var BILAN=(function(){
     var kcal=kc!=null
       ? '<button type="button" class="bl-hero__it" onclick="INTAKE.open()"><div class="bl-lbl">🍽️ kcal · 15 jours</div><div class="bl-num bl-hero__v"><span class="bl-hero-txt">'+nf(kc)+'</span><span class="bl-unit dac-only">kcal</span></div><div class="bl-hero__s bl-mut"><span class="daa-only">sur '+nf(goal)+' · '+Math.round(kc/goal*100)+NB+'%</span><span class="dac-only">moyenne sur 15 jours</span></div></button>'
       : '<div class="bl-hero__it"><div class="bl-lbl">🍽️ kcal · 15 jours</div><div class="bl-num bl-hero__v bl-mut">—</div><div class="bl-hero__s bl-mut">rien de Yazio</div></div>';
-    return '<section class="bl-sit"><div class="bl-sit__top"><h1 class="bl-sit__name">'+esc(name)+'</h1><span class="bl-pill">'+(prv?sa.lbl+' · aperçu':'<span class="daa-only">'+sa.lbl+' · </span>J-'+j)+'</span></div><div class="bl-hero">'+poids+kcal+'</div></section>';
+    return '<section class="bl-sit"><span class="dac-bord" aria-hidden="true"><i></i></span><div class="bl-sit__top"><h1 class="bl-sit__name">'+esc(name)+'</h1><span class="bl-pill">'+(prv?sa.lbl+' · aperçu':'<span class="daa-only">'+sa.lbl+' · </span>J-'+j)+'</span></div><div class="bl-hero">'+poids+kcal+'</div></section>';
   }
 
   // 23/11 (Adrien : « attendre pour collagène et vitamine D3, je n'ai pas encore reçu ») : chaque complément démarre le
@@ -417,10 +417,14 @@ var BILAN=(function(){
     var t=today(), p=creaAt(t);
     if(p==null) return '';
     var W=creaWeek(rankMonday(t)), m=W?W.mon:p, c=CREA_CLS[creaColor(p)], pr=Math.round(p), d=Math.round(p-m);
+    // 16/12 (Adrien : « moins 3 % par jour, mais des fois tu mets −1 ») : le calcul est juste (−3 par jour, +7 par prise),
+    // mais ce chiffre était l'écart depuis LUNDI. En Premium : l'effet d'AUJOURD'HUI (−3 sans prise, +4 à 5 g, +9 à 10 g).
+    var day=document.documentElement.classList.contains('da-courant'), hier=day?creaAt(rankAddDays(t,-1)):null;
+    if(hier!=null){ m=hier; d=pr-Math.round(hier); }
     var lo=Math.min(p,m), hi=Math.max(p,m);
     var seg=d>0?'<i class="bl-cbar__up" style="left:'+lo.toFixed(1)+'%;width:'+(hi-lo).toFixed(1)+'%"></i>'
       :d<0?'<i class="bl-cbar__down" style="left:'+lo.toFixed(1)+'%;width:'+(hi-lo).toFixed(1)+'%"></i>':'';
-    var dl=d>0?'+'+d+' cette semaine':d<0?'−'+(-d)+' cette semaine':'stable cette semaine';
+    var per=hier!=null?' aujourd’hui':' cette semaine', dl=d>0?'+'+d+per:d<0?'−'+(-d)+per:'stable'+per;
     return '<button type="button" class="bl-cbar '+c+'" onclick="BILAN.sheet(\'crea\')" aria-label="Réserve de créatine : '+pr+' %, '+dl+'. Voir le détail">'
       +'<span class="bl-obj__e" aria-hidden="true">🔋</span>'
       +'<span class="bl-cbar__trk"><i class="bl-cbar__base" style="width:'+Math.max(lo,2).toFixed(1)+'%"></i>'+seg+'<b aria-hidden="true"></b></span>'

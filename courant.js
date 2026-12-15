@@ -102,7 +102,16 @@
     });
   }
   var queued=false;
-  function run(){ queued=false; if(!on()) return; sprite(); try{ meshes(); }catch(e){ console.warn('dac mesh',e); } document.querySelectorAll(ROOTS.join(',')).forEach(swap); }
+  // Un écran plein (LiveUp, détail, note…) recouvre l'app : le fond et les animations du dessous s'arrêtent
+  var COVER='.as-overlay,.bl-overlay', seen=[];
+  function cover(){
+    var c=false; [].forEach.call(document.querySelectorAll(COVER),function(o){
+      if(seen.indexOf(o)<0){ seen.push(o); try{ new MutationObserver(cover).observe(o,{attributes:true,attributeFilter:['class','style']}); }catch(e){} }
+      if(o.isConnected&&o.getClientRects().length) c=true; });
+    seen=seen.filter(function(o){ return o.isConnected; });
+    document.documentElement.classList.toggle('dac-cover',c&&on());
+  }
+  function run(){ queued=false; try{ cover(); }catch(e){} if(!on()) return; sprite(); try{ meshes(); }catch(e){ console.warn('dac mesh',e); } document.querySelectorAll(ROOTS.join(',')).forEach(swap); }
   window.dacIcons=function(){ if(!queued){ queued=true; requestAnimationFrame(run); } };
 
   // ── 1 bis. Aurore animée (16/12, la même que la maquette validée) : <… data-dmesh="push|pull|legs|oth|maison|run|sig|walk|gold">
@@ -115,18 +124,21 @@
     walk:['#03090C','#3FD9FF','#2FE3C0','#1E9BF0','#5BE0FF','#12B5A8']};
   function rgba(h,a){ var n=parseInt(h.slice(1),16); return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')'; }
   function mesh(el,ix){
-    var k=el.getAttribute('data-dmesh'), p=PAL[k]||PAL.sig, c=document.createElement('canvas'), W=64, H=40, x=c.getContext&&c.getContext('2d'), seed=k.length+ix*3;
-    if(!x) return; c.width=W; c.height=H; c.className='dac-cv'; c.setAttribute('aria-hidden','true'); el.insertBefore(c,el.firstChild); el.setAttribute('data-dm-on','1');
+    var k=el.getAttribute('data-dmesh'), p=PAL[k]||PAL.sig, r=el.getBoundingClientRect(), seed=k.length+ix*3, t=12+((seed*7)%40);
+    if(r.width<4||r.height<4) return; // pas encore affiché : au prochain passage
+    el.setAttribute('data-dm-on','1');
+    var W=Math.max(48,Math.round(r.width/3)), H=Math.max(32,Math.round(r.height/3));
     var bl=p.slice(1).map(function(col,i){ return {col:col,r:.55+((i*37+seed)%7)/14,ax:.35+((i*13)%5)/12,ay:.3+((i*29)%5)/12,fx:.11+i*.031,fy:.083+i*.027,ph:i*1.7+seed,cx:((i*.23)+.1)%1,cy:((i*.41)+.2)%1}; });
-    var run=false,last=0,io=null,t0=performance.now()-((seed*7919)%60000);
-    function draw(now){ var t=(now-t0)/1000; x.globalCompositeOperation='source-over'; x.fillStyle=p[0]; x.fillRect(0,0,W,H); x.globalCompositeOperation='lighter';
-      bl.forEach(function(b,i){ var bx=(b.cx+Math.sin(t*b.fx+b.ph)*b.ax)*W, by=(b.cy+Math.cos(t*b.fy+b.ph*.7)*b.ay)*H, r=b.r*W*(.85+.15*Math.sin(t*.2+i)), g=x.createRadialGradient(bx,by,0,bx,by,r);
-        g.addColorStop(0,rgba(b.col,.55)); g.addColorStop(.55,rgba(b.col,.16)); g.addColorStop(1,rgba(b.col,0)); x.fillStyle=g; x.fillRect(0,0,W,H); }); }
-    function loop(now){ if(!run) return; if(!c.isConnected){ run=false; if(io) io.disconnect(); return; } if(now-last>33){ draw(now); last=now; } requestAnimationFrame(loop); }
-    draw(performance.now());
-    if(RM||typeof IntersectionObserver==='undefined') return;
-    io=new IntersectionObserver(function(e){ var v=e[e.length-1].isIntersecting; if(v&&!run){ run=true; requestAnimationFrame(loop); } else if(!v) run=false; if(!c.isConnected) io.disconnect(); });
-    io.observe(el);
+    [[0,2,4],[1,3]].forEach(function(set,n){
+      var c=document.createElement('canvas'), x=c.getContext&&c.getContext('2d'); if(!x) return;
+      c.width=W; c.height=H; c.className='dac-cv dac-cv'+(n+1); c.setAttribute('aria-hidden','true'); c.style.animationDelay='-'+((seed*3.7+n*9)%30).toFixed(1)+'s';
+      if(!n){ x.fillStyle=p[0]; x.fillRect(0,0,W,H); }
+      x.globalCompositeOperation='lighter';
+      set.forEach(function(q){ var b=bl[q]; if(!b) return; var R=b.r*W*.82*(.85+.15*Math.sin(t*.2+q)), sy=H/W/.625;
+        x.save(); x.translate((b.cx+Math.sin(t*b.fx+b.ph)*b.ax)*W,(b.cy+Math.cos(t*b.fy+b.ph*.7)*b.ay)*H); x.scale(1,Math.max(.6,Math.min(1.6,sy)));
+        var g=x.createRadialGradient(0,0,0,0,0,R); g.addColorStop(0,rgba(b.col,.66)); g.addColorStop(.5,rgba(b.col,.2)); g.addColorStop(1,rgba(b.col,0)); x.fillStyle=g; x.fillRect(-2*W,-4*H,4*W,8*H); x.restore(); });
+      el.insertBefore(c,el.firstChild&&n?el.firstChild.nextSibling:el.firstChild);
+    });
   }
   function meshes(){ [].forEach.call(document.querySelectorAll('[data-dmesh]:not([data-dm-on])'),mesh); }
 
