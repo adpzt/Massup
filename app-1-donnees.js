@@ -478,13 +478,20 @@ var WARMUP = {
   ]}
 };
 
+// Les textes ci-dessus sont sans accents : remis à l'affichage dans le design Premium (Graphite reste tel quel)
+function dacAccents(t){
+  return [[/\bepaule/g,"épaule"],[/\bEtirement/g,"Étirement"],[/\betirement/g,"étirement"],[/arriere/g,"arrière"],[/croisee/g,"croisée"],[/tendu croise\b/g,"tendu croisé"],
+    [/chaque cote\b/g,"chaque côté"],[/\bserie/g,"série"],[/ a poids leger/g," à poids léger"],[/\becartes/g,"écartés"],[/\brelache/g,"relâche"],[/ x 15/g," × 15"],[/(\d)(s|kg)\b/g,"$1\u00A0$2"]]
+    .reduce(function(s,r){ return s.replace(r[0],r[1]); },t);
+}
 function buildWarmup(sid,t){
   var w=WARMUP[t]; if(!w) return "";
+  var A=(typeof dacOn==='function'&&dacOn())?dacAccents:String;
   var steps=w.steps.map(function(s){
     return "<div class=\"warmup-step\"><div class=\"ws-num\">"+s.n+"</div>"
-      +"<div class=\"ws-content\"><div class=\"ws-title\">"+s.title+"</div>"
-      +"<div class=\"ws-detail\">"+s.detail+"</div>"
-      +"<div class=\"ws-time\">"+s.time+"</div></div></div>";
+      +"<div class=\"ws-content\"><div class=\"ws-title\">"+A(s.title)+"</div>"
+      +"<div class=\"ws-detail\">"+A(s.detail)+"</div>"
+      +"<div class=\"ws-time\">"+A(s.time)+"</div></div></div>";
   }).join("");
   return "<button class=\"warmup-btn\" id=\"wubtn-"+sid+"\" onclick=\"toggleWarmup('"+sid+"')\">"
     // DA « Courant » (16/12) : « Échauffement » + « 5 min · 4 mouvements » ; Actuel inchangé (page reconstruite à chaque bascule)
