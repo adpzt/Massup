@@ -328,6 +328,8 @@ var BILAN=(function(){
   }
   function objectivesHtml(B0){
     var mon=rankMonday(today()), o=nutObjectives(mon), t=today();
+    // 16/12 (Adrien, DA « Courant ») : Plats maison porte D3 + zinc, Shaker porte créatine + son contenu, toujours dépliés
+    var DAC=document.documentElement.classList.contains('da-courant');
     var run=Math.max(nutWeekCount('run',mon),runWeekAuto(mon));
     // Ordre (Adrien, 26-27/11) : 🔋 réserve · 💊 créatine /7 · plats maison · shaker (dépliable : lait, kiwi, collagène) ·
     // zinc · D3 · courir. Zinc / D3 : 1 par jour, hors note, d'office dès le 30/11. 29/11 : pas d'« huile oméga 3 »
@@ -349,14 +351,14 @@ var BILAN=(function(){
     // 26/11 (Adrien) : section repliable, PLIÉE à chaque ouverture de l'app (état en mémoire seulement)
     var head='<button type="button" class="bl-obj__head" aria-expanded="'+S.obj+'" aria-controls="blObj" onclick="BILAN.toggle(\'obj\')"><span class="bl-obj__ht"><span class="bl-sec__t"><span aria-hidden="true">🎯</span>Objectifs de la semaine</span>'+(S.obj?'':'<span class="bl-obj__sum">'+objSummary(rows)+'</span>')+'</span><span class="bl-fold__i" aria-hidden="true">›</span></button>';
     if(!S.obj) return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'</section>';
-    return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'<div id="blObj">'+creaHtml()+creaRow(mon)+rows.map(function(r){
+    var one=function(r){
       var k=r[0],v=r[3],g=r[4],done=v>=supplOkAt(k,g), cls=done?'is-done':v===0?'is-zero':''; // 13/12 : D3 atteinte dès 5/7
       if(r[5]==='wait') return waitRow(r);
       if(r[5]==='early') return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0"><div class="bl-obj__n">'+r[2]+'</div><div class="bl-obj__s">compte dès lundi '+dshort(SUPPL_FROM[k])+'</div></div>'
         +valHtml(k,v,7,r[2],v===0?'is-zero':'')
         +'<button type="button" class="bl-plus'+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+r[2]+' ('+v+' cette semaine)"'+(v>=7?' disabled':'')+'>+</button></div>';
-      var nm=k==='shaker'?'<button type="button" class="bl-obj__n bl-obj__nb" aria-expanded="'+S.shk+'" aria-controls="blShk" onclick="BILAN.toggle(\'shk\')">'+r[2]+'<span class="bl-fold__i" aria-hidden="true">›</span><span class="bl-sr"> : voir lait, kiwi, collagène</span></button>':'<div class="bl-obj__n">'+r[2]+'</div>';
-      var sub=k==='shaker'&&S.shk?shakerSubHtml(mon):'';
+      var nm=k==='shaker'&&!DAC?'<button type="button" class="bl-obj__n bl-obj__nb" aria-expanded="'+S.shk+'" aria-controls="blShk" onclick="BILAN.toggle(\'shk\')">'+r[2]+'<span class="bl-fold__i" aria-hidden="true">›</span><span class="bl-sr"> : voir lait, kiwi, collagène</span></button>':'<div class="bl-obj__n">'+r[2]+'</div>';
+      var sub=k==='shaker'&&S.shk&&!DAC?shakerSubHtml(mon):'';
       // 27/11 (Adrien) : Shaker désactivé tant que lait Alpro + collagène ne sont pas là — ni +, ni note ; le kiwi reste dans le dépliant
       if(r[5]==='off') return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-obj__s">'+(supplGot('lait')&&supplGot('colla')?'compte dès lundi '+dshort(supplStartOf('lait')>supplStartOf('colla')?supplStartOf('lait'):supplStartOf('colla')):'désactivé · en attente')+'</div></div></div>'+sub;
       var cap=r[5]?nutTapMax(k):g;
@@ -367,7 +369,15 @@ var BILAN=(function(){
         +(full?'<button type="button" class="bl-plus bl-plus--soft" onclick="BILAN.reset(\''+k+'\')" aria-label="Remettre à 0 · '+r[2]+' ('+v+' sur '+g+')">↺</button>'
           :r[5]?'<button type="button" class="bl-plus'+(k==='run'?' bl-plus--soft':'')+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+r[2]+' ('+v+' sur '+g+')"'+(v>=cap?' disabled':'')+'>+</button>'
           :'<span class="bl-obj__auto" aria-label="automatique">'+(done?'✓':'')+'</span>')+'</div>'+sub;
-    }).join('')+'</div></section>';
+    };
+    var list;
+    if(DAC){
+      var by={}; rows.forEach(function(r){ by[r[0]]=r; });
+      var kids=function(h){ return '<div class="bl-kids">'+h+'</div>'; };
+      list=one(by.maison)+kids(one(by.vitd)+one(by.zinc))+one(by.shaker)+kids(creaRow(mon)+shakerSubHtml(mon))
+        +rows.filter(function(r){ return ['maison','zinc','vitd','shaker'].indexOf(r[0])<0; }).map(one).join('');
+    } else list=creaRow(mon)+rows.map(one).join('');
+    return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'<div id="blObj">'+creaHtml()+list+'</div></section>';
   }
 
   // Étiquette d'une macro (règles d'INTAKE : min, cible 70 g / 80 g max pour les lipides, max)

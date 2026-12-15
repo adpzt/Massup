@@ -245,6 +245,9 @@ const MELATI = [
   ['a_bilan','a_seances','a_progression','a_settings','a_note_v5','a_bilan_obj_full','a_liveup','a_fs_intro','a_fs_work','a_lc_rest','a_report_note','a_run_intro','a_exo_reps'].forEach(function(n){
     var b=ADRIEN.find(function(x){ return x[0]===n; }); if(b) ADRIEN.push(['c'+n.slice(1), [DA].concat(b[1]), b[2]]);
   }); })();
+// (16/12) Écrans Courant par zone, un fichier chacun (pas de conflit entre chantiers) : dev/ui/screens_courant_<zone>.js
+try{ require('fs').readdirSync(__dirname).filter(function(f){ return /^screens_courant_.*\.js$/.test(f); }).sort().forEach(function(f){
+  (require('./'+f)||[]).forEach(function(x){ ADRIEN.push(x); }); }); }catch(e){ console.warn('screens_courant', e.message); }
 module.exports = {
   adrien: { page: 'index.html', seed: 'adrienSeed', list: ADRIEN },
   melati: { page: 'melati.html', seed: 'melatiSeed', list: MELATI },

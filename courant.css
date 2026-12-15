@@ -34,7 +34,8 @@ html.da-courant .as-timer,html.da-courant .cal-grid,html.da-courant table{font-v
 
 /* ══════════ 2. Fond : noir qui respire avec un bleu profond ══════════ */
 html.da-courant .bg-fx{background:none!important}
-html.da-courant .bg-fx::before,html.da-courant .bg-fx::after{content:"";display:block!important;position:absolute;inset:-25%;pointer-events:none}
+/* style.css donne au calque une taille fixe (60vmax) : on l'annule, sinon le dégradé est coupé net */
+html.da-courant .bg-fx::before,html.da-courant .bg-fx::after{content:"";display:block!important;position:absolute;top:-25%;right:-25%;bottom:-25%;left:-25%;width:auto;height:auto;pointer-events:none;will-change:transform}
 html.da-courant .bg-fx::before{background:radial-gradient(38% 30% at 22% 18%,rgba(46,98,220,.30),transparent 70%),radial-gradient(42% 34% at 82% 52%,rgba(24,150,190,.18),transparent 70%),radial-gradient(46% 36% at 30% 92%,rgba(80,64,210,.20),transparent 70%);animation:dac-drift 26s ease-in-out infinite alternate}
 html.da-courant .bg-fx::after{background:radial-gradient(30% 26% at 70% 12%,rgba(60,120,255,.16),transparent 70%),radial-gradient(34% 30% at 12% 62%,rgba(30,200,220,.10),transparent 70%);animation:dac-drift2 19s ease-in-out infinite alternate}
 @keyframes dac-drift{0%{transform:translate3d(0,0,0) scale(1);opacity:.55}50%{transform:translate3d(5%,4%,0) scale(1.1);opacity:1}100%{transform:translate3d(-4%,6%,0) scale(1.04);opacity:.7}}
@@ -125,9 +126,58 @@ html.da-courant .cue .cuelbl{color:var(--acc)}
 html.da-courant .sbbl span{color:#8EC1FF}
 html.da-courant .mv-nav-btn:disabled{opacity:.55}
 
+/* ══════════ 10. Icônes fines (courant.js remplace les emoji) ══════════ */
+html.da-courant .dai{width:1.05em;height:1.05em;display:inline-block;vertical-align:-.16em;fill:none;stroke:var(--dc,currentColor);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+html.da-courant .dai-w{display:contents}
+/* emoji seul dans sa case (alertes, titres repliables, colonne d'icône des objectifs) : puce carrée teintée */
+html.da-courant .bl-alert>.dai-host,html.da-courant .bl-fold>.dai-host,html.da-courant .bl-obj__e.dai-host,html.da-courant .bl-sec__t>.dai-host,html.da-courant .bl-shk__r>.dai-host{
+  width:30px;height:30px;border-radius:10px;display:inline-grid;place-items:center;background:color-mix(in srgb,var(--dc) 16%,transparent);font-size:0}
+html.da-courant .dai-host .dai{width:17px;height:17px;vertical-align:0}
+html.da-courant .bl-sec__t>.dai-host{flex:none}
+html.da-courant .bl-shk__r>.dai-host{width:26px;height:26px;border-radius:9px}
+html.da-courant .bl-shk__r>.dai-host .dai{width:15px;height:15px}
+
+/* ══════════ 11. Objectifs imbriqués (bilan.js, Courant) ══════════ */
+html.da-courant .bl-kids{margin:-4px 0 6px 14px;padding-left:12px;border-left:1.5px solid rgba(255,255,255,.14)}
+html.da-courant .bl-kids .bl-obj__row{min-height:52px;grid-template-columns:26px minmax(0,1fr) 60px 40px;gap:10px}
+html.da-courant .bl-kids .bl-obj__e.dai-host{width:26px;height:26px;border-radius:9px}
+html.da-courant .bl-kids .bl-obj__n{font-size:14px}
+html.da-courant .bl-kids .bl-shk{margin:0;padding:0;background:none;border:0}
+html.da-courant .bl-kids .bl-shk__r{grid-template-columns:26px minmax(0,1fr) 60px 40px;gap:10px;min-height:52px}
+html.da-courant .bl-kids .bl-plus{width:36px;height:36px}
+
+html.da-courant .bl-obj__v,html.da-courant .bl-shk__v{font-size:16px;font-weight:600;letter-spacing:-.01em}
+html.da-courant .bl-obj__v .bl-unit,html.da-courant .bl-shk__v .bl-unit{font-size:12px;margin-left:1px}
+html.da-courant .bl-plus{width:36px;height:36px;background:rgba(255,255,255,.08);color:var(--txt);box-shadow:none;border:0;font-weight:500}
+html.da-courant .bl-plus:active{background:rgba(255,255,255,.16)}
+html.da-courant .bl-shk__n{font-size:14px;font-weight:500}
+html.da-courant .bl-shk__h{color:var(--c-dim);font-weight:400}
+html.da-courant .bl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+
+/* ══════════ 12. Arrivée sur une page : barres qui poussent, jauges qui se remplissent, courbe qui se dessine ══════════ */
+@keyframes dac-grow{from{transform:scaleY(0)}}
+@keyframes dac-fillx{from{transform:scaleX(0)}}
+@keyframes dac-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes dac-rise{from{opacity:0;transform:translateY(10px)}}
+html.da-courant .dac-enter .bl-mini>span>i,html.da-courant .dac-enter .bl-bars__b i,html.da-courant .dac-enter .bl-vbars__b i,
+html.da-courant .st-overlay-adrien .st-bars i,html.da-courant #inOverlay .in-bars i{transform-origin:bottom;animation:dac-grow .9s cubic-bezier(.2,.8,.2,1) both}
+html.da-courant .dac-enter .bl-mini>span:nth-child(2)>i,html.da-courant .dac-enter .bl-bars__b:nth-child(2) i{animation-delay:50ms}
+html.da-courant .dac-enter .bl-mini>span:nth-child(3)>i,html.da-courant .dac-enter .bl-bars__b:nth-child(3) i{animation-delay:100ms}
+html.da-courant .dac-enter .bl-mini>span:nth-child(4)>i,html.da-courant .dac-enter .bl-bars__b:nth-child(4) i{animation-delay:150ms}
+html.da-courant .dac-enter .bl-mini>span:nth-child(5)>i,html.da-courant .dac-enter .bl-bars__b:nth-child(5) i{animation-delay:200ms}
+html.da-courant .dac-enter .bl-mini>span:nth-child(6)>i,html.da-courant .dac-enter .bl-bars__b:nth-child(6) i{animation-delay:250ms}
+html.da-courant .dac-enter .bl-mini>span:nth-child(7)>i,html.da-courant .dac-enter .bl-bars__b:nth-child(7) i{animation-delay:300ms}
+html.da-courant .dac-enter .bl-trk>i{transform-origin:left;animation:dac-fillx 1s cubic-bezier(.2,.8,.2,1) .1s both}
+html.da-courant .dac-enter .bl-chart__line{stroke-dasharray:1;animation:dac-draw 1.5s cubic-bezier(.3,.7,.2,1) both}
+html.da-courant .dac-enter.bl-page>*,html.da-courant .dac-enter>.bl-page>*{animation:dac-rise .45s cubic-bezier(.2,.8,.2,1) both}
+html.da-courant .dac-enter.bl-page>*:nth-child(2),html.da-courant .dac-enter>.bl-page>*:nth-child(2){animation-delay:40ms}
+html.da-courant .dac-enter.bl-page>*:nth-child(3),html.da-courant .dac-enter>.bl-page>*:nth-child(3){animation-delay:80ms}
+html.da-courant .dac-enter.bl-page>*:nth-child(4),html.da-courant .dac-enter>.bl-page>*:nth-child(4){animation-delay:120ms}
+html.da-courant .dac-enter.bl-page>*:nth-child(n+5),html.da-courant .dac-enter>.bl-page>*:nth-child(n+5){animation-delay:160ms}
+
 /* ══════════ 7. Mouvement réduit ══════════ */
 @media (prefers-reduced-motion:reduce){
-  html.da-courant .bg-fx::before,html.da-courant .bg-fx::after,html.da-courant .bl-sit::before,html.da-courant .bl-sit .bl-pill::before{animation:none}
+  html.da-courant .bg-fx::before,html.da-courant .bg-fx::after,html.da-courant .bl-sit::before,html.da-courant .bl-sit .bl-pill::before,html.da-courant .dac-enter *,html.da-courant .st-overlay-adrien .st-bars i,html.da-courant #inOverlay .in-bars i{animation:none}
 }
 
 /* ══════════ 9. Bascule Réglages › Design (visible dans les deux DA) ══════════ */
