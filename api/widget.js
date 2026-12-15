@@ -191,7 +191,7 @@ function buildWidget(input) {
 
   // ③ Semaine : prochaine séance + séances de la semaine
   let nextDay = null;
-  for (let i = doneToday ? 1 : 0; i < 8 && !nextDay; i++) if (isPlanned(db, addDays(today, i))) nextDay = i;
+  for (let i = doneToday ? 1 : 0; i < 8 && nextDay === null; i++) if (isPlanned(db, addDays(today, i))) nextDay = i;
   const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
   const when = nextDay === 0 ? "ce soir" : nextDay === 1 ? "demain" : nextDay != null ? DAYS[new Date(addDays(today, nextDay) + "T12:00:00Z").getUTCDay()] : null;
   const upcoming = doneToday ? (sessionOf(todayLog) === "PUSH" ? "PULL" : "PUSH") : nextName;

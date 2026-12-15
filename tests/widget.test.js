@@ -57,6 +57,7 @@ test("16 h on a planned day announces the session, then celebrates once done", (
   assert.equal(w.state, "go");
   assert.equal(w.cards.moment.mood, "pull");
   assert.deepEqual(w.cards.moment.title, ["Va faire", "ton Pull"]);
+  assert.deepEqual(w.cards.semaine.title, ["Pull", "ce soir"]); // jour 0 = aujourd'hui
   w = buildWidget(base({ now: at("2026-12-15T19:30:00") }, Object.assign({}, weighedNoted, { logs: logs.concat({ date: "2026-12-15", sessions: ["s2"] }) })));
   assert.equal(w.state, "done");
   assert.equal(w.week.done, 1); // le 13/12 (dimanche) compte dans la semaine d'avant
