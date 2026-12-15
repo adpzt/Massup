@@ -24,6 +24,9 @@
 <link rel="stylesheet" href="bilan.css">
 <link rel="stylesheet" href="da.css">
 <link rel="stylesheet" href="semaine.css">
+<!-- DA « Courant » (16/12/2026) : tout est sous html.da-courant, posé ici avant le rendu (Réglages › Design) -->
+<link rel="stylesheet" href="courant.css">
+<script>/* Courant = sombre seulement : en mode clair, l'app garde la DA actuelle */function applyDA(){try{document.documentElement.classList.toggle('da-courant',localStorage.getItem('massup_da')==='courant'&&matchMedia('(prefers-color-scheme: dark)').matches);}catch(e){}}applyDA();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){applyDA();try{BILAN.render()}catch(e){}});}catch(e){}</script>
 <!-- Version ORDINATEUR : appliquée uniquement ≥ 1000 px de large — jamais sur iPhone (desktop.css) -->
 <link rel="stylesheet" href="desktop.css" media="(min-width: 1000px)">
 </head>
@@ -186,6 +189,10 @@
 <div class="modal-overlay" id="settingsModal">
   <div class="modal">
     <div class="modal-title">Profil <button class="modal-close" onclick="closeSettings()">✕</button></div>
+    <div class="form-row">
+      <label class="form-lbl">Design</label>
+      <div class="da-pick" id="settingsDA"><button type="button" data-da="actuel" onclick="setDA('actuel')">Actuel</button><button type="button" data-da="courant" onclick="setDA('courant')">Courant</button></div>
+    </div>
     <div class="form-row">
       <label class="form-lbl">Prénom</label>
       <input class="form-input" type="text" id="settingsName" placeholder="Ton prénom"/>

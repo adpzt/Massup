@@ -1,0 +1,136 @@
+/* ═══ MASSUP · DA « Courant » (refonte validée par Adrien le 16/12/2026) ═══
+   Activée par Réglages › Design › Courant (localStorage massup_da = 'courant' → classe da-courant sur <html>).
+   TOUT est préfixé html.da-courant : sans la bascule, l'app reste exactement la version « Graphite Énergie ».
+   Maquette de référence : design_delivery/refonte_2026-12/v5.html (+ retouches v6.html).
+   Sombre seulement : applyDA() (index.html) ne pose la classe que si l'iPhone est en mode sombre.
+   Étape 1 (16/12) : police, fond qui respire, verre, barre du bas, Bilan. Les icônes et les écrans suivent. */
+
+/* Inter Tight variable, une seule police. La plage 400-600 plafonne les graisses 700-900 héritées de l'ancienne
+   DA (Saira 900, Manrope 800) à 600 : la hiérarchie se fait par la taille, plus par le gras. */
+@font-face{font-family:'Inter Tight';src:url(fonts/InterTight.woff2) format('woff2');font-weight:400 600;font-style:normal;font-display:swap}
+
+/* Contenus propres à une DA (posés par le code) */
+html:not(.da-courant) .dac-only{display:none!important}
+html.da-courant .daa-only{display:none!important}
+
+/* ══════════ 1. Jetons ══════════ */
+html.da-courant{
+  --bg:#050608;
+  --mut:rgba(242,245,250,.64);
+  --gb:rgba(255,255,255,.08);
+  --bl-line:rgba(255,255,255,.07);
+  --x-line:rgba(255,255,255,.07);
+  --c-glass:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.022));
+  --c-blur:blur(22px) saturate(1.5);
+  --c-hi:inset 0 1px 0 rgba(255,255,255,.07);
+  --c-dim:#8C8E98;
+  --c-chip:rgba(255,255,255,.075);
+}
+html.da-courant body{background:var(--bg);font-feature-settings:"cv11" 1;font-variant-numeric:proportional-nums;-webkit-font-smoothing:antialiased}
+html.da-courant body,html.da-courant body *:not(svg):not(svg *){font-family:'Inter Tight',-apple-system,BlinkMacSystemFont,system-ui,sans-serif!important;font-style:normal!important}
+html.da-courant .logo,html.da-courant .logo *{font-family:'Saira',sans-serif!important;font-style:italic!important}
+/* chronos, tableaux et calendriers : chiffres à chasse fixe (les colonnes ne dansent pas) */
+html.da-courant .as-timer,html.da-courant .cal-grid,html.da-courant table{font-variant-numeric:tabular-nums}
+
+/* ══════════ 2. Fond : noir qui respire avec un bleu profond ══════════ */
+html.da-courant .bg-fx{background:none!important}
+html.da-courant .bg-fx::before,html.da-courant .bg-fx::after{content:"";display:block!important;position:absolute;inset:-25%;pointer-events:none}
+html.da-courant .bg-fx::before{background:radial-gradient(38% 30% at 22% 18%,rgba(46,98,220,.30),transparent 70%),radial-gradient(42% 34% at 82% 52%,rgba(24,150,190,.18),transparent 70%),radial-gradient(46% 36% at 30% 92%,rgba(80,64,210,.20),transparent 70%);animation:dac-drift 26s ease-in-out infinite alternate}
+html.da-courant .bg-fx::after{background:radial-gradient(30% 26% at 70% 12%,rgba(60,120,255,.16),transparent 70%),radial-gradient(34% 30% at 12% 62%,rgba(30,200,220,.10),transparent 70%);animation:dac-drift2 19s ease-in-out infinite alternate}
+@keyframes dac-drift{0%{transform:translate3d(0,0,0) scale(1);opacity:.55}50%{transform:translate3d(5%,4%,0) scale(1.1);opacity:1}100%{transform:translate3d(-4%,6%,0) scale(1.04);opacity:.7}}
+@keyframes dac-drift2{0%{transform:translate3d(0,0,0);opacity:.3}100%{transform:translate3d(-6%,-4%,0) scale(1.12);opacity:1}}
+
+/* ══════════ 3. Barre du bas : icônes seules, petite et centrée ══════════ */
+html.da-courant .bnav{width:auto;height:54px;padding:0 8px;display:flex;gap:2px;border-radius:27px;background:rgba(20,21,26,.78);border:1px solid rgba(255,255,255,.09);
+  -webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 12px 30px -10px rgba(0,0,0,.7)}
+html.da-courant .bni{width:58px;height:54px;padding:0;opacity:1;color:#7C7E88;display:grid;place-items:center;transition:color .2s}
+html.da-courant .bni.active{color:var(--txt);background:none}
+html.da-courant .bni-ico{display:none!important}
+html.da-courant .bni::before{content:"";width:23px;height:23px;display:block;background:currentColor;-webkit-mask:var(--dac-ic) center/contain no-repeat;mask:var(--dac-ic) center/contain no-repeat}
+html.da-courant .bni-lbl{display:none!important}
+html.da-courant .bnav>.bni:nth-of-type(1){--dac-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20.5 4.6 13.3A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 7.4 6.7Z'/%3E%3Cpath d='M3.5 12h4l1.5-2.5 2.5 5 1.5-2.5h7.5'/%3E%3C/svg%3E")}
+html.da-courant .bnav>.bni:nth-of-type(2){--dac-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11'/%3E%3C/svg%3E")}
+html.da-courant .bnav>.bni:nth-of-type(3){--dac-ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 17l6-6 4 4 8-8'/%3E%3Cpath d='M15 7h6v6'/%3E%3C/svg%3E")}
+html.da-courant .bni.active::after{background:var(--txt);width:14px;height:2px;margin-left:-7px;bottom:8px;border-radius:2px}
+
+/* ══════════ 4. Typographie commune ══════════
+   Échelle : 46 chiffre héros · 40 chiffre clé · 30 chiffre de carte · 24 sous-chiffre · 19/17 titres · 15 texte · 13 méta · 11,5 micro */
+html.da-courant .bl-num,html.da-courant .bl-unit{font-weight:600}
+html.da-courant .bl-num{letter-spacing:-.04em}
+html.da-courant .bl-unit{font-size:.36em;font-weight:500;color:var(--c-dim);margin-left:5px;letter-spacing:0}
+html.da-courant .bl-lbl{font-size:12.5px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut)}
+html.da-courant .bl-meta,html.da-courant .bl-kv{font-weight:500}
+html.da-courant .bl-kv b{font-weight:600}
+html.da-courant .bl-sec__t{font-size:19px;font-weight:600;letter-spacing:-.02em}
+html.da-courant .bl-sec__t:before{display:none}
+html.da-courant .bl-fold{font-size:16px;font-weight:500;letter-spacing:-.01em}
+html.da-courant .slbl{font-weight:600;letter-spacing:-.01em;text-transform:none}
+
+/* ══════════ 5. Verre (cartes) ══════════ */
+html.da-courant .bl-alerts,html.da-courant .bl-obj,html.da-courant .wn-card{background:var(--c-glass);border:1px solid var(--gb);
+  -webkit-backdrop-filter:var(--c-blur);backdrop-filter:var(--c-blur);box-shadow:var(--c-hi)}
+
+/* ══════════ 6. Bilan ══════════ */
+html.da-courant .bl-alerts{border-radius:22px;margin:6px 16px 0}
+html.da-courant button.bl-alert,html.da-courant .bl-alert{font-size:15px;font-weight:500;min-height:56px}
+html.da-courant .bl-alert .bl-meta{font-weight:500;font-size:13px}
+/* carte du haut : « Bonjour Adrien » + J-20, contour dégradé qui tourne ; les objectifs deviennent une carte à part */
+html.da-courant .bl-topcard{background:none;border:0;box-shadow:none;overflow:visible;margin:10px 16px 6px}
+html.da-courant .bl-topcard>.bl-hr{display:none}
+@property --dac-ang{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes dac-spin{to{--dac-ang:360deg}}
+html.da-courant .bl-sit{position:relative;isolation:isolate;border-radius:24px;padding:18px 18px 20px!important;
+  background:radial-gradient(120% 80% at 100% 0%,rgba(63,217,255,.13),transparent 55%),radial-gradient(90% 70% at 0% 0%,rgba(113,255,180,.10),transparent 55%),rgba(14,16,22,.92)}
+html.da-courant .bl-sit::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.3px;z-index:-1;pointer-events:none;
+  background:conic-gradient(from var(--dac-ang),#71FFB4,#3FD9FF,#5B7CFF,rgba(91,124,255,.12) 55%,rgba(113,255,180,.12) 80%,#71FFB4);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:dac-spin 9s linear infinite}
+html.da-courant .bl-sit__name{font-size:34px;font-weight:600;letter-spacing:-.035em}
+html.da-courant .bl-sit__name::before{content:"Bonjour "}
+html.da-courant .bl-pill{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 11px;border-radius:99px;background:rgba(113,255,180,.12);border:1px solid rgba(113,255,180,.35);color:var(--acc);font-size:12.5px;font-weight:600;box-shadow:none}
+html.da-courant .bl-sit .bl-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc);animation:dac-pulse 2.4s ease-in-out infinite}
+@keyframes dac-pulse{50%{box-shadow:0 0 0 5px rgba(113,255,180,0),0 0 10px rgba(113,255,180,.9)}}
+html.da-courant .bl-hero{grid-template-columns:42% minmax(0,1fr);margin-top:22px;padding-top:20px;border-top:1px solid var(--bl-line)}
+html.da-courant .bl-hero .bl-lbl{display:none}
+html.da-courant .bl-hero__v{font-size:46px;margin-top:0;letter-spacing:-.05em}
+html.da-courant .bl-hero__s{font-size:13px;font-weight:500;margin-top:10px}
+html.da-courant .bl-obj{margin-top:10px;border-radius:22px;padding:4px 16px 8px}
+html.da-courant .bl-obj__head{margin-top:4px}
+html.da-courant .bl-obj__head .bl-sec__t{font-size:17px}
+html.da-courant .bl-obj__sum{padding-left:0;font-weight:500}
+html.da-courant .bl-obj__n{font-size:15px;font-weight:500}
+html.da-courant .bl-obj__v{font-size:15px;font-weight:600;letter-spacing:0}
+/* nutrition : libellé coloré sans pastille, pourcentage en micro */
+html.da-courant .bl-macro__n .bl-dot{display:none}
+html.da-courant .bl-macro:nth-child(1) .bl-macro__n{color:#6FAEF0}
+html.da-courant .bl-macro:nth-child(2) .bl-macro__n{color:#4CC88A}
+html.da-courant .bl-macro:nth-child(3) .bl-macro__n{color:#E89A4A}
+html.da-courant .bl-macro__n{font-size:12.5px;font-weight:600}
+html.da-courant .bl-macro__v{font-size:24px;margin-top:6px}
+html.da-courant .bl-macro__t{font-size:11.5px;font-weight:500;color:var(--c-dim);margin-top:6px}
+html.da-courant .bl-kcal__v{font-size:40px}
+html.da-courant .bl-seg{border-radius:99px}
+/* pas | sommeil */
+html.da-courant .bl-big{font-size:30px}
+html.da-courant .bl-duo .bl-kv{margin-top:8px}
+/* poids : la légende pesées / tendance ne sert à rien */
+html.da-courant .bl-leg{display:none}
+html.da-courant .bl-btn--primary{background:var(--x-grad);font-weight:600}
+html.da-courant .bl-btn{font-weight:600}
+html.da-courant .bl-fold{font-weight:500}
+
+/* Contrastes hérités de l'ancienne peau, corrigés dans Courant (numéros d'exo, bonus, bulles de séries, flèche du mois) */
+html.da-courant .exnum{color:var(--c-dim)}
+html.da-courant .exlist .bonus-btn,html.da-courant .exlist .bonus-btn .wb-arr{color:#FF9B73!important}
+html.da-courant .cue .cuelbl{color:var(--acc)}
+html.da-courant .sbbl span{color:#8EC1FF}
+html.da-courant .mv-nav-btn:disabled{opacity:.55}
+
+/* ══════════ 7. Mouvement réduit ══════════ */
+@media (prefers-reduced-motion:reduce){
+  html.da-courant .bg-fx::before,html.da-courant .bg-fx::after,html.da-courant .bl-sit::before,html.da-courant .bl-sit .bl-pill::before{animation:none}
+}
+
+/* ══════════ 9. Bascule Réglages › Design (visible dans les deux DA) ══════════ */
+.da-pick{display:flex;gap:4px;padding:3px;border-radius:99px;background:var(--x-track);border:1px solid var(--gb)}
+.da-pick button{flex:1;min-height:40px;border:0;border-radius:99px;background:transparent;color:var(--mut);font:600 14px 'Manrope',system-ui,sans-serif;cursor:pointer}
+.da-pick button.on{background:var(--txt);color:var(--bg)}

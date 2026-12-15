@@ -252,9 +252,9 @@ var BILAN=(function(){
     var kc=null, goal=3000;
     if(typeof INTAKE!=='undefined'){ var w=INTAKE.last15(); kc=INTAKE.avg(w.start,w.end,'kcal').v; goal=INTAKE.NUT[0].goal; }
     var kcal=kc!=null
-      ? '<button type="button" class="bl-hero__it" onclick="INTAKE.open()"><div class="bl-lbl">🍽️ kcal · 15 jours</div><div class="bl-num bl-hero__v"><span class="bl-hero-txt">'+nf(kc)+'</span></div><div class="bl-hero__s bl-mut">sur '+nf(goal)+' · '+Math.round(kc/goal*100)+NB+'%</div></button>'
+      ? '<button type="button" class="bl-hero__it" onclick="INTAKE.open()"><div class="bl-lbl">🍽️ kcal · 15 jours</div><div class="bl-num bl-hero__v"><span class="bl-hero-txt">'+nf(kc)+'</span><span class="bl-unit dac-only">kcal</span></div><div class="bl-hero__s bl-mut"><span class="daa-only">sur '+nf(goal)+' · '+Math.round(kc/goal*100)+NB+'%</span><span class="dac-only">moyenne sur 15 jours</span></div></button>'
       : '<div class="bl-hero__it"><div class="bl-lbl">🍽️ kcal · 15 jours</div><div class="bl-num bl-hero__v bl-mut">—</div><div class="bl-hero__s bl-mut">rien de Yazio</div></div>';
-    return '<section class="bl-sit"><div class="bl-sit__top"><h1 class="bl-sit__name">'+esc(name)+'</h1><span class="bl-pill">'+sa.lbl+(prv?' · aperçu':' · J-'+j)+'</span></div><div class="bl-hero">'+poids+kcal+'</div></section>';
+    return '<section class="bl-sit"><div class="bl-sit__top"><h1 class="bl-sit__name">'+esc(name)+'</h1><span class="bl-pill">'+(prv?sa.lbl+' · aperçu':'<span class="daa-only">'+sa.lbl+' · </span>J-'+j)+'</span></div><div class="bl-hero">'+poids+kcal+'</div></section>';
   }
 
   // 23/11 (Adrien : « attendre pour collagène et vitamine D3, je n'ai pas encore reçu ») : chaque complément démarre le

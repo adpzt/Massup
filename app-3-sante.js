@@ -746,9 +746,19 @@ function openSettings(){
   var cs=p.creaStart||null, cp=document.getElementById('settingsCreaPct'), cd=document.getElementById('settingsCreaDate');
   if(cp) cp.value=cs&&cs.pct!=null?cs.pct:''; if(cd){ cd.value=cs&&cs.date?cs.date:todayStr(); cd.max=todayStr(); }
   renderSettingsSeason();
+  renderDAPick();
   try{ renderRankPauses(); }catch(e){}
   renderReminderSettings();
   document.getElementById('settingsModal').classList.add('open');
+}
+// 16/12 (Adrien) : DA « Courant » validée — bascule Actuel / Courant, propre à l'appareil (localStorage, pas DB).
+function getDA(){ try{ return localStorage.getItem('massup_da')==='courant'?'courant':'actuel'; }catch(e){ return 'actuel'; } }
+function renderDAPick(){ var w=document.getElementById('settingsDA'); if(!w) return; var v=getDA(); [].forEach.call(w.querySelectorAll('button'),function(b){ b.classList.toggle('on',b.getAttribute('data-da')===v); }); }
+function setDA(v){
+  try{ localStorage.setItem('massup_da',v==='courant'?'courant':'actuel'); }catch(e){ showToast('\u26A0\uFE0F Réglage du design non enregistré'); }
+  if(typeof applyDA==='function') applyDA(); else document.documentElement.classList.toggle('da-courant',v==='courant');
+  renderDAPick();
+  try{ if(typeof BILAN!=='undefined') BILAN.render(); }catch(e){ console.warn('setDA render',e); }
 }
 function closeSettings(){ document.getElementById('settingsModal').classList.remove('open'); }
 function saveSettings(){

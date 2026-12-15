@@ -240,6 +240,11 @@ const MELATI = [
 ];
 // Bilan de séance, cartes d'exo DÉPLIÉES (03/11 : une ligne de verdict + 2 alertes max)
 (function(){ var b=ADRIEN.find(function(x){ return x[0]==='a_fs_notes'; }); if(b) ADRIEN.push(['a_fs_notes_open', b[1].concat(["document.querySelectorAll('#asOverlay .as-rep-exo.compact').forEach(function(e){e.classList.add('open');})"]), b[2]]); })();
+// (16/12) DA « Courant » : mêmes écrans, bascule posée avant (Réglages › Design). Préfixe c_.
+(function(){ var DA="localStorage.setItem('massup_da','courant');applyDA();try{BILAN.render()}catch(e){}";
+  ['a_bilan','a_seances','a_progression','a_settings','a_note_v5','a_bilan_obj_full','a_liveup','a_fs_intro','a_fs_work','a_lc_rest','a_report_note','a_run_intro','a_exo_reps'].forEach(function(n){
+    var b=ADRIEN.find(function(x){ return x[0]===n; }); if(b) ADRIEN.push(['c'+n.slice(1), [DA].concat(b[1]), b[2]]);
+  }); })();
 module.exports = {
   adrien: { page: 'index.html', seed: 'adrienSeed', list: ADRIEN },
   melati: { page: 'melati.html', seed: 'melatiSeed', list: MELATI },
