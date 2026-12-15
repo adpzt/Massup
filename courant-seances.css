@@ -81,15 +81,16 @@ html.da-courant .dac-bt small{display:block;margin-top:2px;font-size:12.5px;font
 html.da-courant .panel .wb-arr,html.da-courant .panel .exarr{flex:none;width:20px;height:20px;margin-left:auto;padding:0;font-size:0;-webkit-text-fill-color:transparent;border:0;border-radius:0;color:var(--c-dim);background:currentColor;
   -webkit-mask:var(--dac-chev) center/16px no-repeat;mask:var(--dac-chev) center/16px no-repeat;transition:transform .25s,color .2s}
 html.da-courant .panel .warmup-btn.open .wb-arr,html.da-courant .panel .bonus-btn.open .wb-arr,html.da-courant .panel .ex.open .exarr{transform:rotate(90deg);color:var(--c);background:currentColor;border:0}
-/* échauffement déplié */
-html.da-courant .panel .warmup-body{margin:0 0 8px;border-radius:16px;background:rgba(255,255,255,.035);border:1px solid var(--gb);box-shadow:none}
-html.da-courant .panel .warmup-hdr{display:none}
-html.da-courant .panel .warmup-step{gap:12px;padding:10px 12px;border-bottom-color:var(--bl-line)}
-html.da-courant .panel .ws-num{width:24px;height:24px;min-width:24px;margin:0;border-radius:50%;border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;font-size:12.5px;font-weight:600;color:var(--mut);line-height:1}
-html.da-courant .panel .ws-title{font-size:15px;font-weight:500}
-html.da-courant .panel .ws-detail{font-size:13px;line-height:1.4;color:var(--mut)}
-html.da-courant .panel .ws-time{margin-top:4px;font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--c-dim)}
-html.da-courant .panel .warmup-note{margin:4px 12px 12px;padding:0;background:none;border:0;font-size:12.5px;color:var(--c-dim)}
+/* échauffement déplié : à plat dans le panneau, chiffres dans la colonne des numéros. cursor:pointer = iOS envoie l'appui (un appui dessus referme) */
+html.da-courant #panels .warmup-btn,html.da-courant #panels .warmup-btn:hover{color:var(--txt);background:none} /* iOS garde :hover après l'appui : le titre restait orange */
+html.da-courant .panel .warmup-body{margin:0;padding:0 6px 12px;border:0;border-radius:0;background:none;box-shadow:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.da-courant .panel .warmup-hdr,html.da-courant .panel .warmup-note{display:none}
+html.da-courant .panel .warmup-step{gap:12px;padding:8px 0;border:0}
+html.da-courant .panel .ws-num{width:28px;min-width:28px;height:auto;margin:0 6px;background:none;border:0;border-radius:0;text-align:center;font-size:13px;font-weight:600;line-height:20px;color:var(--c-dim)}
+html.da-courant .panel .ws-content{min-width:0}
+html.da-courant .panel .ws-title{margin:0;font-size:15px;font-weight:500;line-height:20px}
+html.da-courant .panel .ws-detail{margin-top:2px;font-size:13px;line-height:1.4;color:var(--mut)}
+html.da-courant .panel .ws-time{margin-top:3px;font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--txt)}
 /* catégories d'Others */
 html.da-courant .panel .oth-cat{margin:12px 6px 4px;padding:0;font-size:12.5px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--mut)}
 html.da-courant .panel .exlist .oth-cat:first-child{margin-top:8px}
@@ -109,71 +110,95 @@ html.da-courant .panel .chip.cw .cw-u{margin-left:-1px;font-size:12px;font-weigh
 html.da-courant .panel .exmeta .chip.cs{grid-row:2;align-self:start;font-size:12.5px;font-weight:400;color:var(--mut)}
 html.da-courant .panel .exmeta .dai,html.da-courant .panel .chip-up,html.da-courant .panel .stale-dot{display:none}
 html.da-courant .panel .exarr{grid-column:4;grid-row:1/3}
-/* exo ouvert : une carte nette encadrée de la couleur de séance, même taille de texte, numéro rempli */
-html.da-courant .panel .ex.open{margin:6px 0;border-radius:18px;border-top-color:transparent;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
-html.da-courant .panel .ex.open+.ex,html.da-courant .panel .ex.open+.bonus-btn{border-top-color:transparent}
+/* exo ouvert : pas de carte dans la carte — numéro rempli, nom plus grand, schéma dessous ; la charge passe dans le pas-à-pas */
+html.da-courant .panel .ex.open .exbtn{position:relative;min-height:64px}
 html.da-courant .panel .ex.open .exnum{background:var(--c);border-color:transparent;color:#0B0B0D}
+html.da-courant .panel .ex.open .exname{grid-column:2/4;grid-row:1;align-self:end;font-size:18px;font-weight:600;letter-spacing:-.02em}
+html.da-courant .panel .ex.open .ex-imp-tag{display:none}
+html.da-courant .panel .ex.open .exmeta .chip.cs{grid-column:2/4;justify-self:start;font-size:13px}
+html.da-courant .panel .ex.open .exmeta .chip.cw{position:absolute;right:44px;top:50%;opacity:0;pointer-events:none} /* invisible mais en place : les confettis d'un PR partent de là */
 
-/* ══════════ 6. Fiche : image entière, pas-à-pas sans libellés, meilleure perf, consigne, à faire / à éviter ══════════ */
+/* ══════════ 6. Fiche, à plat (16/12, Adrien : « beaucoup trop de bulles dans des bulles ») : une seule surface, celle du panneau.
+   Image · charge et reps · avancée │ meilleure perf │ consigne · à faire · à éviter. Deux filets, le reste est de l'air. ══════════ */
 html.da-courant .panel .exbody{border-top:0}
-html.da-courant .panel .exinner{display:block;padding:2px 12px 14px}
-html.da-courant .panel .demo{position:relative;height:200px;min-height:0;margin-bottom:12px;border-radius:16px;overflow:hidden;background:#000}
-html.da-courant .panel .demo img{position:absolute;top:8px;left:8px;width:calc(100% - 16px)!important;height:calc(100% - 16px)!important;min-height:0;max-width:none;object-fit:contain}
-/* GIF à fond blanc : fond clair, l'image s'y fond (multiply) */
-html.da-courant .panel .demo:has(img[src$=".gif"]:not([src*="facepull"])),html.da-courant .panel .demo:has(img[src*="extras_"]){background:#DCE1E8}
-html.da-courant .panel .demo:has(img[src$=".gif"]:not([src*="facepull"])) img,html.da-courant .panel .demo:has(img[src*="extras_"]) img{mix-blend-mode:multiply}
+html.da-courant .panel .exinner{display:block;padding:6px 12px 28px}
+html.da-courant .panel .demo{position:relative;aspect-ratio:3/2;height:auto;min-height:0;margin:0 0 20px;border:0;border-radius:16px;overflow:hidden;background:none}
+html.da-courant .panel .demo img{position:absolute;inset:0;width:100%!important;height:100%!important;min-height:0;max-width:none;object-fit:contain}
+html.da-courant .panel .demo:has(img[src*="inclinedumbell"]){background:#000}
+/* dessin sur fond blanc : fond clair, l'image s'y fond (multiply) */
+html.da-courant .panel .demo:has(img[src$=".gif"]:not([src*="facepull"])),html.da-courant .panel .demo:has(img:is([src*="extras_"],[src*="onearmrow"])){background:#DCE1E8}
+html.da-courant .panel .demo:has(img[src$=".gif"]:not([src*="facepull"])) img,html.da-courant .panel .demo:has(img[src*="extras_"]) img{inset:8px;width:calc(100% - 16px)!important;height:calc(100% - 16px)!important;mix-blend-mode:multiply}
+html.da-courant .panel .demo img:is([src*="onearmrow"],[src*="facepull"],[src*="pallof"],[src*="deadbug"]){object-fit:cover!important} /* bandes noires de l'image rognées */
+html.da-courant .panel .demo img[src*="onearmrow"]{mix-blend-mode:multiply;transform:scale(1.36);transform-origin:0 50%}
+html.da-courant .panel .demo img[src*="assistedpullup"]{right:auto;left:50%;width:auto!important;transform:translateX(-50%);border-radius:16px} /* photo en hauteur */
 html.da-courant .panel .demo-lbl{display:none}
-html.da-courant .panel .exc{padding:0;gap:8px;overflow:visible}
+html.da-courant .panel .exc{display:block;padding:0;overflow:visible}
 /* séries du jour, minuteur, date de modif, top 5 : retirés (Adrien suit toujours le LiveUp) */
 html.da-courant .panel .exc>.rec-top,html.da-courant .panel .exc>div:has(>.srow),html.da-courant .panel .rest-timer,html.da-courant .panel .rest-timer.active,html.da-courant .panel .wst-date{display:none}
-/* pas-à-pas « 56 kg » · « 12 reps » */
-html.da-courant .panel .wst-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0;align-items:stretch}
-html.da-courant .panel .wst-row:has(>.wst-f:only-child){grid-template-columns:1fr}
+
+/* pas-à-pas « − 56 kg + » · « − 10 reps + » : boutons aux bords, valeur + unité centrées entre les deux */
+html.da-courant .panel .wst-row{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0}
+html.da-courant .panel .wst-row:has(>.wst-f:only-child){grid-template-columns:minmax(0,200px);justify-content:center}
 html.da-courant .panel .wst-f{gap:0;min-width:0}
+html.da-courant .panel .wst-f:first-child:not(:only-child){padding-right:10px;border-right:1px solid var(--bl-line)}
+html.da-courant .panel .wst-f+.wst-f{padding-left:10px}
 html.da-courant .panel .wst-l{display:none}
-html.da-courant .panel .wst{height:auto;min-height:52px;padding:10px 8px;gap:2px;border:0;border-radius:16px;background:var(--c-chip);box-shadow:none}
-html.da-courant .panel .wst:focus-within{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 60%,transparent)}
-html.da-courant .panel .wst .wbtn{width:32px;height:32px;border:0;border-radius:50%;background:var(--c-chip);color:var(--txt);font-size:18px;font-weight:400}
-html.da-courant .panel .wst .wbtn:active{background:rgba(255,255,255,.16)}
-html.da-courant .panel .wst-in{flex:none;width:3.2ch;margin-left:auto;text-align:right;font-size:24px;font-weight:600;letter-spacing:-.03em;color:var(--txt)}
-@supports (field-sizing:content){ html.da-courant .panel .wst-in{field-sizing:content;width:auto;min-width:1ch} }
-html.da-courant .panel .wst-u{margin:0 auto 0 3px;padding-top:7px;font-size:12px;font-weight:500;color:var(--mut);white-space:nowrap}
-/* compteur « séries à la charge » : gardé (sert à savoir quand monter), en plus discret */
-html.da-courant .panel .lc-box{margin-top:8px;border-radius:14px;border-color:var(--gb);background:rgba(255,255,255,.03)}
-html.da-courant .panel .lc-top{font-size:12.5px;font-weight:500}
-html.da-courant .panel .lc-top strong{font-size:14px;font-weight:600}
-html.da-courant .panel .lc-sub{font-size:12px;font-weight:400}
-/* « Meilleure perf » dorée : charge + reps de chaque série teintées du ressenti */
-html.da-courant .panel .dac-rec{margin-top:4px;padding:12px 14px;border-radius:18px;border:1px solid rgba(232,178,58,.32);background:linear-gradient(135deg,rgba(232,178,58,.16),rgba(232,178,58,.04))}
+html.da-courant .panel .wst{display:grid;grid-template-columns:34px minmax(0,1fr) 34px;align-items:center;gap:0;height:40px;min-height:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+html.da-courant .panel .wst .wbtn{position:relative;width:34px;height:34px;padding:0;border:0;border-radius:50%;background:var(--c-chip);font-size:0;color:var(--txt)}
+html.da-courant .panel .wst .wbtn::before,html.da-courant .panel .wst .wbtn.plus::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:1.6px;margin:-.8px 0 0 -6px;border-radius:1px;background:currentColor}
+html.da-courant .panel .wst .wbtn.plus::after{transform:rotate(90deg)}
+html.da-courant .panel .wst .wbtn:active{background:rgba(255,255,255,.18)}
+html.da-courant .panel .wst-v{justify-self:center;display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}
+html.da-courant .panel .wst-m{position:relative;display:inline-block}
+html.da-courant .panel .wst-m>i,html.da-courant .panel .wst-m>.wst-in{font-size:24px;font-weight:600;font-style:normal;font-family:inherit;letter-spacing:-.03em;line-height:32px;font-variant-numeric:normal}
+html.da-courant .panel .wst-m>i{display:block;visibility:hidden}
+html.da-courant .panel .wst-m>.wst-in{position:absolute;left:-4px;top:0;width:calc(100% + 8px);height:32px;min-width:0;margin:0;padding:0;border:0;background:none;text-align:center;color:var(--txt)}
+html.da-courant .panel .wst-m:focus-within::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;border-radius:1px;background:var(--c)}
+html.da-courant .panel .wst-u{margin:0;padding:0;font-size:13px;font-weight:500;color:var(--mut)}
+
+/* avancée des séries à cette charge : le compte et la barre */
+html.da-courant .panel .lc-box{margin:18px 0 0;padding:0;border:0;border-radius:0;background:none}
+html.da-courant .panel .lc-top{font-size:13px;font-weight:400;color:var(--mut)}
+html.da-courant .panel .lc-top strong{font:inherit;font-size:13px;font-weight:600;font-style:normal;color:var(--txt)}
+html.da-courant .panel .lc-top strong small{font-size:inherit;font-weight:400;color:var(--mut)}
+html.da-courant .panel .lc-box.warn .lc-top strong{color:#FFC94D} html.da-courant .panel .lc-box.hot .lc-top strong{color:#FF7B72}
+html.da-courant .panel .lc-bar{height:3px;margin:8px 0 0;background:rgba(255,255,255,.1)}
+html.da-courant .panel .lc-bar i{background:var(--c)}
+
+/* meilleure perf : une ligne entre deux filets, reps colorées par le ressenti */
+html.da-courant .panel .dac-rec{margin:22px 0 0;padding:18px 0 0;border:0;border-top:1px solid var(--bl-line);border-radius:0;background:none}
 html.da-courant .panel .dac-rec:empty{display:none}
 html.da-courant .dac-rec-h{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;color:#E8B23A}
 html.da-courant .dac-rec-ic{flex:none;width:16px;height:16px;background:currentColor;-webkit-mask:var(--dac-trophy) center/contain no-repeat;mask:var(--dac-trophy) center/contain no-repeat}
-html.da-courant .dac-rec-h em{margin-left:auto;font-style:normal;font-weight:500;color:var(--mut);white-space:nowrap}
-html.da-courant .dac-rec-v{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
-html.da-courant .dac-rec-v>b{font-size:30px;font-weight:600;letter-spacing:-.04em;line-height:1;white-space:nowrap}
-html.da-courant .dac-rec-v>b small{margin-left:4px;font-size:14px;font-weight:500;letter-spacing:0;color:var(--mut)}
+html.da-courant .dac-rec-h em{margin-left:auto;font-style:normal;font-weight:400;color:var(--mut);white-space:nowrap}
+html.da-courant .dac-rec-v{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-top:10px}
+html.da-courant .dac-rec-v>b{font-size:26px;font-weight:600;letter-spacing:-.03em;line-height:1.1;white-space:nowrap}
+html.da-courant .dac-rec-v>b small{margin-left:4px;font-size:13px;font-weight:500;letter-spacing:0;color:var(--mut)}
+/* pastille de reps (aussi utilisée par la Semaine) ; dans la fiche : le chiffre seul */
 html.da-courant .dac-tags{display:flex;flex-wrap:nowrap;justify-content:flex-end;gap:5px;margin-left:auto}
 html.da-courant .dac-ft{--f:#B9BFCA;min-width:34px;height:30px;padding:0 7px;border-radius:9px;display:inline-grid;place-items:center;font-size:15px;font-weight:600;letter-spacing:0;white-space:nowrap;
   color:var(--f);background:color-mix(in srgb,var(--f) 14%,transparent);border:1px solid color-mix(in srgb,var(--f) 38%,transparent)}
 html.da-courant .dac-ft[data-f=facile]{--f:#3FD68A}
 html.da-courant .dac-ft[data-f=dur]{--f:#FFA43D}
 html.da-courant .dac-ft[data-f=echec]{--f:#FF5C6C}
-/* consigne principale en gros, barre de la couleur de séance */
-html.da-courant .panel .cue{margin-top:4px;padding:12px 14px;border:0;border-left:3px solid var(--c);border-radius:16px;background:color-mix(in srgb,var(--c) 10%,transparent)}
-html.da-courant .panel .cue .cuelbl{margin:0;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--c)}
-html.da-courant .panel .cue .cuetxt{margin-top:4px;font-size:17px;font-weight:600;letter-spacing:-.02em;line-height:1.3;color:var(--txt)}
-html.da-courant .panel .cue .cue-bless{margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);font-size:13px;line-height:1.4;color:var(--mut)}
-/* à faire (vert) / à éviter (rouge) */
-html.da-courant .panel .exc>div:has(>.tips),html.da-courant .panel .errs{padding:12px 14px;border:0;border-radius:16px;background:var(--c-chip)}
-html.da-courant .panel .exc>div:has(>.tips){--dd:#71FFB4}
-html.da-courant .panel .errs{--dd:#FF7B72}
-html.da-courant .panel .exc>div:has(>.tips)>.seclbl,html.da-courant .panel .errs>.errlbl{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--dd)}
-html.da-courant .panel .dac-ddh{display:inline-flex;align-items:center;gap:6px}
-html.da-courant .panel .dac-ddh::before{content:"";flex:none;width:15px;height:15px;background:currentColor;-webkit-mask:var(--dac-check) center/contain no-repeat;mask:var(--dac-check) center/contain no-repeat}
-html.da-courant .panel .errlbl .dac-ddh::before{-webkit-mask-image:var(--dac-x);mask-image:var(--dac-x)}
+html.da-courant .panel .dac-rec-v:not(:has(>b)) .dac-tags{margin-left:0} /* poids du corps : pas de charge à gauche */
+html.da-courant .panel .dac-rec .dac-tags{gap:16px;flex-wrap:wrap}
+html.da-courant .panel .dac-rec .dac-ft{display:inline;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;font-size:20px;letter-spacing:-.02em}
+
+/* consigne : le texte fort, sans boîte */
+html.da-courant .panel .cue{margin:22px 0 0;padding:20px 0 0;border:0;border-top:1px solid var(--bl-line);border-radius:0;background:none}
+html.da-courant .panel .cue .cuelbl{margin:0;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--c)}
+html.da-courant .panel .cue .cuetxt{margin-top:8px;font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.36;color:var(--txt);text-wrap:pretty;overflow-wrap:anywhere}
+html.da-courant .panel .cue .cue-bless{position:relative;margin:14px 0 0;padding:0 0 0 24px;border:0;background:none;font-size:14px;font-weight:400;line-height:1.45;color:var(--mut)}
+html.da-courant .panel .cue .cue-bless .dai{position:absolute;left:0;top:2px;width:16px;height:16px}
+
+/* à faire (coche verte) / à éviter (croix rouge) : l'icône de chaque ligne suffit à les distinguer */
+html.da-courant .panel .exc>div:has(>.tips){--dd:#3FD68A;--di:var(--dac-check);margin:26px 0 0;padding:0}
+html.da-courant .panel .errs{--dd:#FF7B72;--di:var(--dac-x);display:block;margin:22px 0 0;padding:0;border:0;border-radius:0;background:none}
+html.da-courant .panel .exc>div:has(>.tips)>.seclbl,html.da-courant .panel .errs>.errlbl{margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--dd)}
 html.da-courant .panel .tips{gap:0}
-html.da-courant .panel .tip,html.da-courant .panel .erritem{display:block;position:relative;margin:0;padding:3px 0 3px 14px;font-size:14px;line-height:1.4;color:#D4D5DB}
-html.da-courant .panel .tip .tdot,html.da-courant .panel .erritem .errx{position:absolute;left:2px;top:10px;width:5px;height:5px;margin:0;border-radius:50%;background:var(--dd);font-size:0;color:transparent}
+html.da-courant .panel .tip,html.da-courant .panel .erritem{display:block;position:relative;margin:0;padding:5px 0 5px 24px;font-size:15px;font-weight:400;line-height:1.45;color:#D4D5DB;background:none;border:0;overflow-wrap:anywhere}
+html.da-courant .panel .tip .tdot,html.da-courant .panel .erritem .errx{position:absolute;left:0;top:8px;width:16px;height:16px;margin:0;border-radius:0;background:var(--dd);font-size:0;color:transparent;-webkit-mask:var(--di) center/contain no-repeat;mask:var(--di) center/contain no-repeat}
 
 /* ══════════ 7. Arrivée sur la page (dacEnter, une fois par navigation) ══════════ */
 html.da-courant #view-seances.dac-enter>*{animation:dac-rise .45s cubic-bezier(.2,.8,.2,1) both}

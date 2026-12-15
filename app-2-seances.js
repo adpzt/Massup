@@ -1213,7 +1213,7 @@ function setRepGoal(key,r){
   r=Math.max(1,Math.min(50,Math.round(r)));
   if(!DB.repGoal) DB.repGoal={};
   DB.repGoal[key]={w:w,r:r,at:Date.now()}; saveDB();
-  var inp=document.getElementById('rval-'+key); if(inp) inp.value=r;
+  var inp=document.getElementById('rval-'+key); if(inp){ inp.value=r; dacWstFit(inp); }
   var hint=document.getElementById('rhint-'+key), info=findExoIndex(key); if(hint&&info) hint.innerHTML=repGoalHint(key,info.exo);
   document.querySelectorAll('[data-lc="'+key+'"]').forEach(function(el){ el.innerHTML=loadCountHtml(key); });
   try{ // LiveUp en cours : l'exo pas encore commencé à cette charge suit
@@ -1226,13 +1226,13 @@ function setRepGoal(key,r){
 function repGoalRefresh(key){
   try{
     var g=repGoalShown(key), inp=document.getElementById('rval-'+key), hint=document.getElementById('rhint-'+key), info=findExoIndex(key);
-    if(inp&&g) inp.value=g.r; if(hint&&info) hint.innerHTML=repGoalHint(key,info.exo);
+    if(inp&&g){ inp.value=g.r; dacWstFit(inp); } if(hint&&info) hint.innerHTML=repGoalHint(key,info.exo);
   }catch(e){}
 }
 function changeRepGoal(key,d){ var g=repGoalShown(key); setRepGoal(key,((g&&g.r)||8)+d); }
 function setRepGoalDirect(input,key){
   var v=parseInt(input.value,10), g=repGoalShown(key);
-  if(isNaN(v)||v<1){ input.value=g?g.r:''; return; }
+  if(isNaN(v)||v<1){ input.value=g?g.r:''; dacWstFit(input); return; }
   if(!g||v!==g.r||!g.mine) setRepGoal(key,v);
 }
 // Alerte de stagnation : 75 % de l'objectif = « bientôt », 100 % = « il est temps »
@@ -1267,6 +1267,8 @@ function lcLiveHtml(x){
 function loadCountHtml(key){
   var lc=loadCount(key); if(!lc||!lc.done) return '';
   var cls=lc.ratio>=1?' hot':lc.ratio>=0.75?' warn':'';
+  if(dacOn()) return '<div class="lc-box'+cls+'"><div class="lc-top"><span>S&#xE9;ries &#xE0; cette charge</span><strong>'+lc.doneTxt+'<small>/'+lc.target+'</small></strong></div>'
+    +'<div class="lc-bar"><i style="width:'+Math.min(100,Math.round(lc.ratio*100))+'%"></i></div></div>'; // Courant : l'avancée et la barre, pas d'explication (Adrien 16/12)
   return '<div class="lc-box'+cls+'"><div class="lc-top"><span>&#x1F4CA; S&#xE9;ries &#xE0; '+lc.lbl+'</span><strong>'+lc.doneTxt+' / '+lc.target+'</strong></div>'
     +'<div class="lc-bar"><i style="width:'+Math.min(100,Math.round(lc.ratio*100))+'%"></i></div>'
     +'<div class="lc-sub">'+(lc.ratio>=1?'Objectif d&#xE9;pass&#xE9; sans monter&#x202F;: il est temps de changer quelque chose.':'Rep&#xE8;re pour cet exo&#x202F;: ~'+lc.target+' s&#xE9;ries ('+lc.sess+' s&#xE9;ances) par palier (charge &#xD7; reps), puis passe au suivant&#x202F;: +2 reps ou +1 cran.')+'</div></div>';
@@ -1358,8 +1360,9 @@ function buildSeances(){
       }
       var serieLabel=e.repTarget?csLabel(e,w):e.serie;
       if(!e.repTarget&&REP_RANGE[e.key]){ var _sm=(e.serie||'').match(/^(\d+)[×x]\d+(.*)$/); if(_sm) serieLabel=_sm[1]+'×'+REP_RANGE[e.key].r[0]+'-'+REP_RANGE[e.key].r[1]+_sm[2]; }
-      var tips=e.tips.map(function(t){return '<div class="tip"><div class="tdot"></div>'+t+'</div>';}).join('');
-      var errs=e.errs.map(function(er){return '<div class="erritem"><span class="errx">✕</span>'+er+'</div>';}).join('');
+      var T=C?dacTypo:String;
+      var tips=e.tips.map(function(t){return '<div class="tip"><div class="tdot"></div>'+T(t)+'</div>';}).join('');
+      var errs=e.errs.map(function(er){return '<div class="erritem"><span class="errx">✕</span>'+T(er)+'</div>';}).join('');
       var days=getDaysSinceWeightChange(e.key);
       var nudge=getProgressNudge(e.key); // encadré jaune (≥6) / rouge (≥10) dans la section dépliée — seule trace du compteur (retour Adrien)
       var staleHtml='<div class="lc-wrap" data-lc="'+e.key+'">'+loadCountHtml(e.key)+'</div>'; // séries à la charge actuelle (01/11)
@@ -1384,11 +1387,11 @@ function buildSeances(){
           return '<div class="wst-row">'
             +stp(actLbl.replace('Poids actuel','Charge')+' <span>'+e.unite+'</span>',
               '<button class="wbtn minus" aria-label="Baisser la charge" onclick="changeWeight(\''+e.key+'\',-'+inc+',\''+s.id+'\','+ei+',\''+e.unite+'\')">−</button>',
-              '<input class="wst-in" id="wval-'+e.key+'" type="number" step="'+inc+'" min="0" inputmode="decimal" aria-label="Charge" value="'+w+'" oninput="previewWeight(this,\''+e.key+'\',\''+e.unite+'\')" onblur="setWeightDirect(this,\''+e.key+'\',\''+s.id+'\','+ei+',\''+e.unite+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/><span class="dac-only wst-u">'+String(e.unite).split('/')[0]+'</span>',
+              dacWstV('<input class="wst-in" id="wval-'+e.key+'" type="number" step="'+inc+'" min="0" inputmode="decimal" aria-label="Charge" value="'+w+'" oninput="previewWeight(this,\''+e.key+'\',\''+e.unite+'\')" onblur="setWeightDirect(this,\''+e.key+'\',\''+s.id+'\','+ei+',\''+e.unite+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/>',String(e.unite).split('/')[0],w),
               '<button class="wbtn plus" aria-label="Monter la charge" onclick="changeWeight(\''+e.key+'\','+inc+',\''+s.id+'\','+ei+',\''+e.unite+'\')">+</button>')
             +(rg?stp('Reps <span>par s&#xE9;rie</span>',
               '<button class="wbtn minus" aria-label="Une rep de moins" onclick="changeRepGoal(\''+e.key+'\',-1)">−</button>',
-              '<input class="wst-in reps" id="rval-'+e.key+'" type="number" step="1" min="1" inputmode="numeric" aria-label="Reps par s&#xE9;rie" value="'+rg.r+'" onblur="setRepGoalDirect(this,\''+e.key+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/><span class="dac-only wst-u">reps</span>',
+              dacWstV('<input class="wst-in reps" id="rval-'+e.key+'" type="number" step="1" min="1" inputmode="numeric" aria-label="Reps par s&#xE9;rie" value="'+rg.r+'" onblur="setRepGoalDirect(this,\''+e.key+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/>','reps',rg.r),
               '<button class="wbtn plus" aria-label="Une rep de plus" onclick="changeRepGoal(\''+e.key+'\',1)">+</button>'):'')
             +'</div>';
         })()
@@ -1402,7 +1405,7 @@ function buildSeances(){
         +'<div class="rt-info"><div class="rt-label">Repos</div><div class="rt-time" id="rtt-'+s.id+'-'+ei+'">'+formatTime(e.rest)+'</div><div class="rt-msg" id="rtm-'+s.id+'-'+ei+'">Série terminée !</div></div>'
         +'<button class="rt-stop" onclick="stopTimer(\''+s.id+'\','+ei+')">✕</button>'
         +'</div>'
-        +'<div class="cue"><div class="cuelbl">'+(C?'Consigne principale':'&#x27A1; Cue principal')+'</div><div class="cuetxt">'+e.cue+'</div>'+(e.bless?'<div class="cue-bless">&#x1FA79; '+e.bless+'</div>':'')+'</div>'
+        +'<div class="cue"><div class="cuelbl">'+(C?'Consigne principale':'&#x27A1; Cue principal')+'</div><div class="cuetxt">'+T(e.cue)+'</div>'+(e.bless?'<div class="cue-bless">&#x1FA79; '+T(e.bless)+'</div>':'')+'</div>'
         +'<div><div class="seclbl">'+(C?'<span class="dac-ddh">&#xC0; faire</span>':'Conseils')+'</div><div class="tips">'+tips+'</div></div>'
         +'<div class="errs"><div class="errlbl">'+(C?'<span class="dac-ddh">&#xC0; &#xE9;viter</span>':'⚠ Erreurs à éviter')+'</div>'+errs+'</div>'
         +'</div></div></div></div>';
@@ -1447,8 +1450,17 @@ function buildSeances(){
 // Tout ce qui suit ne se voit qu'en Courant (éléments dac-only, styles courant-seances.css).
 // ══════════════════════════════════════════════════
 function dacOn(){ return document.documentElement.classList.contains('da-courant'); }
+// Espaces insécables (« : », « ? », « 3 s ») et « 2-3 » jamais coupé en fin de ligne
+function dacTypo(t){ return String(t).replace(/ ([:;?!\u00BB])/g,'\u00A0$1').replace(/\u00AB /g,'\u00AB\u00A0').replace(/(\d) (s|kg|cm|min|reps)\b/g,'$1\u00A0$2').replace(/(\d)-(?=\d)/g,'$1\u2060-\u2060'); }
+// Pas-à-pas de la fiche : valeur + unité forment UN bloc centré entre − et +. Un <i> invisible porte le même texte que le champ
+// et lui donne sa largeur exacte (field-sizing n'existe pas sur tous les iPhone : le champ y restait à 3,2 chiffres, calé à droite).
+function dacWstV(input,unit,v){
+  if(!dacOn()) return input+'<span class="dac-only wst-u">'+unit+'</span>';
+  return '<span class="wst-v"><span class="wst-m"><i aria-hidden="true">'+v+'</i>'+input+'</span><span class="wst-u">'+unit+'</span></span>';
+}
+function dacWstFit(inp){ var m=inp&&inp.previousElementSibling; if(m&&m.tagName==='I') m.textContent=inp.value||'0'; }
 // Pastille de charge : en Courant, l'unité dans son propre span (en petit) ; en Actuel, le texte d'origine
-function chipWHtml(w,unite){ return '&#x2696;&#xFE0F; '+w+' '+(dacOn()?'<span class="cw-u">'+unite+'</span>':unite); }
+function chipWHtml(w,unite){ return '&#x2696;&#xFE0F; '+(dacOn()?String(w).replace('.',',')+' <span class="cw-u">'+unite+'</span>':w+' '+unite); }
 // Tuiles : « Aujourd'hui » / « hier » / « il y a n j » + nombre d'exos (hors bonus et masqués)
 function dacTilesRefresh(){
   var els=document.querySelectorAll('[data-dactl]'); if(!els.length) return;
@@ -1456,6 +1468,7 @@ function dacTilesRefresh(){
   els.forEach(function(el){
     var sid=el.getAttribute('data-dactl'), s=DATA.find(function(x){ return x.id===sid; }); if(!s) return;
     var n=s.exos.filter(function(e){ return !e.hidden&&!e.bonus; }).length;
+    if(sid!=='s1'&&sid!=='s2'){ el.innerHTML='<span>'+n+'&#xA0;exo'+(n>1?'s':'')+'</span>'; return; } // Legs, Others : des listes d'exos, pas des séances datées (Adrien 16/12)
     var last=null;
     (DB.logs||[]).forEach(function(l){ if(l&&l.date&&l.date<=today&&(l.sessions||[]).indexOf(sid)>=0&&(!last||l.date>last)) last=l.date; });
     var d=last?Math.round((new Date(today+'T12:00:00')-new Date(last+'T12:00:00'))/864e5):null;
@@ -1544,6 +1557,18 @@ function dacRecHtml(key){
       +'<div class="dac-rec-v">'+big+'<div class="dac-tags">'+tags+'</div></div>';
   }catch(err){ console.warn('dacRecHtml',err); return ''; }
 }
+// Échauffement : replié à chaque arrivée (onglet, retour du LiveUp, autre séance, app rouverte). Il gardait son état ouvert dans la page,
+// et l'app installée reste en mémoire des jours : on le retrouvait déplié. Un appui n'importe où sur la liste dépliée la referme aussi.
+function dacWarmFold(){
+  if(!dacOn()) return;
+  document.querySelectorAll('#panels .warmup-btn.open,#panels .warmup-body.open').forEach(function(x){ x.classList.remove('open'); });
+}
+(function(){
+  var hid=0;
+  document.addEventListener('visibilitychange',function(){ if(document.hidden) hid=Date.now(); else if(hid&&Date.now()-hid>60000) dacWarmFold(); });
+  document.addEventListener('click',function(e){ if(dacOn()&&e.target.closest&&e.target.closest('#panels .warmup-body.open')) dacWarmFold(); });
+  document.addEventListener('input',function(e){ if(e.target.classList&&e.target.classList.contains('wst-in')) dacWstFit(e.target); });
+})();
 // Icônes à la place des emoji sur la page Séances (courant.js). À chaque bascule de DA, la page est reconstruite :
 // libellés de la bonne DA, et en Actuel plus aucune icône posée par courant.js.
 (function(){
@@ -1553,8 +1578,10 @@ function dacRecHtml(key){
       bandage:'<rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10.5 10.5h.01M13.5 13.5h.01M13.5 10.5h.01M10.5 13.5h.01"/>'});
     if(window.dacAddRoots) dacAddRoots('#view-seances');
     try{
-      var was=dacOn();
-      new MutationObserver(function(){ var now=dacOn(); if(was!==now){ try{ buildSeances(); renderGymGreet(); }catch(e){ console.warn('Séances (bascule DA)',e); } } was=now; })
+      var was=dacOn(), cov=false;
+      new MutationObserver(function(){ var now=dacOn(), c=document.documentElement.classList.contains('dac-cover');
+        if(c&&!cov) dacWarmFold(); cov=c; // un écran plein (LiveUp…) vient de recouvrir la page
+        if(was!==now){ try{ buildSeances(); renderGymGreet(); }catch(e){ console.warn('Séances (bascule DA)',e); } } was=now; })
         .observe(document.documentElement,{attributes:true,attributeFilter:['class']});
     }catch(e){ console.warn('Séances observer',e); }
   }
@@ -1567,6 +1594,7 @@ function toggleStretch(id){
 }
 
 function selectSeance(id){
+  dacWarmFold();
   document.querySelectorAll('.sc').forEach(function(c){c.classList.toggle('active',c.dataset.id===id);});
   document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',p.id==='panel-'+id);});
   document.querySelectorAll('.ex').forEach(function(e){e.classList.remove('open');});
@@ -1608,7 +1636,7 @@ function changeWeight(key, delta, sid, ei, unite){
   DB.weightSetDate[key]=today;
   saveDB();
   var wval=document.getElementById('wval-'+key);
-  if(wval){ if(wval.tagName==='INPUT') wval.value=nw; else wval.textContent=nw; }
+  if(wval){ if(wval.tagName==='INPUT'){ wval.value=nw; dacWstFit(wval); } else wval.textContent=nw; }
   var chip=document.getElementById('chip-w-'+key);
   if(chip) chip.innerHTML=chipWHtml(nw,unite);
   var wdate=document.getElementById('wdate-'+key);
@@ -1646,9 +1674,9 @@ function asSyncOfficialWeight(key,nw){
 
 function setWeightDirect(input, key, sid, ei, unite){
   var nw=parseFloat(input.value);
-  if(isNaN(nw)||nw<0){input.value=getCurrentWeight(key);return;}
+  if(isNaN(nw)||nw<0){input.value=getCurrentWeight(key);dacWstFit(input);return;}
   nw=Math.round(nw*2)/2;
-  input.value=nw;
+  input.value=nw; dacWstFit(input);
   var arr=DB.weights[key]||[];
   var wasPR=isPR(key,nw,arr);
   var today=todayStr();
@@ -3080,7 +3108,7 @@ function switchView(name, btn){
   updateHeaderCtx(name);
   if(name==='accueil'){ renderDashboard(); }
   if(name==='nutrition'){ renderNutrition(); }
-  if(name==='seances'){ renderGymGreet(); if(window.dacEnter) dacEnter(newView); } // dacEnter : fondu d'arrivée, Courant seulement
+  if(name==='seances'){ dacWarmFold(); if(dacOn()) document.querySelectorAll('#panels .wst-in').forEach(dacWstFit); renderGymGreet(); if(window.dacEnter) dacEnter(newView); } // dacEnter : fondu d'arrivée, Courant seulement
   if(name==='progression'){
     renderHisto();
     try{ renderFreqChart(); }catch(e){ console.warn('[MASSUP] renderFreqChart error:',e); }
