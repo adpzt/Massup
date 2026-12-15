@@ -185,7 +185,7 @@ function buildWidget(input) {
 
   // ② Pas : le compteur du jour (remplace Macadam)
   const pas = steps.v == null
-    ? { key: "pas", mood: "run", title: ["Pas", "à jour ?"], foot: { ic: "ref", t: "Touche pour synchroniser", ts: "Touche pour ↻" } }
+    ? { key: "pas", mood: "run", title: ["Pas", "à jour ?"], foot: { ic: "ref", t: "Touche pour synchroniser", ts: "Touche pour synchro" } }
     : { key: "pas", mood: "run", title: left > 0 ? ["Encore", fmtInt(left) + " pas"] : ["Objectif", "atteint"], stat: stepStat, bar: stepBar,
       foot: { ic: "steps", t: steps.at ? "Mis à jour à " + steps.at : "Aujourd'hui" } };
 
@@ -237,7 +237,9 @@ module.exports = async function handler(req, res) {
     });
     const kind = String((req.query && req.query.img) || "");
     if (kind) {
-      const card = out.cards[kind] || out.cards.moment;
+      let card = out.cards[kind] || out.cards.moment;
+      // « moment simple » : sans compteur, quand les widgets Pas et Semaine sont aussi sur l'écran (pas de doublon)
+      if (req.query.simple === "1") card = Object.assign({}, card, { stat: null, bar: null });
       const size = req.query.size === "s" ? "s" : "m";
       const png = await require("./_widget_render").renderPng(card, size);
       res.setHeader("Content-Type", "image/png");
