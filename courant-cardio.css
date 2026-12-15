@@ -1,1 +1,176 @@
-/* DA « Courant » · zone cardio — tout préfixé html.da-courant (voir courant.css). */
+/* DA « Courant » · zone cardio — tout préfixé html.da-courant (voir courant.css).
+   Cardio du LiveUp (cardio.js, cdc*) : choix des 3 modes · Mode sèche (programme) · bloc en cours · saisie libre.
+   Maquette validée : design_delivery/refonte_2026-12/v5.html (LV.cardio, LV.seche, LV.cstep, LV.libre). Couleur du cardio : lime. */
+
+/* ── Cadre et halo du LiveUp à la couleur du cardio (lime ; cyan pour la marche libre) ── */
+html.da-courant #asOverlay:has(.cdc){--sess-c:#D7F25A}
+html.da-courant #asOverlay:has(.cdc--walk){--sess-c:#3FD9FF}
+
+/* ── Mise en page : l'écran tient sans défiler, pied de page en bas, marges de 24 px (16 du LiveUp + 8) ── */
+html.da-courant .as-scroll:has(>.cdc){display:flex;flex-direction:column;padding:0 8px;overflow-x:hidden}
+html.da-courant .cdc{--cdc-c:#D7F25A;--cdc-txt:#F5F5F7;--cdc-mut:#A4A6B0;--cdc-dim:#8C8E98;--cdc-line:rgba(255,255,255,.07);--cdc-ghost:rgba(255,255,255,.075);
+  --cdc-card:rgba(17,18,23,.82);--cdc-cta:#D7F25A;flex:1;min-height:0;display:flex;flex-direction:column;color:var(--cdc-txt);text-align:left}
+html.da-courant .cdc--walk{--cdc-c:#3FD9FF;--cdc-cta:#3FD9FF}
+html.da-courant .cdc button{font:inherit;color:inherit;border:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+html.da-courant .cdc-mid{flex:1;min-height:0;display:flex;flex-direction:column}
+html.da-courant .cdc-foot{flex:none;display:flex;gap:10px;padding:12px 0 6px}
+html.da-courant .cdc-cta{position:relative;overflow:hidden;flex:1;min-width:0;height:62px;border-radius:24px;color:#0B0B0D!important;font-size:18px!important;font-weight:600;letter-spacing:-.02em;
+  background:linear-gradient(135deg,color-mix(in srgb,var(--cdc-cta) 78%,#fff),var(--cdc-cta) 50%,color-mix(in srgb,var(--cdc-cta) 82%,#000))!important;
+  box-shadow:0 14px 34px -14px var(--cdc-cta),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,opacity .2s}
+/* reflet qui passe : animé par la position du fond (un transform élargirait la zone de défilement du bouton) */
+html.da-courant .cdc-cta::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.4) 50%,transparent 60%) no-repeat;
+  background-size:300% 100%;background-position:100% 0;animation:cdc-shine 4s ease-in-out infinite}
+@keyframes cdc-shine{0%{background-position:100% 0}55%,100%{background-position:0 0}}
+html.da-courant .cdc-cta:active{transform:scale(.98)}
+html.da-courant .cdc-cta.wait{opacity:.6}
+html.da-courant .cdc-sq{flex:none;width:62px;height:62px;border-radius:22px;display:grid;place-items:center;background:rgba(255,255,255,.08)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.1);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.da-courant .cdc-gh{flex:1;min-width:0;height:48px;border-radius:18px;background:var(--cdc-ghost)!important;font-size:15px!important;font-weight:500;color:var(--cdc-txt)!important}
+html.da-courant .cdc-lab{font-size:13px;font-weight:500;color:var(--cdc-mut)}
+html.da-courant .cdc-pill{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.92);color:#0B0B0D;font-size:12.5px;font-weight:600;white-space:nowrap}
+html.da-courant .cdc-pill.dk{background:rgba(0,0,0,.45);color:#F5F5F7;font-weight:500}
+html.da-courant .cdc-axis{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--cdc-dim);margin-top:6px;font-variant-numeric:tabular-nums}
+html.da-courant .cdc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html.da-courant .cdc-back{align-self:flex-start;margin:2px 0 6px;font-size:14px!important;font-weight:500}
+
+/* ── Fonds animés (version CSS des « mesh » de la maquette) : run = lime/vert · sig = vert/bleu · walk = cyan ── */
+html.da-courant .cdc-mesh{position:relative;overflow:hidden;isolation:isolate;background:#070A03}
+html.da-courant .cdc-mesh::before{content:"";position:absolute;top:-30%;right:-30%;bottom:-30%;left:-30%;z-index:-2;pointer-events:none;animation:cdc-drift 16s ease-in-out infinite alternate;
+  background:radial-gradient(34% 46% at 22% 30%,rgba(215,242,90,.62),transparent 70%),radial-gradient(32% 44% at 72% 64%,rgba(63,214,138,.5),transparent 70%),
+    radial-gradient(30% 40% at 48% 92%,rgba(139,219,90,.45),transparent 70%),radial-gradient(26% 36% at 92% 14%,rgba(184,224,61,.42),transparent 70%)}
+html.da-courant .cdc-mesh::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(6,6,8,.05),rgba(6,6,8,.5))}
+html.da-courant .cdc-mesh.m-sig{background:#05070E}
+html.da-courant .cdc-mesh.m-sig::before{background:radial-gradient(34% 46% at 20% 36%,rgba(47,227,155,.6),transparent 70%),radial-gradient(32% 44% at 74% 58%,rgba(30,200,245,.5),transparent 70%),
+    radial-gradient(30% 40% at 50% 96%,rgba(61,99,255,.45),transparent 70%),radial-gradient(26% 36% at 94% 10%,rgba(18,181,168,.45),transparent 70%);animation-duration:19s}
+html.da-courant .cdc-mesh.m-walk{background:#03090C}
+html.da-courant .cdc-mesh.m-walk::before{background:radial-gradient(34% 46% at 24% 34%,rgba(63,217,255,.58),transparent 70%),radial-gradient(32% 44% at 70% 66%,rgba(47,227,192,.48),transparent 70%),
+    radial-gradient(30% 40% at 44% 96%,rgba(30,155,240,.45),transparent 70%),radial-gradient(26% 36% at 92% 12%,rgba(91,224,255,.4),transparent 70%);animation-duration:22s}
+@keyframes cdc-drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(7%,5%,0) scale(1.08)}100%{transform:translate3d(-6%,4%,0) scale(1.04)}}
+
+/* ── 1. Choix : trois bandes diagonales pleine largeur ── */
+html.da-courant .cdc-bands{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin:4px -24px 0}
+html.da-courant .cdc-band{flex:1;min-height:0;margin-top:-22px!important;width:100%;border-radius:0!important;display:flex;align-items:center;gap:10px;padding:16px 28px 0!important;
+  clip-path:polygon(0 22px,100% 0,100% calc(100% - 22px),0 100%);text-align:left;color:#F5F5F7!important}
+html.da-courant .cdc-band:first-child{flex:1.35;margin-top:0!important;padding-top:0!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),0 100%)}
+html.da-courant .cdc-band:nth-child(3){clip-path:polygon(0 22px,100% 0,100% 100%,0 100%)}
+html.da-courant .cdc-band::after{background:linear-gradient(90deg,rgba(5,6,8,.62),rgba(5,6,8,.08) 72%)}
+html.da-courant .cdc-band-t{min-width:0;display:flex;flex-direction:column}
+html.da-courant .cdc-bn{font-size:40px;font-weight:600;letter-spacing:-.05em;line-height:.95;overflow-wrap:anywhere}
+html.da-courant .cdc-band:first-child .cdc-bn{font-size:48px}
+html.da-courant .cdc-bm{font-size:13px;color:rgba(245,245,247,.86);margin-top:8px}
+html.da-courant .cdc-br{margin-left:auto;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-size:12.5px;color:rgba(245,245,247,.82)}
+html.da-courant .cdc-band:active{filter:brightness(1.12)}
+/* lignes d'énergie entre les bandes : positions calculées depuis les flex 1,35 / 1 / 1 (chevauchement de 22 px) */
+html.da-courant .cdc-seam{position:absolute;left:0;width:100%;height:22px;z-index:3;pointer-events:none;overflow:visible}
+html.da-courant .cdc-seam.s1{top:calc((100% + 44px) * .402985 - 22px)}
+html.da-courant .cdc-seam.s2{top:calc((100% + 44px) * .701493 - 44px)}
+html.da-courant .cdc-seam line{fill:none;stroke-linecap:round}
+html.da-courant .cdc-seam-glow{stroke-width:5;opacity:.35;filter:blur(2px)}
+html.da-courant .cdc-seam-run{stroke:#fff;stroke-width:2.2;stroke-dasharray:7 93;animation:cdc-seam 1.7s cubic-bezier(.5,0,.3,1) infinite}
+@keyframes cdc-seam{from{stroke-dashoffset:8}to{stroke-dashoffset:-100}}
+
+/* ── 2. Mode sèche : carte animée + tableau des blocs ── */
+html.da-courant .cdc--seche .cdc-mid{justify-content:center}
+html.da-courant .cdc-shero{border-radius:26px;border:1px solid rgba(255,255,255,.08);padding:16px 16px 14px}
+html.da-courant .cdc-shero-top{display:flex;justify-content:space-between;align-items:center}
+html.da-courant .cdc-shero-top .cdc-lab{color:rgba(245,245,247,.88)}
+html.da-courant .cdc-shero-t{font-size:30px;font-weight:600;letter-spacing:-.04em;line-height:1.05;margin-top:14px;overflow-wrap:anywhere}
+html.da-courant .cdc-shero-s{font-size:13px;color:rgba(245,245,247,.88);margin-top:6px}
+html.da-courant .cdc-shero .cdc-axis{color:rgba(245,245,247,.8)}
+html.da-courant .cdc-prof{display:block;width:100%;height:84px;margin-top:14px}
+html.da-courant .cdc-prof rect.k-r{fill:#D7F25A}
+html.da-courant .cdc-prof rect.k-w{fill:rgba(255,255,255,.26)}
+html.da-courant .cdc-prof rect.k-c{fill:rgba(63,217,255,.6)}
+html.da-courant .cdc-ptab{width:100%;border-collapse:collapse;margin-top:16px;font-variant-numeric:tabular-nums}
+html.da-courant .cdc-ptab th{font-size:12px;font-weight:500;color:var(--cdc-dim);text-align:right;padding:0 0 8px}
+html.da-courant .cdc-ptab th:first-child,html.da-courant .cdc-ptab th:nth-child(2){text-align:left}
+html.da-courant .cdc-ptab th:first-child{padding-left:10px}
+html.da-courant .cdc-ptab td{height:50px;padding:0;border-top:1px solid var(--cdc-line);font-size:15px;white-space:nowrap}
+html.da-courant .cdc-ptab td:first-child{color:var(--cdc-dim);font-size:13px;width:70px;padding-left:10px}
+html.da-courant .cdc-ptab td.nm b{display:block;font-weight:600}
+html.da-courant .cdc-ptab td.nm span{font-size:12.5px;color:var(--cdc-mut)}
+html.da-courant .cdc-ptab td.v{text-align:right;font-size:20px;font-weight:600;letter-spacing:-.03em;width:64px}
+html.da-courant .cdc-ptab tr.k-r td.nm b,html.da-courant .cdc-ptab tr.k-r td.v{color:#D7F25A}
+html.da-courant .cdc-ptab tr.k-r td:first-child{box-shadow:inset 3px 0 0 #D7F25A}
+
+/* ── 3. Bloc en cours ── */
+html.da-courant .cdc-blocks{display:flex;gap:3px;height:8px;margin-top:6px}
+html.da-courant .cdc-blocks i{display:block;min-width:4px;border-radius:4px;background:rgba(255,255,255,.12)}
+html.da-courant .cdc-blocks i.k-r{background:rgba(215,242,90,.35)}
+html.da-courant .cdc-blocks i.k-c{background:rgba(63,217,255,.3)}
+html.da-courant .cdc-blocks i.d{background:var(--cdc-txt)}
+html.da-courant .cdc-blocks i.c{background:var(--cdc-c)}
+html.da-courant .cdc--step.k-w,html.da-courant .cdc--step.k-c{--cdc-c:#E8EAF0}
+html.da-courant .cdc--step.k-c{--cdc-c:#3FD9FF}
+html.da-courant .cdc-center{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
+html.da-courant .cdc-kind{font-size:24px;font-weight:600;letter-spacing:-.02em;color:var(--cdc-c);margin-bottom:14px}
+html.da-courant .cdc-ring{position:relative;width:228px;height:228px}
+html.da-courant .cdc-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+html.da-courant .cdc-ring .bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:12}
+html.da-courant .cdc-ring .fg{fill:none;stroke:var(--cdc-c);stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+/* halo doux derrière l'anneau (pas de filtre sur le SVG : il dessinait un carré sombre) */
+html.da-courant .cdc-ring::before{content:"";position:absolute;inset:-18px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,transparent 72%,color-mix(in srgb,var(--cdc-c) 22%,transparent) 84%,transparent)}
+html.da-courant .cdc-ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+html.da-courant .cdc-ring .in b{font-size:64px;font-weight:600;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
+html.da-courant .cdc-ring .in span{font-size:13px;color:var(--cdc-mut);margin-top:6px}
+html.da-courant .cdc-ring.over .in span{color:var(--cdc-c);font-weight:600}
+html.da-courant .cdc-speed{display:flex;justify-content:center;align-items:baseline;gap:8px;margin-top:18px}
+html.da-courant .cdc-speed b{font-size:50px;font-weight:600;letter-spacing:-.05em;line-height:1}
+html.da-courant .cdc-speed small{font-size:15px;color:var(--cdc-mut);font-weight:500}
+html.da-courant .cdc-speed i{display:block;width:1px;height:34px;background:rgba(255,255,255,.14);margin:0 10px;align-self:center}
+html.da-courant .cdc-feel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+html.da-courant .cdc-bf{height:44px;border-radius:14px;background:var(--cdc-ghost)!important;font-size:14px!important;font-weight:600;color:var(--cdc-txt)!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+html.da-courant .cdc-bf.on{color:#0B0B0D!important}
+html.da-courant .cdc-bf.f-facile.on{background:#3FD68A!important}
+html.da-courant .cdc-bf.f-ok.on{background:#B9BFCA!important}
+html.da-courant .cdc-bf.f-dur.on{background:#FFA43D!important}
+html.da-courant .cdc-bf.f-echec.on{background:#FF5C6C!important}
+html.da-courant .cdc-acts{display:flex;justify-content:center;gap:8px;margin-top:10px}
+html.da-courant .cdc-acts button{height:34px;padding:0 14px;border-radius:99px;background:var(--cdc-ghost)!important;font-size:13px!important;font-weight:500;color:var(--cdc-txt)!important}
+html.da-courant .cdc-edit{margin-top:10px}
+html.da-courant .cdc-nx{display:flex;align-items:center;gap:12px;margin-top:10px;padding:12px 14px;border-radius:20px;background:var(--cdc-card);border:1px solid var(--cdc-line);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+html.da-courant .cdc-nx .cdc-lab{flex:1;min-width:0}
+html.da-courant .cdc-nx .cdc-lab b{display:block;color:var(--cdc-txt);font-size:15px;font-weight:600;margin-top:2px}
+html.da-courant .cdc-nx-v{font-size:15px;font-weight:600;white-space:nowrap}
+
+/* ── 4. Saisie libre ── */
+html.da-courant .cdc-seg{display:flex;background:var(--cdc-ghost);border-radius:99px;padding:3px;margin:4px 0 12px}
+html.da-courant .cdc-seg button{flex:1;height:36px;border-radius:99px;background:none!important;font-size:14px!important;font-weight:500;color:var(--cdc-mut)!important}
+html.da-courant .cdc-seg button.on{background:var(--cdc-txt)!important;color:#0B0B0D!important}
+html.da-courant .cdc-sfl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html.da-courant .cdc-f{display:flex;flex-direction:column;min-width:0;margin:0;border-radius:14px;background:var(--cdc-card);border:1px solid var(--cdc-line);padding:9px 10px;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+html.da-courant .cdc-f:focus-within{border-color:color-mix(in srgb,var(--cdc-c) 60%,transparent)}
+html.da-courant .cdc-f .cdc-lab{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.da-courant .cdc-fv{display:flex;align-items:baseline;gap:3px;min-width:0;margin-top:4px}
+html.da-courant .cdc-fv input,html.da-courant .cdc-fv b{flex:1 1 auto;min-width:0;width:100%;padding:0;margin:0;border:0;outline:0;background:none;box-shadow:none;border-radius:0;
+  color:var(--cdc-txt);font-size:19px;font-weight:600;letter-spacing:-.03em;line-height:1.2;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+html.da-courant .cdc-fv input::placeholder{color:var(--cdc-dim)}
+html.da-courant .cdc-fv small{flex:none;font-size:11.5px;color:var(--cdc-dim);font-weight:500;letter-spacing:0;white-space:nowrap}
+html.da-courant .cdc-sfl.main .cdc-fv input,html.da-courant .cdc-sfl.main .cdc-fv b{font-size:26px}
+html.da-courant .cdc-f.is-calc{background:color-mix(in srgb,var(--cdc-c) 7%,var(--cdc-card))}
+html.da-courant .cdc-lh{font-size:12.5px;color:var(--cdc-mut);font-weight:500;margin:16px 0 8px}
+html.da-courant .cdc-lh span{color:var(--cdc-dim);font-weight:400;margin-left:4px}
+html.da-courant .cdc-rpe{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+html.da-courant .cdc-rpe button{height:38px;border-radius:10px;background:var(--cdc-ghost)!important;font-size:14px!important;font-weight:600;color:var(--cdc-mut)!important;padding:0;min-width:0}
+html.da-courant .cdc-rpe button.on{color:#0B0B0D!important}
+html.da-courant .cdc-rpe .f-facile.on{background:#3FD68A!important}
+html.da-courant .cdc-rpe .f-ok.on{background:#E8D45A!important}
+html.da-courant .cdc-rpe .f-dur.on{background:#FFA43D!important}
+html.da-courant .cdc-rpe .f-echec.on{background:#FF5C6C!important}
+html.da-courant .cdc-pain{display:flex;flex-wrap:wrap;gap:6px}
+html.da-courant .cdc-pain button{height:34px;padding:0 13px;border-radius:99px;background:var(--cdc-ghost)!important;font-size:13px!important;font-weight:500;color:#C9CBD3!important}
+html.da-courant .cdc-pain button.on{background:var(--cdc-txt)!important;color:#0B0B0D!important}
+html.da-courant .cdc-pain button.hurt{background:rgba(255,123,114,.2)!important;color:#FF8F87!important;box-shadow:inset 0 0 0 1px rgba(255,123,114,.5)}
+
+/* ── Arrivée d'écran (une fois par écran, pas à chaque bouton) ── */
+html.da-courant .cdc-in .cdc-band,html.da-courant .cdc-in .cdc-shero,html.da-courant .cdc-in .cdc-ptab,html.da-courant .cdc-in .cdc-center,
+html.da-courant .cdc-in .cdc-sfl,html.da-courant .cdc-in .cdc-nx{animation:cdc-rise .5s cubic-bezier(.2,.8,.2,1) both}
+html.da-courant .cdc-in .cdc-band:nth-child(2),html.da-courant .cdc-in .cdc-ptab,html.da-courant .cdc-in .cdc-sfl+.cdc-lh+.cdc-sfl{animation-delay:70ms}
+html.da-courant .cdc-in .cdc-band:nth-child(3),html.da-courant .cdc-in .cdc-nx{animation-delay:140ms}
+@keyframes cdc-rise{from{opacity:0;transform:translateY(12px)}}
+
+@media (prefers-reduced-motion:reduce){
+  html.da-courant .cdc-mesh::before,html.da-courant .cdc-seam-run,html.da-courant .cdc-cta::after,html.da-courant .cdc-in *{animation:none!important}
+}
