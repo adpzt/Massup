@@ -653,6 +653,7 @@ var BILAN=(function(){
 
   /* ══════════ DÉTAIL DE LA NOTE (« pourquoi j'ai X », notation v5 — 03/11) ══════════ */
   function noteHtml(ws){
+    if(typeof DACD!=='undefined'&&DACD.on()) return noteDcd(ws);
     var B=bilanNoteWeek(ws), D=noteWeekDetail(B), tot=B.note, n=noteN(tot), cur=ws===rankMonday(today());
     var sun=rankAddDays(ws,6), mon=rankAddDays(ws,7), foot=(B.graved?'Gravée le '+(B.at?new Date(B.at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'}):dlab(mon))+' · elle ne changera plus.':B.v===5?(Date.now()>=new Date(mon+'T05:00:00').getTime()?'Sera gravée dès ton prochain \u21bb (Yazio + pas).':'Sera gravée lundi '+dshort(mon)+' au matin, après '+(ws>=WR_MORNING_FROM?'ta nuit du dimanche et ton \u21bb (Yazio + pas) du lundi.':'ton \u21bb (Yazio + pas) fait après dimanche 20 h.')):'Gravée avec le barème de l\u2019époque.')+(B.scaled?' Note sur '+(B.maxRaw||19)+' ramenée à 20 : la course compte dès le 4 janvier'+((B.maxRaw||19)<19?', les pas sur 1 point d’ici là':'')+'.':'');
     var mt=D.malus.reduce(function(a,m){ return a+m.p; },0);
@@ -674,6 +675,36 @@ var BILAN=(function(){
       +(noteWeekClosed(ws)?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--block" style="margin-top:18px" onclick="BILAN.back();wrOpen(\''+ws+'\',true)">\uD83D\uDCCA Revoir le bilan de la semaine</button>':'')
       +'</section>';
     return h;
+  }
+
+  /* ── DA « Courant » (16/12/2026) : la note sur la maquette v5 (V.note) — carte « Ta note » au halo de sa couleur,
+     échelle à 5 paliers, Salle · Nutrition · Activité en cartes, malus. Mêmes chiffres (bilanNoteWeek, noteWeekDetail) :
+     rien n'est recalculé ni regravé ; l'écart avec la semaine d'avant n'est lu que si elle est déjà gravée. Sans la
+     phrase de gravure (Adrien : pas de légende inutile). */
+  function noteDcd(ws){
+    var B=bilanNoteWeek(ws), D=noteWeekDetail(B), tot=B.note, n=noteN(tot), cur=ws===rankMonday(today()), sun=rankAddDays(ws,6);
+    var mt=D.malus.reduce(function(a,m){ return a+m.p; },0), col='var(--bl-note-'+n+')';
+    var gp=typeof noteGravOf==='function'?noteGravOf(rankAddDays(ws,-7)):null, dl=gp&&gp.note!=null?Math.round((tot-gp.note)*10)/10:null;
+    var same=ws.slice(0,7)===sun.slice(0,7), lbl=cur?'Cette semaine':'Semaine du '+(same?String(Number(ws.slice(8,10))):dshort(ws))+' au '+dshort(sun);
+    var h=DACD.top(lbl,{close:'BILAN.back()',x:true,sub:B.v===5?'':'barème d’époque'})
+      +'<div class="dcd-note" style="--nc:'+col+'"><div class="dcd-note__h"><span class="dcd-lab">Ta note'+(cur?' · en cours':'')+'</span>'
+      +(dl!=null?'<span class="dcd-delta '+(dl>=0?'up':'dn')+'">'+(dl>0?'+':dl<0?'−':'= ')+fr(Math.abs(dl),1)+' <small>vs la semaine d’avant</small></span>':'')+'</div>'
+      +'<div class="dcd-note__v"><span class="'+(n===5?'bl-gold-txt':'')+'" style="'+(n===5?'':'color:'+col)+'" data-dcd-n="'+tot+'" data-dcd-f="d1">'+fr(tot,1)+'</span><small>/20</small></div>'
+      +'<div class="dcd-scale" aria-hidden="true"><i style="flex:8;background:var(--bl-note-1)"></i><i style="flex:4;background:var(--bl-note-2)"></i><i style="flex:2;background:var(--bl-note-3)"></i><i style="flex:4;background:var(--bl-note-4)"></i><i style="flex:2;background:var(--bl-note-5)"></i>'
+      +'<span class="dcd-mk" style="left:calc('+Math.min(100,tot/20*100).toFixed(1)+'% - 1.5px)"></span></div>'
+      +'<div class="dcd-ticks" aria-hidden="true"><span style="left:0;transform:none">0</span><span style="left:40%">8</span><span style="left:60%">12</span><span style="left:70%">14</span><span style="left:90%">18</span><span style="left:auto;right:0;transform:none">20</span></div></div>';
+    var GC={salle:'#4D9DFF',nut:'#FF9F5A',act:'#3FD68A'};
+    h+=D.pil.map(function(P,i){
+      var c=GC[P.k||['salle','nut','act'][i]]||'#A3AAB8';
+      if(P.off) return '<div class="dcd-card dcd-grp" style="--c:#7FD3FF"><div class="dcd-grp__h"><span class="dcd-grp__i">'+P.i+'</span><b>'+P.l+'</b><span class="dcd-lab">hors note</span></div></div>';
+      return '<div class="dcd-card dcd-grp" style="--c:'+c+'"><div class="dcd-grp__h"><span class="dcd-grp__i">'+P.i+'</span><b>'+P.l+'</b><span class="dcd-frac">'+fr(P.p,1)+'<small>/'+P.m+'</small></span></div>'
+        +'<div class="dcd-trk"><i style="width:'+Math.min(100,P.p/P.m*100).toFixed(0)+'%"></i></div>'
+        +P.c.map(function(c){ return '<div class="dcd-crit"><span>'+c[0]+'</span><span class="dcd-crit__m">'+c[1]+'</span><span class="dcd-frac dcd-frac--sm">'+fr(c[2],1)+'<small>/'+c[3]+'</small></span></div>'; }).join('')+'</div>';
+    }).join('');
+    h+='<div class="dcd-card dcd-grp dcd-malus" style="--c:#FF7B72"><div class="dcd-grp__h"><span class="dcd-grp__i">'+DACD.ico('alert')+'</span><b>Malus</b><span class="dcd-frac '+(mt?'dn':'up dcd-frac--txt')+'">'+(mt?'−'+fr(mt,1):'aucun')+'</span></div>'
+      +(D.malus.length?D.malus.map(function(m){ return '<div class="dcd-crit"><span>'+esc(m.l)+'</span><span class="dcd-frac dcd-frac--sm dn">−'+fr(m.p,1)+'</span></div>'; }).join(''):'')+'</div>';
+    if(noteWeekClosed(ws)) h+='<button type="button" class="dcd-btn" onclick="BILAN.back();wrOpen(\''+ws+'\',true)">Revoir le bilan de la semaine</button>';
+    return '<div class="dcd-npage">'+h+'</div>';
   }
 
   /* ══════════ FEUILLES DU BAS ══════════ */
@@ -900,7 +931,7 @@ var BILAN=(function(){
     photoDone:function(){ try{ localStorage.setItem('massup_photo_'+today().slice(0,7),'1'); }catch(e){} render(); },
     refresh:function(){ try{ INTAKE.refresh(); }catch(e){ try{ STEPS.refresh(); }catch(e2){} } try{ PV.pull(true); }catch(e){} },
     go:function(s){ S.screen=s; S.psel=null; renderScreen(); document.body.style.overflow='hidden'; },
-    note:function(ws){ S.screen='note'; S.noteWs=ws; var ov=$('blScreen'); if(ov) ov.remove(); renderScreen(); document.body.style.overflow='hidden'; },
+    note:function(ws){ S.screen='note'; S.noteWs=ws; var ov=$('blScreen'); if(ov) ov.remove(); renderScreen(); document.body.style.overflow='hidden'; if(typeof DACD!=='undefined') DACD.enter($('blScreen')); },
     back:function(){ S.screen=null; S.conf=null; S.mconf=null; renderScreen(); document.body.style.overflow=''; },
     sheet:openSheet, close:close, step:step, save:save,
     set:function(k,v){ F[k]=v; renderSheet(); },

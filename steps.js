@@ -179,7 +179,7 @@ var STEPS=(function(){
       if(selectedDate<monday||selectedDate>addD(monday,6)) selectedDate=ST.anchor;
       ST.selected=(new Date(selectedDate+'T12:00:00').getDay()+6)%7;
     }
-    ensureOv().classList.add('open'); document.body.style.overflow='hidden'; render(); pull(true); ensureToken().then(function(){ render(); });
+    ensureOv().classList.add('open'); document.body.style.overflow='hidden'; render(); if(A.app==='adrien'&&dac()) DACD.enter(ensureOv()); pull(true); ensureToken().then(function(){ render(); });
   }
   function close(){ var ov=$('stOverlay'); if(ov) ov.classList.remove('open'); document.body.style.overflow=''; try{ A.onChange(); }catch(e){} }
   function rerenderOpen(){ var ov=$('stOverlay'); if(ov&&ov.classList.contains('open')) render(); else { var c=$('stCard'); if(c) c.innerHTML=cardHtml(); } }
@@ -317,7 +317,7 @@ var STEPS=(function(){
     wrap.addEventListener('pointercancel',function(){ end(null,true); });
     wrap.addEventListener('click',function(e){ if(wrap._stSwiped&&Date.now()-wrap._stSwiped<400){ e.stopPropagation(); e.preventDefault(); } },true);
   }
-  function chartEl(){ var body=$('stBody'); return body&&body.querySelector('.st-chart-bars'); }
+  function chartEl(){ var body=$('stBody'); return body&&body.querySelector('.st-chart-bars,.dcd-slide'); } // .dcd-slide : DA Courant
   function bindChartSwipe(){
     var body=$('stBody'), wrap=body&&body.querySelector('.st-chart-wrap'); if(!wrap) return;
     swipe(wrap,chartEl,function(dir){ return page(dir,true); },canPage);
@@ -364,6 +364,7 @@ var STEPS=(function(){
     bindChartSwipe();
   }
   function historyHtml(){
+    if(A.app==='adrien'&&dac()) return dcdHistory();
     var S=A.app==='adrien'?periodStats():allTimeStats(), h=chartHtml();
     if(S&&S.cards) h+='<div class="st-grid st-period-stats">'+S.cards.map(function(c){
       return '<div><b class="'+(c.tier?'t-'+c.tier:'')+'">'+c.value+'</b><small>'+c.label+(c.note?' · '+c.note:'')+'</small></div>';
@@ -418,7 +419,7 @@ var STEPS=(function(){
       var bestMonth=Object.keys(months).sort(function(a,b){return months[b]-months[a];})[0];
       cards[2]={value:bestMonth?fmt(months[bestMonth]):'—',label:'Mois le plus actif',note:bestMonth?new Date(bestMonth+'-01T12:00:00').toLocaleDateString('fr-FR',{month:'long'}):'',tier:bestMonth?tier(months[bestMonth]/days.filter(function(x){return x.d.slice(0,7)===bestMonth;}).length):''};
     }
-    return {cards:cards};
+    return {cards:cards,avg:avg,sum:sum,n:days.length,goalDays:goalDays,bestV:mode==='year'?(bestMonth?months[bestMonth]:null):best.v}; // avg… : lus par la DA Courant
   }
   function allTimeStats(){
     var h=H(), days=Object.keys(h).filter(function(d){ return stepsOf(d)!=null; }).sort();
@@ -433,6 +434,7 @@ var STEPS=(function(){
     var t=today(), v=stepsOf(t), w=week(monOf(t)), pw=week(addD(monOf(t),-7));
     if(A.app==='adrien'){
       periodData();
+      if(dac()){ body.innerHTML=dcdPage(); bindChartSwipe(); return; }
       var h='<div class="as-hdr st-header"><div class="as-hdr-left"><button class="as-exit st-exit" onclick="STEPS.close()" title="Fermer" aria-label="Fermer">✕</button></div>'
         +'<div class="as-hdr-mid"><div class="as-hdr-title">👟 Pas</div><div class="as-hdr-sub">'+(meta().syncAt?'synchro '+ago(meta().syncAt):'objectif : '+goalTxt())+'</div></div>'
         +'<div class="as-hdr-right"></div></div>' // ↻ unique : en-tête du Bilan (02/11, Adrien)
@@ -498,6 +500,63 @@ var STEPS=(function(){
     var newScroll=body.querySelector('.as-scroll'); if(newScroll) newScroll.scrollTop=scrollTop;
     bindChartSwipe();
   }
+  // ── DA « Courant » (16/12/2026) : même page sur le gabarit des détails du Bilan (v6.html, V.pas) — MASSUP seulement ──
+  // Moyenne par jour en dégradé vert + barres (seuil du jour en pointillés), anneau de la semaine, 3 stats en verre,
+  // liste des jours. Mêmes données et mêmes gestes (Semaine | Mois | An, barre touchée, ‹ › et balayage, saisie, lien).
+  function dac(){ return typeof DACD!=='undefined'&&DACD&&DACD.on(); }
+  function cap(s){ return String(s).replace(/^./,function(c){ return c.toUpperCase(); }); }
+  function compact(n){ return n>=1e6?String(Math.round(n/1e5)/10).replace('.',',')+' M':n>=1e5?Math.round(n/1000)+' k':fmt(n); }
+  function dcdHistory(){
+    var D=DACD, data=periodData(), pts=data.pts, sel=pts[ST.selected], S=periodStats(), t=today(), yr=ST.mode==='year';
+    var y=Number(data.start.slice(0,4)), ps=ST.mode==='week'?addD(data.start,-7):ST.mode==='month'?monthStart(data.start,-1):(y-1)+'-01-01';
+    var pe=ST.mode==='week'?addD(data.end,-7):ST.mode==='month'?monthEnd(ps):(y-1)+'-12-31';
+    var avg=S?S.avg:null, pa=avgDays(ps,pe).v, dl=avg!=null&&pa!=null?Math.round(avg-pa):null;
+    var max=dayGoal()*1.3; pts.forEach(function(p){ if(p.v>max) max=p.v; });
+    var B=pts.map(function(p,i){ var tr=tier(p.v); return {h:p.v==null?0:Math.max(2,p.v/max*100),bad:tr==='red'||tr==='blood',sel:i===ST.selected,na:p.v==null,
+      on:'STEPS._select('+i+')',lbl:p.detail+' : '+(p.v==null?'aucune donnée':fmt(p.v)+(yr?' pas par jour en moyenne':' pas'))}; });
+    var title=ST.mode==='week'?dm(data.start)+' – '+dm(data.end):ST.mode==='month'?cap(new Date(data.start+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'})):String(y);
+    var hero='<div class="dcd-card dcd-hero">'
+      +'<div class="dcd-hero__h"><span class="dcd-lab">Moyenne par jour</span>'+D.seg([['week','Semaine',ST.mode==='week',"STEPS._mode('week')"],['month','Mois',ST.mode==='month',"STEPS._mode('month')"],['year','An',yr,"STEPS._mode('year')"]],'sm')+'</div>'
+      +'<div class="dcd-hero__v">'+D.big(avg==null?'—':fmt(avg),avg==null?null:Math.round(avg),'int')
+      +(dl!=null?'<span class="dcd-delta '+(dl>=0?'up':'dn')+'">'+(dl>=0?'+':'−')+fmt(Math.abs(dl))+' <small>vs '+({week:'sem.',month:'mois',year:'an'})[ST.mode]+' préc.</small></span>':'')+'</div>'
+      +'<div class="st-chart-wrap dcd-chart"><div class="dcd-slide">'+D.bars(B,{goal:dayGoal()/max*100,goalLab:fmt(dayGoal())+' / j'})+D.axis(pts.map(function(p){ return p.l; }),ST.selected)+'</div></div>'
+      +D.nav(title,'STEPS._pageBtn(-1)','STEPS._pageBtn(1)',data.end<t)
+      +(sel?'<div class="dcd-sel"><span class="dcd-sel__n">'+cap(sel.detail)+(sel.start===t?'<small>aujourd’hui · en cours</small>':yr?'<small>moyenne par jour</small>':'')+'</span>'
+        +'<b class="dcd-sel__v t-'+tier(sel.v)+'">'+(sel.v==null?'—':fmt(sel.v))+'</b></div>':'')+'</div>';
+    // Anneau : la semaine en cours face à l'objectif de la semaine (50 000 pour MASSUP)
+    var w=week(monOf(t)), WG=A.weekGoal||WEEK_GOAL, pct=Math.min(100,w.sum/WG*100), left=Math.max(0,WG-w.sum), dLeft=7-((new Date(t+'T12:00:00').getDay()+6)%7);
+    var ring='<div class="dcd-card dcd-ringc"><span class="dcd-ring"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="bg" cx="20" cy="20" r="17"/><circle class="fg" cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="100" stroke-dashoffset="'+(100-pct).toFixed(1)+'"/></svg>'+D.ico('steps')+'</span>'
+      +'<div class="dcd-ringc__t"><span class="dcd-lab">Cette semaine</span><b>'+fmt(w.sum)+'<small>/ '+fmt(WG)+'</small></b>'
+      +'<span class="dcd-sub">'+(left>0?'encore '+fmt(left/dLeft)+' par jour':'objectif de la semaine atteint')+'</span></div></div>';
+    var st=S?D.stats([[yr?'Meilleur mois':'Meilleur jour',S.bestV==null?'—':compact(S.bestV)],
+      ['Jours ≥ '+fmt(dayGoal()),String(S.goalDays),'/ '+S.n],['Total',compact(S.sum)]]):'<p class="dcd-sub dcd-empty">L’historique apparaîtra dès le premier envoi du Raccourci.</p>';
+    var rows=pts.map(function(p,i){ return {p:p,i:i}; }).filter(function(o){ return o.p.start<=t; }).reverse().map(function(o){ var p=o.p, tr=tier(p.v);
+      var n=yr?cap(new Date(p.start+'T12:00:00').toLocaleDateString('fr-FR',{month:'long'})):p.start===t?'Aujourd’hui':p.start===addD(t,-1)?'Hier':cap(new Date(p.start+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}));
+      return {n:n,sub:yr?(p.v==null?'':'moyenne par jour'):p.start===t?'en cours':'',v:p.v==null?'—':fmt(p.v),bad:tr==='red'||tr==='blood'}; });
+    return hero+ring+st+(rows.length?D.list(rows):'');
+  }
+  function dcdPage(){
+    var t=today(), h=DACD.top('Pas',{close:'STEPS.close()',sub:meta().syncAt?'synchro '+ago(meta().syncAt):'objectif : '+goalTxt(),plus:'STEPS._dcdManual()',plusLbl:'Saisir des pas à la main'})
+      +'<div class="as-scroll st-scroll dcd-scroll"><div class="st-history dcd-h">'+dcdHistory()+'</div>';
+    var mets=Object.keys(MET).filter(function(k){return Object.keys(H()).some(function(d){return H()[d][k]!=null;});});
+    if(mets.length){
+      h+='<div class="dcd-card st-activity"><div class="dcd-ch"><h3>Activité · app Santé</h3></div><div class="st-grid">';
+      mets.forEach(function(k){
+        var m=MET[k], tv=(H()[t]||{})[k], s7=0,n7=0; for(var j=0;j<7;j++){var x=(H()[addD(t,-j)]||{})[k];if(x!=null){s7+=x;n7++;}}
+        var f=function(x){return x==null?'—':(m.dec?String(Math.round(x*10)/10).replace('.',','):fmt(x));};
+        h+='<div><b>'+m.ico+' '+f(tv)+(m.u?' <small>'+m.u+'</small>':'')+'</b><small>'+m.lbl+' · aujourd’hui</small><small class="st-7">moy. 7 j : '+f(n7?s7/n7:null)+'</small></div>';
+      });
+      h+='</div></div>';
+    }
+    var opts=''; for(var k=0;k<7;k++){var dd=addD(t,-k);opts+='<option value="'+dd+'">'+(k===0?'Aujourd’hui':k===1?'Hier':dm(dd))+'</option>';}
+    h+='<details class="dcd-card dcd-fold st-manual" id="stDcdMan"><summary>Saisie à la main <small>(au cas où)</small></summary>'
+      +'<p class="dcd-sub">Seulement si le Raccourci n’a rien envoyé pour ce jour — Santé reste prioritaire.</p>'
+      +'<div class="st-man"><select id="stMd">'+opts+'</select><input id="stMv" type="number" inputmode="numeric" min="0" max="100000" placeholder="nb de pas"><button type="button" onclick="STEPS._manual()">OK</button></div></details>';
+    if(_status==='notable'||_status==='err') h+='<p class="st-sync-error dcd-err">'+(_status==='notable'?'Connexion Santé incomplète : vérifie l’installation Supabase.':'La synchronisation Santé a échoué. Vérifie la connexion puis actualise.')+'</p>';
+    if(link()) h+='<div class="st-copy-link"><span>🔗 Lien du raccourci</span><button type="button" onclick="STEPS._copy()">Copier le lien</button></div>';
+    return h+'</div>';
+  }
+  function dcdManual(){ var d=$('stDcdMan'); if(!d) return; d.open=true; try{ d.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ d.scrollIntoView(); } }
   function cardWeek(w,selectedDate){
     var t=today(), J=['L','M','M','J','V','S','D'], mx=12000; w.days.forEach(function(x){ if(x.v>mx) mx=x.v; });
     if(A.app==='adrien') return '<div class="st-week big st-week-select">'+w.days.map(function(x,i){var hg=x.v!=null?Math.max(6,Math.round(x.v/mx*100)):0;
@@ -574,5 +633,73 @@ var STEPS=(function(){
     return true;
   }
   return {init:init,renderCard:renderCard,open:open,close:close,refresh:refresh,pull:pull,week:week,weekPts:weekPts,bloodDays:bloodDays,stepsOf:stepsOf,tier:tier,
-    renderPreservingScroll:renderPreservingScroll,renderScreen:renderScreen,saveScrolls:saveScrolls,restoreScrolls:restoreScrolls,_mode:setMode,_select:selectPoint,_selectCard:selectCardDate,_page:page,_pageBtn:pageBtn,swipe:swipe,slideGo:slideGo,_manual:manual,_copy:copy};
+    renderPreservingScroll:renderPreservingScroll,renderScreen:renderScreen,saveScrolls:saveScrolls,restoreScrolls:restoreScrolls,_mode:setMode,_select:selectPoint,_selectCard:selectCardDate,_page:page,_pageBtn:pageBtn,swipe:swipe,slideGo:slideGo,_manual:manual,_copy:copy,_dcdManual:dcdManual};
+})();
+
+/* ═══ DA « Courant » · pages de détail du Bilan (16/12/2026) — gabarit commun Sommeil · Pas · Nutrition ═══
+   Maquette : design_delivery/refonte_2026-12/v6.html (dTop · dHero · dStats · dList). Briques HTML seulement :
+   chaque page (sleep.js, steps.js, intake.js) calcule ses chiffres comme avant et ne passe par ici QUE si <html>
+   porte da-courant — sinon rien ne change. Styles : courant-details.css (préfixe html.da-courant, classes dcd-).
+   enter(root) = l'arrivée animée (barres qui poussent, chiffres qui montent), une seule fois à l'ouverture. */
+var DACD=(function(){
+  'use strict';
+  // (environnement de test minimal : pas de documentElement → jamais Courant)
+  function on(){ try{ var de=document.documentElement; return !!(de&&de.classList&&de.classList.contains('da-courant')); }catch(e){ return false; } }
+  var RM=false; try{ RM=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
+  var P={
+    back:'<path d="m15 18-6-6 6-6"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>', plus:'<path d="M12 5v14M5 12h14"/>',
+    chev:'<path d="m9 6 6 6-6 6"/>', pencil:'<path d="M4 20h4L19 9l-4-4L4 16Z"/>',
+    alert:'<path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17v.5"/>',
+    pot:'<path d="M3 10h18"/><path d="M5 10v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-7"/><path d="M8.5 6.5c0-1 1-1.5 1-3M12 6.5c0-1 1-1.5 1-3M15.5 6.5c0-1 1-1.5 1-3"/>',
+    moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',
+    steps:'<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0Z"/>'
+  };
+  function ico(k,cls){ return '<svg class="dcd-i'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(P[k]||'')+'</svg>'; }
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  // En-tête : retour (ou ✕) · titre (+ sous-titre) · bouton + optionnel. o = {close, sub, plus, plusLbl, x}
+  function top(t,o){ o=o||{};
+    return '<div class="dcd-top"><button type="button" class="dcd-ib" onclick="'+o.close+'" aria-label="'+(o.x?'Fermer':'Retour')+'">'+ico(o.x?'x':'back')+'</button>'
+      +'<div class="dcd-top__t"><b>'+t+'</b>'+(o.sub?'<small>'+o.sub+'</small>':'')+'</div>'
+      +(o.plus?'<button type="button" class="dcd-ib" onclick="'+o.plus+'" aria-label="'+esc(o.plusLbl||'Ajouter')+'">'+ico('plus')+'</button>':'<span class="dcd-ib dcd-ib--void" aria-hidden="true"></span>')+'</div>';
+  }
+  // Petit segment (7 nuits | 30 nuits, Semaine | Mois | An) : L = [[valeur, libellé, actif, onclick]]
+  function seg(L,cls){ return '<div class="dcd-seg'+(cls?' '+cls:'')+'" role="tablist">'+L.map(function(x){ return '<button type="button" role="tab" aria-selected="'+(!!x[2])+'" class="'+(x[2]?'on':'')+'" onclick="'+x[3]+'">'+x[1]+'</button>'; }).join('')+'</div>'; }
+  // Chiffre héros en dégradé du thème ; n/f : valeur et format du compteur animé (hm = minutes, int, d1)
+  function big(txt,n,f,unit){ return '<div class="dcd-v40"><span class="dcd-g"'+(n!=null&&isFinite(n)?' data-dcd-n="'+n+'" data-dcd-f="'+(f||'int')+'"':'')+'>'+txt+'</span>'+(unit?'<small>'+unit+'</small>':'')+'</div>'; }
+  // Barres : B = [{h:%, bad, sel, na, on:onclick, lbl:aria}], o = {goal:%, goalLab, cls}. Bouton si on, sinon span.
+  function bars(B,o){ o=o||{};
+    var n=B.length, cols='repeat('+n+',minmax(0,1fr))';
+    return '<div class="dcd-bars'+(n>14?' is-dense':'')+(o.cls?' '+o.cls:'')+'" style="grid-template-columns:'+cols+'">'
+      +B.map(function(b,i){ var tag=b.on?'button':'span', cl='dcd-b'+(b.sel?' sel':'')+(b.bad?' bad':'')+(b.na?' na':'');
+        return '<'+tag+(b.on?' type="button" onclick="'+b.on+'" aria-pressed="'+(!!b.sel)+'"':'')+' class="'+cl+'" style="--i:'+i+'"'+(b.lbl?' aria-label="'+esc(b.lbl)+'"':'')+'><i style="height:'+Math.max(0,Math.min(100,b.h||0)).toFixed(1)+'%"></i></'+tag+'>'; }).join('')
+      +(o.goal!=null?'<span class="dcd-goal" style="bottom:'+Math.min(100,o.goal).toFixed(1)+'%" aria-hidden="true"><em>'+(o.goalLab||'')+'</em></span>':'')
+      +'</div>';
+  }
+  function axis(L,selIdx){ return '<div class="dcd-axis" style="grid-template-columns:repeat('+L.length+',minmax(0,1fr))" aria-hidden="true">'+L.map(function(l,i){ return '<span'+(i===selIdx?' class="on"':'')+'>'+l+'</span>'; }).join('')+'</div>'; }
+  function nav(label,prev,next,canNext){ return '<div class="dcd-nav"><button type="button" class="dcd-ib dcd-ib--sm" onclick="'+prev+'" aria-label="Période précédente">'+ico('back')+'</button><span>'+label+'</span><button type="button" class="dcd-ib dcd-ib--sm" onclick="'+next+'" aria-label="Période suivante"'+(canNext?'':' disabled')+'>'+ico('chev')+'</button></div>'; }
+  // Cartes de stats en verre : L = [[libellé, valeur, unité/complément]]
+  function stats(L){ return '<div class="dcd-stats" style="grid-template-columns:repeat('+L.length+',minmax(0,1fr))">'+L.map(function(x){ return '<div class="dcd-stat"><span>'+x[0]+'</span><b>'+x[1]+(x[2]?'<small>'+x[2]+'</small>':'')+'</b></div>'; }).join('')+'</div>'; }
+  // Liste : L = [{n, sub, v, bad, on, ic}] (ic = pencil | chev | rien)
+  function list(L,title){ return '<div class="dcd-card dcd-list">'+(title?'<div class="dcd-ch"><h3>'+title+'</h3></div>':'')+'<div class="dcd-rows">'+L.map(function(r){
+      var tag=r.on?'button':'div';
+      return '<'+tag+(r.on?' type="button" onclick="'+r.on+'"':'')+' class="dcd-row">'+(r.lead||'')+'<span class="dcd-row__n">'+r.n+(r.sub?'<small>'+r.sub+'</small>':'')+'</span>'
+        +(r.v!=null?'<b class="dcd-row__v'+(r.bad?' bad':'')+'">'+r.v+'</b>':'')+(r.ic?ico(r.ic,'dcd-chev'):'')+'</'+tag+'>'; }).join('')+'</div></div>'; }
+  // Arrivée : classe dcd-in sur la page (les barres poussent, la courbe se remplit, les cartes montent) + compteurs
+  function fmtN(v,f){ if(f==='hm'){ var m=Math.round(v); return Math.floor(m/60)+' h '+String(m%60).padStart(2,'0'); }
+    return Number(v).toLocaleString('fr-FR',{minimumFractionDigits:f==='d1'?1:0,maximumFractionDigits:f==='d1'?1:0}); }
+  function enter(root){
+    if(!on()||!root||RM) return;
+    root.classList.remove('dcd-in'); void root.offsetWidth; root.classList.add('dcd-in');
+    clearTimeout(root._dcdT); root._dcdT=setTimeout(function(){ root.classList.remove('dcd-in'); },2600);
+    // compteurs relus à chaque image : un re-rendu juste après l'ouverture (synchro) garde l'animation
+    var t0=performance.now();
+    (function step(now){ var k=Math.min(1,(now-t0)/850), e=1-Math.pow(1-k,3);
+      root.querySelectorAll('[data-dcd-n]').forEach(function(el){
+        if(el._dcdTxt==null) el._dcdTxt=el.textContent;
+        var n=parseFloat(el.getAttribute('data-dcd-n')), f=el.getAttribute('data-dcd-f');
+        el.textContent=k<1?fmtN(n*(0.82+0.18*e),f):el._dcdTxt;
+      });
+      if(k<1) requestAnimationFrame(step); })(t0);
+  }
+  return {on:on,fmt:fmtN,ico:ico,esc:esc,top:top,seg:seg,big:big,bars:bars,axis:axis,nav:nav,stats:stats,list:list,enter:enter};
 })();

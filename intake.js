@@ -251,7 +251,7 @@ var INTAKE=(function(){
     IN.mode='week'; IN.anchor=date||last7().end; IN.selected=null; IN.pickDate=date||null;
     try{ if(typeof closeDayModal==='function') closeDayModal(); }catch(e){}
     var ov=ensureOv(), fresh=!ov.classList.contains('open');
-    ov.classList.add('open'); document.body.style.overflow='hidden'; render(fresh); if(fresh) ov.scrollTop=0; pull(true);
+    ov.classList.add('open'); document.body.style.overflow='hidden'; render(fresh); if(fresh) ov.scrollTop=0; if(fresh&&dac()) DACD.enter(ov); pull(true);
   }
   function close(){ var ov=$('inOverlay'); if(ov) ov.classList.remove('open'); document.body.style.overflow=''; try{ A.onChange(); }catch(e){} }
   function isOpen(){ var ov=$('inOverlay'); return !!(ov&&ov.classList.contains('open')); }
@@ -325,6 +325,7 @@ var INTAKE=(function(){
       +'</div></section>';
   }
   function historyHtml(){
+    if(dac()) return dcdHistory();
     var n=BY[IN.metric], D=periodData(), pts=D.pts, wk=IN.mode==='week';
     var title=wk?dshort(D.start)+' → '+dshort(D.end):IN.mode==='month'?new Date(D.start+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }):D.start.slice(0,4);
     var pick='<label class="bl-pick"><span>'+(n.pick||n.lbl)+'</span><span aria-hidden="true">▾</span>'
@@ -349,8 +350,39 @@ var INTAKE=(function(){
     var sel=IN.mode!=='year'&&IN.selected!=null&&pts[IN.selected]?dayHtml(pts[IN.selected].start):'';
     return '<div class="bl-sec__head"><h2 class="bl-sec__t">Historique</h2>'+pick+'</div>'+seg+nav+head+'<div class="in-swipe">'+bars+'</div>'+sel;
   }
+  // ── DA « Courant » (16/12/2026) : Historique sur le gabarit des détails du Bilan (v6.html, V.nutri) ──
+  // Moyenne de la période en dégradé (orange pour les kcal, couleur de la macro sinon) + barres (objectif en pointillés),
+  // le jour touché, 3 stats en verre. Mêmes données et mêmes gestes (mesure, Semaine | Mois | An, ‹ › et balayage, jour).
+  function dac(){ return typeof DACD!=='undefined'&&DACD.on(); }
+  var DCD_G={kcal:['#FFB86B','#FF7A3D'],glu:['#9CC8FF','#4D9DFF'],prot:['#7EEBB5','#2FB774'],lip:['#FFCB8A','#E08A2E']};
+  function dcdHistory(){
+    var D=DACD, n=BY[IN.metric], P=periodData(), pts=P.pts, wk=IN.mode==='week', yr=IN.mode==='year', t=today(), g=DCD_G[n.k]||DCD_G.kcal;
+    var title=wk?dshort(P.start)+' → '+dshort(P.end):IN.mode==='month'?new Date(P.start+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }):P.start.slice(0,4);
+    var pick='<label class="bl-pick dcd-pick"><span>'+(n.pick||n.lbl)+'</span><span aria-hidden="true">▾</span>'
+      +'<select aria-label="Mesure affichée" onchange="INTAKE._metric(this.value)">'+NUT.map(function(x){ return '<option value="'+x.k+'"'+(x.k===IN.metric?' selected':'')+'>'+(x.pick||x.lbl)+'</option>'; }).join('')+'</select></label>';
+    var ctl='<div class="dcd-ctl">'+pick+D.seg([['week','Semaine',wk,"INTAKE._mode('week')"],['month','Mois',IN.mode==='month',"INTAKE._mode('month')"],['year','An',yr,"INTAKE._mode('year')"]],'sm')+'</div>';
+    var a=avg(P.start,P.end<t?P.end:t,n.k), tg=a.v!=null?tagOf(n,a.v):null, ref=refOf(n);
+    var vals=pts.filter(function(p){ return !p.fut&&p.v!=null; });
+    var topv=Math.max(ref*1.15,Math.max.apply(null,[0].concat(vals.map(function(p){ return p.v; }))));
+    var B=pts.map(function(p,i){ return {h:p.fut||p.v==null?0:Math.max(2,p.v/topv*100),bad:stateOf(n,p.v)==='bad',sel:!yr&&i===IN.selected,na:!p.fut&&p.v==null,
+      on:!yr&&!p.fut?'INTAKE._select('+i+')':null,lbl:p.detail+(p.v==null?' · non noté':' · '+fmt(p.v)+' '+n.u)}; });
+    var L=pts.map(function(p,i){ return IN.mode==='month'&&i===IN.selected?String(Number(p.start.slice(8,10))):p.l; });
+    var hero='<div class="dcd-card dcd-hero" style="--g1:'+g[0]+';--g2:'+g[1]+'">'
+      +'<div class="dcd-hero__h"><span class="dcd-lab">Moyenne · '+(wk?'semaine':yr?'année':'mois')+(n.k==='kcal'?'':' · '+n.lbl.toLowerCase())+'</span></div>'
+      +'<div class="dcd-hero__v">'+D.big(a.v==null?'—':nb(a.v),a.v==null?null:Math.round(a.v),'int',a.v==null?'':n.u)
+      +(tg?'<span class="dcd-delta '+(tg[1]==='bl-pos'?'up':tg[1]==='bl-warn'?'dn':'lab')+'">'+tg[0]+' <small>'+(n.kind==='min'?'de ':n.kind==='max'?'max ':'cible ')+nb(n.goal)+'</small></span>':'')+'</div>'
+      +'<div class="in-swipe dcd-chart"><div class="dcd-slide">'+D.bars(B,{goal:ref/topv*100,goalLab:(n.kind==='min'?'':'max ')+nb(ref)})+D.axis(L,yr?-1:IN.selected)+'</div></div>'
+      +D.nav(title,'INTAKE._page(-1)','INTAKE._page(1)',P.end<t)+'</div>';
+    var sel=!yr&&IN.selected!=null&&pts[IN.selected]?'<div class="dcd-card dcd-day">'+dayHtml(pts[IN.selected].start)+'</div>':'';
+    var past=pts.filter(function(p){ return !p.fut&&p.start<=t; }).length, ok=vals.filter(function(p){ return stateOf(n,p.v)==='ok'; }).length;
+    var hi=vals.length?Math.max.apply(null,vals.map(function(p){ return p.v; })):null;
+    var st=D.stats([[yr?'Mois notés':'Jours notés',String(vals.length),'/ '+past],[n.kind==='min'?'Objectif tenu':n.kind==='max'?'Sous le max':'Dans la cible',String(ok),'/ '+vals.length],
+      [yr?'Meilleur mois':'Plus haut',hi==null?'—':nb(hi),hi==null||n.u==='kcal'?'':n.u]]);
+    return ctl+hero+sel+st;
+  }
   function dshort(s){ return new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); }
   function topBar(){
+    if(dac()) return DACD.top('Nutrition',{close:'INTAKE.close()',plus:'INTAKE.manual()',plusLbl:'Saisir une journée à la main'});
     return '<div class="bl-top"><button type="button" class="bl-ib bl-ib--fill" onclick="INTAKE.close()" aria-label="Fermer">✕</button><div style="min-width:0"><h1 class="bl-top__t">🍽️ Nutrition</h1></div><span></span></div>';
   }
   function render(fresh){
@@ -360,6 +392,13 @@ var INTAKE=(function(){
     if(!Object.keys(cache.days).length){
       h+='<section class="bl-sec"><div class="bl-empty"><span class="bl-empty__t">Rien reçu de Yazio</span><span>Touche ↻ en haut du Bilan.</span></div></section>';
     } else {
+      if(dac()){ // DA Courant (16/12) : gabarit des détails du Bilan — mêmes blocs, liens en liste
+        h+='<section class="in-history dcd-h">'+historyHtml()+'</section>'+fifteenHtml();
+        if(_status==='err') h+='<div class="bl-errbar dcd-err">La synchro Yazio a échoué · réessaie avec ↻ sur le Bilan</div>';
+        h+=DACD.list([{lead:'<span class="dcd-chip" style="--c:#A3AAB8">'+DACD.ico('pencil')+'</span>',n:'Saisir une journée à la main',sub:'si Yazio n’a rien envoyé',on:'INTAKE.manual()',ic:'chev'},
+          {lead:'<span class="dcd-chip" style="--c:#FF9F5A">'+DACD.ico('pot')+'</span>',n:'Cuisine',sub:'plats de la semaine',on:'INTAKE.close();nutriAOpen()',ic:'chev'}]);
+        body.className='bl-page dcd-page'+(fresh?' bl-screen-in':''); body.innerHTML=h; bindSwipe(); return;
+      }
       h+='<section class="bl-sec in-history">'+historyHtml()+'</section>'+fifteenHtml();
       if(_status==='err') h+='<div class="bl-sec" style="padding-top:0"><div class="bl-errbar">La synchro Yazio a échoué · réessaie avec ↻ sur le Bilan</div></div>';
       h+='<hr class="bl-hr"><button type="button" class="bl-link" onclick="INTAKE.manual()"><span aria-hidden="true" style="font-size:18px">✏️</span><span>Saisir une journée à la main</span><span class="bl-mut" aria-hidden="true">›</span></button>';
