@@ -19,6 +19,9 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-16b',t:'Chest press en 3 séries (16 décembre)',items:[
+      ['💪','Chest press : 3 séries au lieu de 4, toujours en 8-10 reps. Série 1 OK, série 2 dure, série 3 à l’échec.']
+    ]},
     {id:'2026-12-16',t:'Design Premium et nouveaux objectifs (16 décembre)',items:[
       ['✨','Nouveau design « Premium », en mode sombre : Progression › Profil › Design. « Graphite », l’ancien, reste à un toucher.'],
       ['🍽️','Objectifs de la semaine rangés par groupes : Shaker (créatine, collagène, lait), Nourriture (plats maison, kiwi, huile), Soin, Courir.'],
