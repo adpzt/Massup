@@ -202,6 +202,143 @@ var BILAN=(function(){
   function rCls(r){ if(r==null) return ''; if(!seche()) return r>=0?'bl-pos':'bl-neg'; var z=SAISON.CFG.seche.rate; return r>=z[0]&&r<=z[1]?'bl-pos':(r>z[1]&&r<=-0.15)?'bl-mut':'bl-neg'; }
   function weights(){ return (DB.bodyWeight||[]).filter(function(b){ return b&&b.date&&parseFloat(b.weight_kg)>0; }); }
 
+  /* ══════════ DA « Courant » (Premium) : rendu calqué sur la maquette refonte_2026-12/v6.html (V.bilan) ══════════
+     Classes cb-, style dans courant-bilan.css. Appelé seulement si <html> porte da-courant ; la version actuelle ne bouge pas.
+     Les classes bl-hero-txt et bl-chart__line restent posées : courant.js (dacEnter) s'en sert pour l'arrivée sur la page. */
+  function dac(){ return document.documentElement.classList.contains('da-courant'); }
+  var CBI={
+    chev:'<path d="m9 18 6-6-6-6"/>',back:'<path d="m15 18-6-6 6-6"/>',plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    pencil:'<path d="M4 20h4L19 9l-4-4L4 16Z"/>',chart:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    food:'<path d="M5 3v6a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.2 1.2-3.5 3.8-3.5 7 0 2.4 1.2 3.8 3.5 4"/>',
+    steps:'<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4M4 13h4"/>',
+    moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/>',scale:'<rect x="3" y="4" width="18" height="16" rx="5"/><path d="M8.5 11a3.5 3.5 0 0 1 7 0"/><path d="m12 11 1.6-2"/>',
+    ruler:'<rect x="2.5" y="8" width="19" height="8" rx="2"/><path d="M7 8v3M11 8v4M15 8v3M19 8v3"/>',award:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/>',
+    flower:'<circle cx="12" cy="12" r="2.5"/><path d="M12 9.5C10 6 10 3 12 2c2 1 2 4 0 7.5M14.5 12c3.5-2 6.5-2 7.5 0-1 2-4 2-7.5 0M12 14.5c2 3.5 2 6.5 0 7.5-2-1-2-4 0-7.5M9.5 12C6 14 3 14 2 12c1-2 4-2 7.5 0"/>',
+    bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15Z"/><path d="M10 21h4M4 4l16 16"/>',eye:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+    run:'<circle cx="14.5" cy="4.5" r="1.8"/><path d="m8 21 3-6 3 2v5"/><path d="M6 11.5 9 8l4 1 2 3 3 1"/><path d="m11 15-1.5-5"/>',
+    heart:'<path d="M12 20.5 4.6 13.3A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 7.4 6.7Z"/><path d="M3.5 12h4l1.5-2.5 2.5 5 1.5-2.5h7.5"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/>',
+    pot:'<path d="M3 10h18"/><path d="M5 10v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-7"/><path d="M8.5 6.5c0-1 1-1.5 1-3M12 6.5c0-1 1-1.5 1-3M15.5 6.5c0-1 1-1.5 1-3"/>',
+    pill:'<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',ref:'<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>'
+  };
+  function ci(k,c){ return '<svg class="cb-i'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+CBI[k]+'</svg>'; }
+  function chip(k,c){ return '<span class="cb-chip" style="--c:'+c+'">'+ci(k)+'</span>'; }
+  function cbHead(k,c,t,act,side){ // en-tête de section : toute la ligne ouvre la page de détail
+    return '<button type="button" class="cb-ch" onclick="'+act+'">'+chip(k,c)+'<h2>'+t+'</h2>'+(side||'')+ci('chev','s')+'</button>';
+  }
+  function cbTrk(pct,g,cls){ return '<div class="cb-trk'+(cls?' '+cls:'')+'"><i style="width:'+Math.max(0,Math.min(100,pct)).toFixed(0)+'%;background:'+g+'"></i></div>'; }
+  // Liste du haut : une alerte qui ouvre un écran = flèche ; une alerte qui fait quelque chose = petit bouton à droite
+  var CBA={'🔕':['bell','#A3AAB8'],'👁':['eye','#A3AAB8'],'🏃':['run','#D7F25A'],'🫀':['heart','#FF7B72'],'📸':['camera','#A3AAB8'],'⚖️':['scale','#3FD9FF'],'📏':['ruler','#A3AAB8'],'📊':['chart','#4D9DFF',1],'🍳':['pot','#FF9F5A',1],'🗓️':['cal','#9B8CFF',1]};
+  function alertsDac(L){
+    return '<nav class="cb-card cb-rows" aria-label="Alertes">'+L.map(function(a){
+      var m=CBA[a[0]]||['chart','#A3AAB8'], t=a[1], s=a[2];
+      if(a[0]==='📊'){ if(/ prêt$/.test(t)){ t=t.replace(/ prêt$/,''); s='prêt à valider'; } else s=s.replace(/^↻ d’abord$/,'actualise d’abord'); }
+      if(a[0]==='🗓️'){ t=t.replace(/ prêt$/,''); s=s.toLowerCase(); }
+      return '<button type="button" class="cb-row" onclick="'+a[3]+'"><span class="cb-lead">'+chip(m[0],m[1])+'</span><span class="cb-n">'+t+(m[2]?'<small>'+esc(s)+'</small>':'')+'</span>'+(m[2]?ci('chev','s'):'<span class="cb-act">'+esc(s.replace(/^\+ /,''))+'</span>')+'</button>';
+    }).join('')+'</nav>';
+  }
+  function nutritionDac(BY,vals,any){
+    var G='linear-gradient(90deg,#FFB86B,#FF7A3D)', d15=S.tab==='15j', C={glu:'#6FAEF0',prot:'#4CC88A',lip:'#E89A4A'}, body;
+    var tab=function(k,l){ return '<button type="button" role="tab" aria-selected="'+(S.tab===k)+'" onclick="BILAN.tab(\''+k+'\')">'+l+'</button>'; };
+    if(!any||vals.kcal==null) body='<div class="cb-empty"><span>'+(!any?'Rien reçu de Yazio':S.tab==='today'?'Aucun repas noté aujourd’hui':'Aucun jour noté sur les 15 derniers jours')+'</span><button type="button" class="cb-btn gh" onclick="BILAN.refresh()">'+ci('ref','s')+'Actualiser</button></div>';
+    else {
+      var pk=vals.kcal/BY.kcal.goal*100;
+      body='<div class="cb-kv"><div class="cb-v40">'+nf(vals.kcal)+'<small>'+(d15?'kcal / jour':'/ '+nf(BY.kcal.goal)+' kcal')+'</small></div><span class="cb-lab">'+(d15?Math.round(pk)+NB+'%':'en cours')+'</span></div>'+cbTrk(pk,G,'cb-trk--k')
+        +'<div class="cb-mac">'+['glu','prot','lip'].map(function(k){
+          var n=BY[k], v=vals[k];
+          if(v==null) return '<div><div class="cb-mac__n" style="color:'+C[k]+'">'+n.lbl+'</div><div class="cb-mac__v">—</div>'+cbTrk(0,C[k])+'<div class="cb-mac__p">non noté</div></div>';
+          var w=macroTag(n,v)[1]==='bl-warn', p=v/n.goal*100; // orange seulement quand c'est vraiment au-dessus du maximum
+          return '<div><div class="cb-mac__n" style="color:'+C[k]+'">'+n.lbl+'</div><div class="cb-mac__v">'+nf(v)+'<small>/'+n.goal+NB+'g</small></div>'+cbTrk(p,w?'#FFA94D':C[k])+'<div class="cb-mac__p"'+(w?' style="color:#FFA94D"':'')+'>'+Math.round(p)+NB+'%</div></div>';
+        }).join('')+'</div>';
+    }
+    return '<section class="cb-sec">'+cbHead('food','#FF9F5A','Nutrition','INTAKE.open()')+'<div class="cb-seg" role="tablist">'+tab('today','Aujourd’hui')+tab('15j','15 derniers jours')+'</div>'+body+'</section>';
+  }
+  // Barres de la semaine : couleur du thème, jours passés à 55 %, le jour J en plein ; nuit sous 7 h en rouge
+  function cbBars(L,lab){
+    return '<div class="cb-bars" role="img" aria-label="'+lab+'">'+L.map(function(b){ return '<i class="'+(b.h==null?'na':(b.bad?'bad':'')+(b.on?' on':''))+'" style="height:'+(b.h==null?6:Math.max(6,Math.min(100,b.h))).toFixed(0)+'%"></i>'; }).join('')+'</div>'
+      +'<div class="cb-days" aria-hidden="true">'+L.map(function(b){ return '<span'+(b.on?' class="on"':'')+'>'+b.l+'</span>'; }).join('')+'</div>';
+  }
+  function duoDac(){
+    var t=today(), pas='', som='';
+    if(typeof STEPS!=='undefined'){
+      var W=STEPS.week(rankMonday(t)), v0=STEPS.stepsOf(t), goal=50000;
+      var mx=Math.max(10000,Math.max.apply(null,W.days.map(function(x){ return x.v||0; })));
+      pas='<div class="cb-half cb-half--pas">'+cbHead('steps','#3FD68A','Pas','STEPS.open()')
+        +'<div class="cb-v30">'+(v0==null?'—':nf(v0))+'</div><div class="cb-sub">moy. <b>'+(W.avg==null?'—':nf(W.avg))+'</b> / jour</div>'
+        +'<div class="cb-inset cb-inset--b"><div><b>'+nf(W.sum)+'</b> <span>/ 50'+NB+'000</span></div>'+cbTrk(W.sum/goal*100,'#3FD68A')+'</div>'
+        +cbBars(W.days.map(function(x,i){ return {h:x.fut||x.v==null?null:x.v/mx*100,on:x.d===t,l:'LMMJVSD'[i]}; }),'Pas de la semaine, '+nf(W.sum)+' sur 50 000')+'</div>';
+    }
+    if(typeof SLEEP!=='undefined'){
+      var key=SLEEP._night(), log=DB.sleepLog||{}, N7=[];
+      for(var i=6;i>=0;i--){ var k=addD(key,-i), e=log[k]||{}; N7.push({k:k,m:SLEEP._duration(e.bed,e.wake),e:e}); }
+      var cur=N7[6], ok=N7.filter(function(n){ return n.m!=null; }), avg=ok.length?Math.round(ok.reduce(function(a,n){ return a+n.m; },0)/ok.length):null;
+      var top9=Math.max.apply(null,[540].concat(ok.map(function(n){ return n.m; }))); // 9 h = pleine hauteur (plus si une nuit a été plus longue)
+      som='<div class="cb-half cb-half--som">'+cbHead('moon','#9B8CFF','Sommeil','SLEEP.open()')
+        +'<div class="cb-v30">'+(cur.m==null?'—':hm(cur.m))+'</div><div class="cb-sub">moy. <b>'+(avg==null?'—':hm(avg))+'</b></div>'
+        +(cur.m==null?'<button type="button" class="cb-inset cb-inset--cta" onclick="BILAN.sheet(\'nuit\')"><span>Noter ma nuit</span>'+ci('plus','s')+'</button>'
+          :'<button type="button" class="cb-inset" onclick="BILAN.sheet(\'nuit\')" aria-label="Modifier la nuit"><span>'+esc(cur.e.bed)+' → '+esc(cur.e.wake)+'</span>'+ci('pencil','s')+'</button>')
+        +cbBars(N7.map(function(n,i){ return {h:n.m==null?null:n.m/top9*100,bad:n.m!=null&&n.m<420,on:i===6,l:new Date(addD(n.k,1)+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'narrow'})}; }),'Durée des 7 dernières nuits')+'</div>';
+    }
+    return '<section class="cb-sec cb-duo">'+pas+som+'</section>';
+  }
+  // Courbe de poids : dégradé menthe → bleu avec halo, aire bleutée, tendance en pointillés gris, dernier point qui pulse
+  function chartDac(md,selIdx,lg){
+    var sel=selIdx!=null&&md.pts[selIdx]?md.pts[selIdx]:null, c=lg?'psel':'sel', w=md.w, h=md.h, n=md.pts.length;
+    var gl=function(y){ return '<line x1="0" x2="'+w+'" y1="'+y+'" y2="'+y+'"/>'; };
+    return '<div class="bl-chart cb-chart'+(lg?' bl-chart--lg':'')+'">'
+      +(lg?md.grid.map(function(g){ return '<i class="bl-chart__grid" style="top:'+g[0]+'%"></i><span class="bl-chart__yl" style="top:'+g[0]+'%">'+g[1]+'</span>'; }).join(''):'')
+      +'<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><defs>'
+      +'<linearGradient id="cbL-'+c+'" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="'+(w-6)+'" y2="0"><stop offset="0" stop-color="#71FFB4"/><stop offset=".5" stop-color="#3FD9FF"/><stop offset="1" stop-color="#5B7CFF"/></linearGradient>'
+      +'<linearGradient id="cbF-'+c+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3FD9FF" stop-opacity=".2"/><stop offset="1" stop-color="#3FD9FF" stop-opacity="0"/></linearGradient>'
+      +'<filter id="cbG-'+c+'" filterUnits="userSpaceOnUse" x="-20" y="-20" width="'+(w+40)+'" height="'+(h+40)+'"><feGaussianBlur stdDeviation="3"/></filter></defs>'
+      +(lg?'':'<g class="cb-chart__g">'+gl(25)+gl(65)+gl(105)+'</g>')
+      +(lg&&md.y76!=null?'<line class="bl-chart__goal" x1="0" x2="'+w+'" y1="'+md.y76.toFixed(1)+'" y2="'+md.y76.toFixed(1)+'"/>':'')
+      +(lg&&md.y68!=null?'<line class="bl-chart__target" x1="0" x2="'+w+'" y1="'+md.y68.toFixed(1)+'" y2="'+md.y68.toFixed(1)+'"/>':'')
+      +'<path d="'+md.area+'" fill="url(#cbF-'+c+')"/><path class="cb-chart__t" d="'+md.tline+'"/>'
+      +'<path class="cb-chart__h" d="'+md.line+'" stroke="url(#cbL-'+c+')" filter="url(#cbG-'+c+')"/><path class="bl-chart__line cb-chart__l" d="'+md.line+'" pathLength="1" style="stroke:url(#cbL-'+c+')"/></svg>'
+      +(lg&&md.y76!=null?'<span class="bl-chart__tag" style="top:'+(md.y76/h*100).toFixed(1)+'%">objectif masse '+SAISONS[0].cible+' kg</span>':'')
+      +md.pts.map(function(p,i){ var l=i===n-1; return md.dots||l?'<i class="cb-dot'+(l?' cb-dot--last':'')+'" style="left:'+p.lx+'%;top:'+p.ty+'%"></i>':''; }).join('')
+      +(sel?'<i class="bl-chart__v" style="left:'+sel.lx+'%"></i><i class="bl-chart__ring" style="left:'+sel.lx+'%;top:'+sel.ty+'%"></i>':'')
+      +'<button type="button" class="bl-chart__hit" data-c="'+c+'" onclick="BILAN.pick(event,this)" aria-label="Lire une pesée sur la courbe"></button></div>';
+  }
+  // Tendance (ou la pesée touchée) : libellé, puis le chiffre dessous
+  function readDac(md,selIdx,lg){
+    var s=selIdx!=null?md.pts[selIdx]:null, R=bwRate(weights());
+    if(!s) return '<div class="bl-read cb-read"><div><div class="cb-lab">Tendance</div><div class="cb-v30">'+(md.trend==null?'—':fr(md.trend,1)+'<small>kg</small>')+'</div></div>'+(R?'<span class="cb-rate '+rCls(R.rate)+'">'+sgn(R.rate,2)+NB+'kg / sem.</span>':'')+'</div>';
+    return '<div class="bl-read cb-read" aria-live="polite"><div><div class="cb-lab">'+dlab(s.d)+' · tendance '+fr(s.tr,1)+'</div><div class="cb-v30">'+fr(s.v,1)+'<small>kg'+(s.dl?' · '+s.dl:'')+'</small></div></div><button type="button" class="cb-ib" onclick="BILAN.unpick(\''+(lg?'psel':'sel')+'\')" aria-label="Fermer la lecture">'+ci('x','s')+'</button></div>';
+  }
+  function axDac(md,lg){ return '<div class="bl-ax bl-ax--abs cb-ax'+(lg?' bl-ax--lg':'')+'">'+md.ax.map(function(a){ return a[0]<14?'<span class="is-l">'+a[1]+'</span>':a[0]>86?'<span class="is-r">'+a[1]+'</span>':'<span style="left:'+a[0]+'%">'+a[1]+'</span>'; }).join('')+'</div>'; }
+  var CBW=[354,130];
+  function weightDac(){
+    var ws=weights(), inner;
+    if(ws.length<2) inner='<div class="cb-empty"><span>'+(ws.length?'Encore une pesée pour tracer la courbe':'Aucune pesée pour l’instant')+'</span></div>';
+    else { var md=weightModel('3w',CBW[0],CBW[1],true); inner=readDac(md,S.sel,false)+chartDac(md,S.sel,false)+axDac(md,false); }
+    return '<section class="cb-sec">'+cbHead('scale','#3FD9FF','Poids et corps',"BILAN.go('poids')")+inner
+      +'<div class="cb-btns"><button type="button" class="cb-btn cb-btn--g" onclick="BILAN.sheet(\'pesee\')">Pesée<span class="c">'+ci('plus','s')+'</span></button><button type="button" class="cb-btn gh" onclick="BILAN.sheet(\'mensu\')">'+ci('ruler','s')+'Mensurations</button></div></section>';
+  }
+  function foldDac(k,ctl,ico,col,t,sub){
+    return '<button type="button" class="cb-row" aria-expanded="'+!!S[k]+'" aria-controls="'+ctl+'" onclick="BILAN.toggle(\''+k+'\')"><span class="cb-lead">'+chip(ico,col)+'</span><span class="cb-n">'+t+(sub?'<small>'+sub+'</small>':'')+'</span>'+ci('chev','s cb-turn')+'</button>';
+  }
+  function notesDac(rows,older){
+    var f=rows[0], sub=f?(/^Sem\. du/.test(f[0])?f[0].replace(/^Sem\. du/,'semaine du'):f[0].toLowerCase())+' · '+(f[4]?f[1].replace('↻ d’abord','actualise d’abord'):fr(f[2],1)+' / 20'):'';
+    var row=function(r){
+      if(r[2]==null) return '<div class="cb-nsep">'+r[0]+' · '+r[1]+'</div>';
+      return '<button type="button" class="cb-row" onclick="'+r[3]+'"><span class="cb-n">'+r[0].replace(/^Sem\. du/,'Semaine du')+'<small>'+r[1].replace('❄️ ','').replace('↻ d’abord','actualise d’abord')+'</small></span>'+(r[4]?'':'<span class="cb-frac" style="--c:var(--bl-note-'+noteN(r[2])+')">'+fr(r[2],1)+'<small>/20</small></span>')+ci('chev','s')+'</button>';
+    };
+    return foldDac('notes','blNotes','award','#4D9DFF','Notes',sub)
+      +(S.notes?'<div class="cb-kids cb-rows" id="blNotes">'+rows.concat(S.allw?older:[]).map(row).join('')+(older.length?'<button type="button" class="cb-more" onclick="BILAN.toggle(\'allw\')">'+(S.allw?'Moins':'Toutes les semaines')+'</button>':'')+'</div>':'');
+  }
+  // Feuilles et page Poids : mêmes contenus, boutons et icônes de la maquette (signes → icônes fines, pastille noire sur l'action)
+  function dacz(h){
+    return h.replace('Poids &amp; corps','Poids et corps').replace(/(<span class="bl-sr">)(?:🛏️|☀️) /g,'$1').replace(/>✕<\/button>/g,'>'+ci('x','s')+'</button>').replace(/>−<\/button>/g,'>'+ci('minus','s')+'</button>').replace(/>\+<\/button>/g,'>'+ci('plus','s')+'</button>').replace(/>‹<\/button>/g,'>'+ci('back','s')+'</button>')
+      .replace(/(<button[^>]*bl-btn--primary[^>]*>)(Enregistrer|C’est noté) ✓<\/button>/g,'$1$2<span class="c">'+ci('check','s')+'</span></button>')
+      .replace(/(<button[^>]*bl-btn--primary[^>]*>)\+ ([^<]+)<\/button>/g,'$1$2<span class="c">'+ci('plus','s')+'</span></button>')
+      .replace(/(<button[^>]*bl-btn--ghost[^>]*>)\+ ([^<]+)<\/button>/g,'$1'+ci('plus','s')+'$2</button>')
+      .replace(/<h2 class="bl-sheet__t">(⚖️|📏|💊|✨) /,function(m,e){ return '<h2 class="bl-sheet__t">'+({'⚖️':chip('scale','#3FD9FF'),'📏':chip('ruler','#A3AAB8'),'💊':chip('pill','#3FD9FF')}[e]||''); })
+      .replace(/<span aria-hidden="true">📅<\/span>/g,ci('cal','s'))
+      .replace('🛏️ Couché',ci('moon','s')+'Couché').replace('☀️ Levé','<svg class="cb-i s" viewBox="0 0 24 24" aria-hidden="true" style="color:#FFC94D"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Levé')
+      .replace(/ [▴▾]<\/button>/g,'</button>');
+  }
+
   /* ══════════ PAGE BILAN ══════════ */
   function alertsHtml(){
     var L=[];
@@ -237,6 +374,7 @@ var BILAN=(function(){
     var mk=null; try{ mk=mrPendingMonth(); }catch(e){}
     if(mk) L.push(['🗓️','Bilan du mois prêt',mrMonthLabel(mk).split(' ')[0],"mrOpen('"+mk+"')"]);
     if(!L.length) return '';
+    if(dac()) return alertsDac(L);
     return '<nav class="bl-alerts" aria-label="Alertes">'+L.map(function(a){
       return '<button type="button" class="bl-alert" onclick="'+a[3]+'"><span aria-hidden="true">'+a[0]+'</span><span class="bl-alert__t">'+a[1]+'</span><span class="bl-meta">'+esc(a[2])+'</span><span class="bl-mut" aria-hidden="true">›</span></button>';
     }).join('')+'</nav>';
@@ -402,6 +540,7 @@ var BILAN=(function(){
     var vals={}, meta='';
     if(S.tab==='15j'){ var w=INTAKE.last15(); ['kcal','glu','prot','lip'].forEach(function(k){ var a=INTAKE.avg(w.start,w.end,k); vals[k]=a.v; if(k==='kcal') meta=a.n+'/15 jours'; }); }
     else { var d=INTAKE.day(today()); ['kcal','glu','prot','lip'].forEach(function(k){ vals[k]=d&&d[k]>0?d[k]:null; }); meta='en cours'; }
+    if(dac()) return nutritionDac(BY,vals,any);
     if(!any) body='<div class="bl-empty"><span class="bl-empty__t">Rien reçu de Yazio</span><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm" onclick="BILAN.refresh()">↻ Faire venir mes totaux</button></div>';
     else if(vals.kcal==null) body='<div class="bl-empty"><span class="bl-empty__t">'+(S.tab==='today'?'Aucun repas noté aujourd’hui':'Aucun jour noté sur les 15 derniers jours')+'</span><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm" onclick="BILAN.refresh()">↻ Actualiser</button></div>';
     else body='<div class="bl-kcal"><span class="bl-num bl-kcal__v">'+nf(vals.kcal)+u('/ '+nf(BY.kcal.goal)+' kcal')+'</span><span class="bl-meta">'+meta+'</span></div>'
@@ -413,6 +552,7 @@ var BILAN=(function(){
   var TIER={gold:'var(--st-gold)',green:'var(--st-green)',gray:'var(--st-gray)',red:'var(--st-red)',blood:'var(--st-blood)'};
   function sleepZone(m){ return m!=null&&m>=420&&m<=540; }
   function duoHtml(){
+    if(dac()) return duoDac();
     var t=today(), mon=rankMonday(t), L='LMMJVSD';
     var pas='';
     if(typeof STEPS!=='undefined'){
@@ -457,7 +597,7 @@ var BILAN=(function(){
      à sa 1re pesée, tout à gauche (avant : 3 mois / 6 mois commençaient au milieu). */
   var PERS=[['3w','3 sem.',21],['3m','3 mois',91],['6m','6 mois',182],['all','Saison',0]];
   function niceStep(span){ return span<=2.5?0.5:span<=6?1:span<=12?2:4; }
-  function weightModel(per,w,h){
+  function weightModel(per,w,h,noGoal){ // noGoal : carte du Bilan en Courant, la ligne « objectif masse » reste sur la page Poids
     var ws=weights(), end=today(); if(!ws.length) return null;
     var P=PERS.filter(function(x){ return x[0]===per; })[0]||PERS[0];
     var trAll=bwTrend(ws);
@@ -467,7 +607,7 @@ var BILAN=(function(){
     var sa=SAISONS[0], sb=SAISONS[1];
     var vals=[]; data.forEach(function(p){ vals.push(p.v,p.tr); });
     var lo=Math.min.apply(null,vals), hi=Math.max.apply(null,vals);
-    var showGoal=per==='all'||per==='6m'||sa.cible<=hi+0.6;
+    var showGoal=!noGoal&&(per==='all'||per==='6m'||sa.cible<=hi+0.6);
     if(showGoal) hi=Math.max(hi,sa.cible);
     var pad=Math.max(0.3,(hi-lo)*0.12), y0=lo-pad, y1=hi+pad;
     if(y1-y0<1.5){ var mid=(y0+y1)/2; y0=mid-0.75; y1=mid+0.75; }
@@ -497,6 +637,7 @@ var BILAN=(function(){
       trend:trAll[trAll.length-1].y};
   }
   function chartHtml(md,selIdx,lg){
+    if(dac()) return chartDac(md,selIdx,lg);
     var sel=selIdx!=null&&md.pts[selIdx]?md.pts[selIdx]:null, c=lg?'psel':'sel', last=md.pts[md.pts.length-1];
     return '<div class="bl-chart'+(lg?' bl-chart--lg':'')+'">'
       +(lg?md.grid.map(function(g){ return '<i class="bl-chart__grid" style="top:'+g[0]+'%"></i><span class="bl-chart__yl" style="top:'+g[0]+'%">'+g[1]+'</span>'; }).join(''):'')
@@ -509,7 +650,7 @@ var BILAN=(function(){
       +(sel?'<i class="bl-chart__v" style="left:'+sel.lx+'%"></i><i class="bl-chart__ring" style="left:'+sel.lx+'%;top:'+sel.ty+'%"></i>':'')
       +'<button type="button" class="bl-chart__hit" data-c="'+c+'" onclick="BILAN.pick(event,this)" aria-label="Lire une pesée sur la courbe"></button></div>';
   }
-  function axHtml(md,lg){ return '<div class="bl-ax bl-ax--abs'+(lg?' bl-ax--lg':'')+'">'+md.ax.map(function(a){ return '<span style="left:'+a[0]+'%">'+a[1]+'</span>'; }).join('')+'</div>'; }
+  function axHtml(md,lg){ if(dac()) return axDac(md,lg); return '<div class="bl-ax bl-ax--abs'+(lg?' bl-ax--lg':'')+'">'+md.ax.map(function(a){ return '<span style="left:'+a[0]+'%">'+a[1]+'</span>'; }).join('')+'</div>'; }
   function legHtml(md,lg){
     return '<div class="bl-leg"><span><i class="bl-leg__line"></i>pesées</span><span><i class="bl-leg__trend"></i>tendance (5 dernières)</span>'
       +(md.y76!=null?'<span><i style="background:var(--acc);height:2px"></i>masse '+SAISONS[0].cible+' kg</span>':'')
@@ -517,12 +658,14 @@ var BILAN=(function(){
   }
   function rateTxt(){ var R=bwRate(weights()); return R?'<span class="'+rCls(R.rate)+'" style="font-weight:800">'+sgn(R.rate,2)+' kg/sem</span>':''; }
   function readHtml(md,selIdx,withDelta){
+    if(dac()) return readDac(md,selIdx,withDelta);
     var sel=selIdx!=null?md.pts[selIdx]:null;
     if(!sel) return '<div class="bl-read"><span>Tendance <span class="bl-num" style="font-size:18px">'+(md.trend==null?'—':fr(md.trend,1)+' kg')+'</span></span>'+rateTxt()+'</div>';
     return '<div class="bl-read" aria-live="polite"><span class="bl-read__d"><span class="bl-mut">'+dlab(sel.d)+'</span><span class="bl-num" style="font-size:18px">'+fr(sel.v,1)+' kg</span>'+(withDelta&&sel.dl?'<span class="bl-mut" style="font-size:12px">'+sel.dl+'</span>':'')+'<span class="bl-mut" style="font-size:12px">tend. '+fr(sel.tr,1)+'</span></span>'
       +'<button type="button" class="bl-ib" style="margin-right:-10px" onclick="BILAN.unpick(\''+(withDelta?'psel':'sel')+'\')" aria-label="Fermer la lecture">✕</button></div>';
   }
   function weightHtml(){
+    if(dac()) return weightDac();
     var ws=weights(), inner;
     if(ws.length<2) inner='<div class="bl-empty"><span class="bl-empty__t">'+(ws.length?'Encore une pesée pour tracer la courbe':'Aucune pesée pour l’instant')+'</span></div>';
     else { var md=weightModel('3w',350,150); inner=readHtml(md,S.sel,false)+chartHtml(md,S.sel,false)+axHtml(md,false)+legHtml(md,false); }
@@ -549,14 +692,19 @@ var BILAN=(function(){
     if(M&&M.salle) rows.push([mrMonthLabel(pmk),'mois · '+M.salle+' séances',M.note,"mrOpen('"+pmk+"',true)"]);
     var older=[], season=rankCurrentSeason();
     for(var j=2;j<=30;j++){ var w2=rankAddDays(curWs,-7*j); if(season&&w2<season.start) break; var B2=bilanNoteWeek(w2); if(shown(B2)&&saison(w2).id!==saison(rankAddDays(w2,7)).id) older.push(['Saison 1 · Prise de masse','archivée, relisible',null,'']); if(shown(B2)) older.push(['Sem. du '+dshort(w2),det(B2)+(B2.graved?' · gravée':''),B2.note,"BILAN.note('"+w2+"')"]); }
+    if(dac()) return notesDac(rows,older);
     if(S.allw) rows=rows.concat(older);
     var row=function(r){ if(r[2]==null) return '<div class="bl-nsep">'+r[0]+' <span class="bl-mut">· '+r[1]+'</span></div>'; return '<button type="button" class="bl-nrow" onclick="'+r[3]+'"><div style="min-width:0"><div class="bl-nrow__n">'+r[0]+'</div><div class="bl-nrow__s">'+r[1]+'</div></div><div class="bl-num bl-nrow__v"'+(r[4]?'':' style="color:var(--bl-note-'+noteN(r[2])+')"')+'>'+(r[4]?'<span aria-label="note cachée">🔒</span>':fr(r[2],1)+u('/20'))+'<span class="bl-mut bl-nrow__a" aria-hidden="true">›</span></div></button>'; };
     return '<button type="button" class="bl-fold" aria-expanded="'+S.notes+'" aria-controls="blNotes" onclick="BILAN.toggle(\'notes\')"><span aria-hidden="true" style="font-size:18px">🏆</span><span>Notes</span><span class="bl-fold__i" aria-hidden="true">›</span></button>'
       +(S.notes?'<div class="bl-notes" id="blNotes">'+rows.map(row).join('')+(older.length?'<button type="button" class="bl-more" onclick="BILAN.toggle(\'allw\')">'+(S.allw?'Moins ▴':'Toutes les semaines ▾')+'</button>':'')+'</div>':'');
   }
 
+  // Icônes fines de la carte de Melati à la place de ses emoji (courant.js fait l'échange)
+  document.addEventListener('DOMContentLoaded',function(){ if(window.dacAddIcons) dacAddIcons({'💌':['mailheart','#FF8CC8'],'💫':['sparkle','#FF8CC8'],'💃':['note8','#3EDBC9'],'🧪':['zap','#3FD9FF']},{
+    mailheart:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M12 15.2 8.9 12.2a1.9 1.9 0 0 1 3.1-2.1 1.9 1.9 0 0 1 3.1 2.1Z"/>',note8:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'}); });
   function melatiHtml(){
     if(typeof PV==='undefined') return '';
+    if(dac()) return foldDac('mel','bilanPartner','flower','#FF8CC8','Progression de Melati','')+'<div class="bl-mel" id="bilanPartner"'+(S.mel?'':' hidden')+'></div>';
     return '<button type="button" class="bl-fold" aria-expanded="'+S.mel+'" aria-controls="bilanPartner" onclick="BILAN.toggle(\'mel\')"><span aria-hidden="true" style="font-size:20px">🌸</span><span>Progression de Melati</span><span class="bl-fold__i" aria-hidden="true">›</span></button>'
       +'<div class="bl-mel" id="bilanPartner"'+(S.mel?'':' hidden')+'></div>';
   }
@@ -566,7 +714,8 @@ var BILAN=(function(){
     try{ if(typeof INTAKE!=='undefined'&&INTAKE.syncGoals) INTAKE.syncGoals(); }catch(e){}
     try{ creaFixWeek1123(); }catch(e){}
     var curWs=rankMonday(today()), B0=bilanNoteWeek(curWs);
-    host.innerHTML=alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+'<hr class="bl-hr">'+duoHtml()+'<hr class="bl-hr">'+weightHtml()+'<hr class="bl-hr">'+notesHtml(B0,curWs)+'<hr class="bl-hr">'+melatiHtml();
+    if(dac()) host.innerHTML=alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+duoHtml()+weightHtml()+'<section class="cb-sec cb-sec--l cb-rows">'+notesHtml(B0,curWs)+melatiHtml()+'</section>';
+    else host.innerHTML=alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+'<hr class="bl-hr">'+duoHtml()+'<hr class="bl-hr">'+weightHtml()+'<hr class="bl-hr">'+notesHtml(B0,curWs)+'<hr class="bl-hr">'+melatiHtml();
     S.pop=null;
     try{ if(typeof PV!=='undefined'&&S.mel) PV.render(); }catch(e){ console.warn('[MASSUP] PV:',e); }
     if(S.screen) renderScreen();
@@ -647,7 +796,7 @@ var BILAN=(function(){
     var fresh=!ov;
     if(fresh){ ov=document.createElement('div'); ov.id='blScreen'; ov.className='bl-overlay'; document.body.appendChild(ov); }
     var sc=ov.scrollTop;
-    ov.innerHTML='<div class="bl-page'+(fresh?' bl-screen-in':'')+'">'+(S.screen==='note'?noteHtml(S.noteWs):poidsHtml())+'</div>';
+    ov.innerHTML='<div class="bl-page'+(fresh?' bl-screen-in':'')+'">'+(S.screen==='note'?noteHtml(S.noteWs):dac()?dacz(poidsHtml()):poidsHtml())+'</div>';
     ov.scrollTop=sc;
   }
 
@@ -817,7 +966,7 @@ var BILAN=(function(){
     // 29/11 (Adrien) : un bouton dans la feuille ne la remonte plus en haut — on garde le défilement au re-rendu
     var keep=!fresh&&L.getAttribute('data-sheet')===S.sheet&&typeof STEPS!=='undefined'?STEPS.saveScrolls(L):[];
     L.setAttribute('data-sheet',S.sheet);
-    L.innerHTML='<div class="bl-scrim'+(fresh?'':' is-still')+'" onclick="BILAN.close()"></div><div class="bl-sheet bl-page-font'+(fresh?'':' is-still')+'" role="dialog" aria-modal="true" aria-label="'+lbl+'">'+sheetHtml()+'</div>';
+    L.innerHTML='<div class="bl-scrim'+(fresh?'':' is-still')+'" onclick="BILAN.close()"></div><div class="bl-sheet bl-page-font'+(fresh?'':' is-still')+'" role="dialog" aria-modal="true" aria-label="'+lbl+'">'+(dac()?dacz(sheetHtml()):sheetHtml())+'</div>';
     if(keep.length) STEPS.restoreScrolls(L,keep);
   }
   function onKey(e){ if(e.key==='Escape') close(); }
@@ -891,7 +1040,7 @@ var BILAN=(function(){
   /* ── Actions ── */
   function pick(ev,btn){
     var c=btn.getAttribute('data-c'), r=btn.getBoundingClientRect(), x=(ev.clientX-r.left)/r.width;
-    var md=c==='psel'?weightModel(S.per,320,220):weightModel('3w',350,150); if(!md) return;
+    var md=c==='psel'?weightModel(S.per,320,220):dac()?weightModel('3w',CBW[0],CBW[1],true):weightModel('3w',350,150); if(!md) return;
     var best=0,bd=1e9; md.pts.forEach(function(p,i){ var d=Math.abs(p.x/md.w-x); if(d<bd){ bd=d; best=i; } });
     S[c]=S[c]===best?null:best;
     if(c==='psel') renderScreen(); else render();
