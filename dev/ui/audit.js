@@ -57,7 +57,9 @@ module.exports = function audit() {
     }
     if (!txt) return;
     // Texte coupé sans points de suspension
-    if (cs.overflowX !== 'visible' && cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0) {
+    // (16/12) un reflet animé (::after en translateX) gonfle scrollWidth : on mesure le texte lui-même
+    const tr = document.createRange(); tr.selectNodeContents(el); const tb = tr.getBoundingClientRect();
+    if (cs.overflowX !== 'visible' && cs.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && el.clientWidth > 0 && (tb.right > r.right + 1 || tb.left < r.left - 1)) {
       const k = 't' + sel(el); if (!seen.has(k)) { seen.add(k); clipped.push({ sel: sel(el), txt: txt.slice(0, 40) }); }
     }
     // Contraste (l'élément doit être au premier plan à son centre)
