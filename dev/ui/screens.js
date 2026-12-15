@@ -247,7 +247,8 @@ const MELATI = [
   }); })();
 // (16/12) Écrans Courant par zone, un fichier chacun (pas de conflit entre chantiers) : dev/ui/screens_courant_<zone>.js
 try{ require('fs').readdirSync(__dirname).filter(function(f){ return /^screens_courant_.*\.js$/.test(f); }).sort().forEach(function(f){
-  (require('./'+f)||[]).forEach(function(x){ ADRIEN.push(x); }); }); }catch(e){ console.warn('screens_courant', e.message); }
+  var m=require('./'+f)||[]; if(typeof m==='function') m=m(ADRIEN)||[]; // une fonction reçoit les écrans a_ pour rejouer leurs actions
+  m.forEach(function(x){ ADRIEN.push(x); }); }); }catch(e){ console.warn('screens_courant', e.message); }
 module.exports = {
   adrien: { page: 'index.html', seed: 'adrienSeed', list: ADRIEN },
   melati: { page: 'melati.html', seed: 'melatiSeed', list: MELATI },
