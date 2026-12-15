@@ -901,7 +901,7 @@ function rankGlobalLadder(season){
   ((comp&&comp.weeks)||[]).forEach(function(w){
     var ans=(DB.rank&&DB.rank.weekly)?DB.rank.weekly[w.start]:null;
     var pdj=ans?(ans.pdj||0):nutWeekCount('petit_dej',w.start);
-    var shk=ans?(ans.shaker||0):nutWeekCount('shaker',w.start);
+    var shk=ans?(ans.shaker||0):shakerWeekDays(w.start);
     if(pdj>=7) nut+=LADDER_ECO.pdjPerfect; else if(pdj>=LADDER_ECO.pdjGoal) nut+=LADDER_ECO.pdjPts;
     if(shk>=6) nut+=LADDER_ECO.shakerPerfect; else if(shk>=LADDER_ECO.shakerGoal) nut+=LADDER_ECO.shakerPts;
     var crd=ans?(ans.cardio||0):Math.max(nutWeekCount('cardio',w.start),cardioWeekAuto(w.start));

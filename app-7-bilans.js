@@ -110,7 +110,16 @@ function nutWeekCount(field,weekStart){
   return c;
 }
 // Plafond du compteur hebdo par case (12/10) : 14 plats maison (2/jour), 3 sorties course, 7 sinon
-function nutTapMax(field){ return field==='maison'?14:field==='run'?3:7; }
+// 16/12 (Adrien) : « Soin » = skincare (1 par jour) et brossage de dents (matin + soir), hors de toute note
+function nutPerDay(field){ return field==='maison'||field==='dents'?2:1; }
+function nutTapMax(field){ return field==='run'?3:7*nutPerDay(field); }
+// 16/12 (Adrien : « un compteur shaker me sert à rien, des fois je prends la créatine et pas le collagène ») : un jour de
+// shaker = un jour avec lait ET collagène (la créatine a sa propre jauge). L'ancien « + Shaker » compte toujours s'il est
+// utilisé. Avant la semaine où les deux sont activés (04/01), rien ne change.
+function shakerWeekDays(ws){
+  var tap=nutWeekCount('shaker',ws);
+  return shakerOnWeek(ws)?Math.max(tap,Math.min(nutWeekCount('lait',ws),nutWeekCount('colla',ws))):tap;
+}
 // Grammes ajoutés automatiquement par des shakers ce jour-là (ancien format : creaAuto = 1 → 5 g)
 function creaAutoOf(e){ return !e||!e.creaAuto?0:e.creaAuto===1?5:Number(e.creaAuto)||0; }
 // Retire les grammes automatiques d'un jour (tous, ou `g` au plus) — jamais une saisie faite à la main
@@ -135,7 +144,7 @@ function nutUntapWeek(field){
 }
 // Remplit un compteur de semaine à n (jours lun→dim ; `maison` : 2 par jour)
 function nutWeekFill(field,monday,n){
-  var per=field==='maison'?2:1;
+  var per=nutPerDay(field);
   for(var i=0;i<7;i++){
     var d=rankAddDays(monday,i), v=Math.max(0,Math.min(per,n-i*per));
     if(v>0){ ensureNutriDay(d)[field]=per>1?v:true; }
@@ -145,7 +154,7 @@ function nutWeekFill(field,monday,n){
 // Tap = +1 sur la semaine (stocké en remplissant les jours lun→dim) · après 7, retour à 0.
 function nutTapWeek(field){
   var monday=rankMonday(todayStr());
-  var max=nutTapMax(field), per=field==='maison'?2:1;
+  var max=nutTapMax(field), per=nutPerDay(field);
   var prev=nutWeekCount(field,monday), next=(prev+1)%(max+1);
   if(field==='shaker'&&!shakerOnDay(todayStr())&&next>prev){ showToast('🥤 Shaker désactivé : active le lait Alpro et le collagène d’abord'); return; }
   nutWeekFill(field,monday,next);
@@ -200,7 +209,7 @@ function renderBilanWeekNut(){
   var el=document.getElementById('bilanWeekNut'); if(!el) return;
   var monday=rankMonday(todayStr());
   var o=nutObjectives(monday); // v3 (12/10) : plat maison obj 10/14 · shaker obj 7 · courir obj 1
-  var mai=nutWeekCount('maison',monday), shk=nutWeekCount('shaker',monday);
+  var mai=nutWeekCount('maison',monday), shk=shakerWeekDays(monday);
   var run=Math.max(nutWeekCount('run',monday),runWeekAuto(monday));
   el.innerHTML='<div class="wn-card">'
     +'<div class="wn-title">Cette semaine <span class="wn-hint">tape pour ajouter &#xB7; confirm&#xE9; au bilan du dimanche</span></div>'
@@ -272,7 +281,7 @@ function bilanNoteWeekCalc(ws){
   var avg=notes.length?notes.reduce(function(a,b){return a+b;},0)/notes.length:null;
   var ans=DB.rank&&DB.rank.weekly&&DB.rank.weekly[ws];
   var pdj=ans?(ans.pdj||0):nutWeekCount('petit_dej',ws);
-  var shk=ans?(ans.shaker||0):nutWeekCount('shaker',ws);
+  var shk=ans?(ans.shaker||0):shakerWeekDays(ws);
   var o=nutObjectives(ws);
   // v3 (12/10) : assiduité /6 · exécution /6 · shaker /3 · plats maison /2 · courir /1 · pas /2.
   // Sans données de pas : calculée sur 18 puis ramenée sur 20 (zéro pénalité à l'aveugle).
@@ -597,7 +606,7 @@ function bilanNoteWeekV5(ws){
   for(var d=0;d<7;d++){ var day=rankAddDays(ws,d); if(day>t) break;
     var k=typeof INTAKE!=='undefined'?INTAKE.val(day,'kcal'):null, p=typeof INTAKE!=='undefined'?INTAKE.val(day,'prot'):null;
     if(k!=null&&k>=NZ.kcalLo&&(NZ.kcalHi==null||k<=NZ.kcalHi)) kd++; if(p!=null&&p>=NZ.protDay) pd++; }
-  var shk=ans?(ans.shaker||0):nutWeekCount('shaker',ws);
+  var shk=ans?(ans.shaker||0):shakerWeekDays(ws);
   // 26/11 : dès la semaine du 30/11, Créatine /2 (réservoir, creaWeek) + Shaker /1 (objectif 5). Semaine du 23/11
   // (en cours au lancement) : ancien barème, mais un jour de créatine saisi en grammes compte comme avant (avec ou sans shaker).
   // 27/11 : semaine du 23/11 (transition, ancien barème) → « Créatine /1 » = jours avec ≥ 5 g saisis (le Shaker y est converti).
@@ -726,7 +735,7 @@ function renderBilanNotes(){
 function wrOpen(weekStart,replay){
   var prev=(DB.rank&&DB.rank.weekly&&DB.rank.weekly[weekStart])||null;
   // Préremplissage depuis les coches quotidiennes de la semaine concernée (à confirmer/corriger)
-  var tp=nutWeekCount('petit_dej',weekStart), ts=nutWeekCount('shaker',weekStart);
+  var tp=nutWeekCount('petit_dej',weekStart), ts=shakerWeekDays(weekStart);
   var tc=Math.max(nutWeekCount('cardio',weekStart),cardioWeekAuto(weekStart));
   var tm=nutWeekCount('maison',weekStart), tr=Math.max(nutWeekCount('run',weekStart),runWeekAuto(weekStart));
   var v3=nutObjectives(weekStart).v===3;
@@ -1287,7 +1296,7 @@ function mrAnalyze(mk){
     mai+=ans?(ans.maison||0):nutWeekCount('maison',w.start);
     run+=ans?(ans.run||0):Math.max(nutWeekCount('run',w.start),runWeekAuto(w.start));
     pdj+=ans?(ans.pdj||0):nutWeekCount('petit_dej',w.start);
-    shk+=ans?(ans.shaker||0):nutWeekCount('shaker',w.start);
+    shk+=ans?(ans.shaker||0):shakerWeekDays(w.start);
     crd+=ans?(ans.cardio||0):Math.max(nutWeekCount('cardio',w.start),cardioWeekAuto(w.start));
   });
   // Poids de corps sur le mois

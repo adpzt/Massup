@@ -19,6 +19,12 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-16',t:'Design Premium et nouveaux objectifs (16 décembre)',items:[
+      ['✨','Nouveau design « Premium », en mode sombre : Progression › Profil › Design. « Graphite », l’ancien, reste à un toucher.'],
+      ['🍽️','Objectifs de la semaine rangés par groupes : Shaker (créatine, collagène, lait), Nourriture (plats maison, kiwi, huile), Soin, Courir.'],
+      ['🧴','Nouveau groupe Soin : skincare (1 par jour) et brossage de dents (matin et soir). Hors de la note.'],
+      ['⏱️','Repos plus longs en LiveUp : 2 min pour les bras, les épaules et l’isolation, 2 min 30 pour les rowings et le shoulder press.']
+    ]},
     {id:'2026-12-13d',t:'PUSH : premier développé en alternance (13 décembre)',items:[
       ['💪','PUSH : l’app met en tête, une fois l’incliné, la fois suivante le chest press (selon celui que tu as fait en premier au dernier PUSH). C’est une suggestion : l’ordre reste libre selon les machines libres.']
     ]},
@@ -318,7 +324,8 @@ var BILAN=(function(){
       var on=x[0]==='kiwi'||supplOn(x[0],t); return x.concat([on?nutWeekCount(x[0],mon):null]); });
     return '<div class="bl-shk'+(only?' bl-shk--solo':'')+'"'+(only?'':' id="blShk"')+'>'+items.map(function(x){
       var k=x[0], v=x[4], off=v==null, later=off&&supplGot(k)&&supplStartOf(k)>t;
-      var lbl=x[2]+(later?' <span class="bl-shk__h">· dès '+supplStartOf(k).slice(8,10)+'/'+supplStartOf(k).slice(5,7)+'</span>':off?' <span class="bl-shk__h">· off</span>':x[3]?' <span class="bl-shk__h">· '+x[3]+'</span>':'');
+      var lbl=x[2]+(later?' <span class="bl-shk__h">· dès '+supplStartOf(k).slice(8,10)+'/'+supplStartOf(k).slice(5,7)+'</span>':only?'':off?' <span class="bl-shk__h">· off</span>':x[3]?' <span class="bl-shk__h">· '+x[3]+'</span>':'');
+      if(only&&!off) lbl='<span>'+lbl+'</span><span class="bl-trk"><i class="'+(v>=supplOkAt(k,7)?'is-done':'')+'" style="width:'+Math.min(100,v/7*100).toFixed(0)+'%"></i></span>'; // Premium : même barre que les autres lignes
       var val=off?'':v>0?'<button type="button" class="bl-num bl-shk__v bl-obj__vb'+(v>=supplOkAt(k,7)&&SUPPL_OK5[k]?' is-done':'')+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+x[2]+' : '+v+' sur 7. Toucher pour retirer 1">'+v+u('/7')+'</button>':'<span class="bl-num bl-shk__v is-zero">0'+u('/7')+'</span>';
       var btn=later?'':off?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.supplGot(\''+k+'\')" aria-label="'+x[2]+' reçu : activer">Reçu</button>'
         :v>=7?'<button type="button" class="bl-plus bl-plus--soft bl-shk__p" onclick="BILAN.reset(\''+k+'\')" aria-label="Remettre à 0 · '+x[2]+'">↺</button>'
@@ -372,9 +379,13 @@ var BILAN=(function(){
     };
     var list;
     if(DAC){
+      // 16/12 (Adrien) : Shaker (créatine, collagène, lait : pas de compteur « shaker ») · Nourriture · Soin · Courir
       var by={}; rows.forEach(function(r){ by[r[0]]=r; });
-      var kids=function(h){ return '<div class="bl-kids">'+h+'</div>'; };
-      list=one(by.maison)+kids(one(by.vitd)+one(by.zinc))+one(by.shaker)+kids(creaRow(mon)+shakerSubHtml(mon,null,'kiwi'))+shakerSubHtml(mon,'kiwi')
+      var grp=function(ico,n,h){ return '<div class="bl-grp"><span class="bl-obj__e" aria-hidden="true">'+ico+'</span><span class="bl-grp__n">'+n+'</span></div><div class="bl-kids">'+h+'</div>'; };
+      var rn=function(k,e,l,n){ var r=by[k]||[k,e,l,nutWeekCount(k,mon),nutTapMax(k),true]; r=r.slice(); if(n) r[2]=n; return one(r); };
+      list=grp('🥤','Shaker',creaRow(mon)+shakerSubHtml(mon,'colla')+shakerSubHtml(mon,'lait'))
+        +grp('🍽️','Nourriture',rn('maison')+shakerSubHtml(mon,'kiwi')+rn('vitd','☀️','Vitamine D3','Huile (vitamine D3)'))
+        +grp('🧖','Soin',rn('skin','🧴','Skincare')+rn('dents','🪥','Brossage de dents')+rn('zinc'))
         +rows.filter(function(r){ return ['maison','zinc','vitd','shaker'].indexOf(r[0])<0; }).map(one).join('');
     } else list=creaRow(mon)+rows.map(one).join('');
     return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'<div id="blObj">'+creaHtml()+list+'</div></section>';
@@ -904,7 +915,7 @@ var BILAN=(function(){
   function inc(k){ S.pop=k; nutTapWeek(k); }
   // Au plafond (7/7…), nutTapWeek repasse à 0 : on demande d'abord (un tap de travers ne vide pas la semaine)
   function reset(k){
-    var lbl={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir'}[k]||k;
+    var lbl={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir',skin:'Skincare',dents:'Brossage de dents'}[k]||k;
     if(!confirm('Remettre « '+lbl+' » à 0 pour cette semaine ?\nTu pourras ensuite refaire + autant de fois que nécessaire.')) return;
     S.pop=null; nutTapWeek(k);
   }
@@ -953,7 +964,7 @@ var BILAN=(function(){
     },
     creaStep:function(d,k){ if(k>0) creaAddPrise(d); else creaRemovePrise(d); renderSheet(); },
     dec:function(k){
-      var lbl={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir'}[k]||k;
+      var lbl={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir',skin:'Skincare',dents:'Brossage de dents'}[k]||k;
       if(!confirm('Retirer 1 à « '+lbl+' » cette semaine ?'+(k==='shaker'?'\nLes 5 g de créatine ajoutés par ce shaker aujourd’hui sont retirés aussi.':''))) return;
       S.pop=null; nutUntapWeek(k);
     },

@@ -191,3 +191,17 @@ html.da-courant .bl-shk--solo .bl-shk__r{grid-template-columns:30px minmax(0,1fr
 html.da-courant .bl-shk--solo .bl-shk__r>.dai-host{width:30px;height:30px;border-radius:10px}
 html.da-courant .bl-shk--solo .bl-shk__r>.dai-host .dai{width:17px;height:17px}
 html.da-courant .bl-shk--solo .bl-shk__n{font-size:15px}
+
+/* ══════════ 13. Objectifs en 4 groupes (Adrien 16/12) : Shaker · Nourriture · Soin · Courir ══════════
+   Hiérarchie : puce teintée pour les groupes (et la jauge de créatine), icône nue pour leurs lignes, rien devant le titre. */
+html.da-courant .bl-obj__head .bl-sec__t>.dai-host{display:none}
+html.da-courant .bl-grp{display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:center;min-height:46px;margin-top:10px}
+html.da-courant .bl-grp__n{font-size:16px;font-weight:600;letter-spacing:-.015em}
+html.da-courant .bl-kids{margin:0 0 4px 14px;padding-left:16px}
+html.da-courant .bl-kids .bl-obj__row,html.da-courant .bl-kids .bl-shk--solo .bl-shk__r,html.da-courant .bl-kids .bl-shk__r{grid-template-columns:22px minmax(0,1fr) 62px 40px;gap:10px;min-height:50px}
+html.da-courant .bl-kids .bl-obj__e.dai-host,html.da-courant .bl-kids .bl-shk__r>.dai-host,html.da-courant .bl-kids .bl-shk--solo .bl-shk__r>.dai-host{width:22px;height:22px;background:none;border-radius:0}
+html.da-courant .bl-kids .bl-obj__e .dai,html.da-courant .bl-kids .bl-shk__r>.dai-host .dai,html.da-courant .bl-kids .bl-shk--solo .bl-shk__r>.dai-host .dai{width:19px;height:19px}
+html.da-courant .bl-kids .bl-obj__n,html.da-courant .bl-kids .bl-shk__n{font-size:14.5px;font-weight:500}
+html.da-courant .bl-kids .bl-shk__n{display:block;overflow:visible}
+html.da-courant .bl-kids .bl-shk__n .bl-trk{display:block;margin-top:8px}
+html.da-courant .bl-kids .bl-plus{font-size:18px;line-height:1}

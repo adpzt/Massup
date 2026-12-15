@@ -1090,7 +1090,7 @@ function ensureNutriDay(date){
 function pruneNutriDay(date){
   var d=DB.nutrition[date]; if(!d) return;
   var empty=(d.kcal===null||d.kcal===undefined||d.kcal==='')&&(d.prot===null||d.prot===undefined||d.prot==='')
-    &&!d.petit_dej&&!d.dejeuner&&!d.diner&&!d.shaker&&!d.maison&&!d.run&&!d.cardio&&!d.vitd&&!d.colla&&!d.zinc&&!d.huile&&!d.lait&&!d.kiwi
+    &&!d.petit_dej&&!d.dejeuner&&!d.diner&&!d.shaker&&!d.maison&&!d.run&&!d.cardio&&!d.vitd&&!d.colla&&!d.zinc&&!d.huile&&!d.lait&&!d.kiwi&&!d.skin&&!d.dents
     &&d.crea==null; // 26/11 : créatine en grammes — un 0 saisi exprès est gardé (il remplace le « shaker » d'avant le 26/11)
   if(empty) delete DB.nutrition[date];
 }
@@ -1873,7 +1873,7 @@ function exportCoachDossier(opts){
       NZK.forEach(function(k){ row.push(mean(k)); });
       row.push(dd.filter(function(d){ return nu(d,'kcal')>=2600; }).length, dd.filter(function(d){ return nu(d,'kcal')>=nzKGoal(d); }).length,
         dd.filter(function(d){ return nu(d,'prot')>=130; }).length, dd.filter(function(d){ return nu(d,'prot')>=150; }).length,
-        nutWeekCount('shaker',nws), nutWeekCount('maison',nws), nutWeekCount('vitd',nws), nutWeekCount('colla',nws), nutWeekCount('zinc',nws), nutWeekCount('lait',nws), nutWeekCount('kiwi',nws), wbm, wbm!=null&&nzPrevBw!=null?r1(wbm-nzPrevBw):null);
+        shakerWeekDays(nws), nutWeekCount('maison',nws), nutWeekCount('vitd',nws), nutWeekCount('colla',nws), nutWeekCount('zinc',nws), nutWeekCount('lait',nws), nutWeekCount('kiwi',nws), wbm, wbm!=null&&nzPrevBw!=null?r1(wbm-nzPrevBw):null);
       row=row.concat(creaWeekCols(nws));
       if(wbm!=null) nzPrevBw=wbm;
       nzW.push(row);

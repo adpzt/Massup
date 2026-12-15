@@ -1,0 +1,49 @@
+"use strict";
+// 16/12/2026 (demandes d'Adrien) : objectifs « Soin » (skincare 1/j, dents 2/j), jour gardé même s'il ne contient
+// que du soin, et « jour de shaker » = lait ET collagène depuis qu'il n'y a plus de compteur « Shaker ».
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const test = require("node:test");
+const vm = require("node:vm");
+function stub() {
+  return new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => "" : k === "length" ? 0 : stub()), apply: () => stub(), construct: () => stub() });
+}
+const store = {};
+const ctx = {
+  console, Date, JSON, Math, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+  localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } },
+  document: stub(), navigator: { userAgent: "" }, location: { search: "", hash: "" },
+  fetch: () => Promise.resolve(stub()), matchMedia: () => ({ matches: false, addEventListener() {} }),
+  addEventListener() {}, removeEventListener() {}, initAuth() {},
+};
+ctx.window = ctx;
+vm.createContext(ctx);
+for (const f of ["saison.js", "cardio.js"]) vm.runInContext(fs.readFileSync(f, "utf8"), ctx, { filename: f });
+require("./_app").loadApp(vm, ctx);
+const run = (c) => vm.runInContext(c, ctx);
+run("saveDB=function(){}; showToast=function(){}; renderBilanWeekNut=function(){}; DB.nutrition={}; DB.profile=DB.profile||{};");
+
+test("dents : 2 par jour, plafond 14 ; skincare : 1 par jour, plafond 7", () => {
+  assert.equal(run("nutTapMax('dents')"), 14);
+  assert.equal(run("nutTapMax('skin')"), 7);
+  assert.equal(run("nutTapMax('maison')"), 14);
+  assert.equal(run("nutTapMax('run')"), 3);
+  run("DB.nutrition={}; nutWeekFill('dents','2026-12-14',5)");
+  assert.equal(run("nutWeekCount('dents','2026-12-14')"), 5);
+  assert.equal(run("DB.nutrition['2026-12-14'].dents"), 2);
+});
+
+test("un jour qui ne contient que du soin n'est pas effacé", () => {
+  run("DB.nutrition={}; ensureNutriDay('2026-12-15').skin=true; ensureNutriDay('2026-12-16').dents=1; pruneNutriDay('2026-12-15'); pruneNutriDay('2026-12-16')");
+  assert.equal(run("DB.nutrition['2026-12-15'].skin"), true);
+  assert.equal(run("DB.nutrition['2026-12-16'].dents"), 1);
+});
+
+test("jour de shaker = lait ET collagène, dès que les deux sont activés (04/01)", () => {
+  run("DB.profile.suppl={lait:'2026-12-20',colla:'2026-12-14'}; DB.nutrition={}; nutWeekFill('lait','2027-01-04',5); nutWeekFill('colla','2027-01-04',6)");
+  assert.equal(run("shakerWeekDays('2027-01-04')"), 5);
+  run("DB.nutrition={}; nutWeekFill('lait','2026-12-21',5); nutWeekFill('colla','2026-12-21',6)");
+  assert.equal(run("shakerWeekDays('2026-12-21')"), 0, "avant le 04/01, hors note : rien ne change");
+  run("DB.nutrition={}; nutWeekFill('shaker','2027-01-04',7)");
+  assert.equal(run("shakerWeekDays('2027-01-04')"), 7, "l'ancien compteur compte toujours");
+});
