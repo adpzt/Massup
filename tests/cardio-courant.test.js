@@ -1,0 +1,86 @@
+"use strict";
+// Cardio du LiveUp en DA « Courant » (16/12/2026) : la saisie libre ajoute des champs OPTIONNELS dans x.cardio
+// (out, kmM, hrMax, cad, dplusM, vmax, rpe, pain) — aucun nouveau champ de premier niveau dans DB.
+// On vérifie qu'ils survivent à la fusion (mergeBackupIntoDB, tombstones compris), qu'ils sont lus par les calculs
+// et l'export, et qu'ils ne changent rien au programme course (runPlanState).
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const test = require("node:test");
+const vm = require("node:vm");
+
+function stub() {
+  return new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => "" : k === "length" ? 0 : stub()), apply: () => stub(), construct: () => stub() });
+}
+function load() {
+  const store = {};
+  const ctx = {
+    console, Date, JSON, Math, setTimeout: () => 0, clearTimeout() {}, setInterval: () => 0, clearInterval() {},
+    localStorage: { getItem: (k) => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: (k) => { delete store[k]; } },
+    document: stub(), navigator: { userAgent: "" }, location: { search: "", hash: "" },
+    fetch: () => Promise.resolve(stub()), matchMedia: () => ({ matches: false, addEventListener() {} }),
+    addEventListener() {}, removeEventListener() {}, initAuth() {},
+  };
+  ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(fs.readFileSync("cardio.js", "utf8"), ctx, { filename: "cardio.js" });
+  require("./_app").loadApp(vm, ctx);
+  vm.runInContext("asRender=function(){};asSave=function(){};getProfileBodyWeight=function(){return 75;};", ctx);
+  return (code, vars) => { Object.assign(ctx, vars || {}); return JSON.parse(vm.runInContext("JSON.stringify(" + code + ")", ctx)); };
+}
+const STRAVA = { type: "course", out: 1, kmM: 3.1, segs: [{ min: 20, kmh: 9.3, inc: 0 }], hr: 152, hrMax: 174, cad: 162, dplusM: 24, vmax: 11.2, kcalM: 248, rpe: 7, pain: "genou",
+  res: { min: 20, km: 3.1, dplus: 24, kcal: 248, kcalEst: 300, kmh: 9.3 } };
+const logOf = (id, cardio) => ({ id, date: "2026-12-15", time: "18:30", sessions: ["exo:cardio_liss"], live: { exos: [{ key: "cardio_liss", sets: [{ reps: 20, feel: "dur" }], cardio }] } });
+
+test("fusion : une saisie dehors arrive entière (champs Strava gardés), une séance supprimée ne revient pas", () => {
+  const run = load();
+  const out = run("(function(){DB.logs=[];DB.deletedLogs=['902'];mergeBackupIntoDB({logs:[__a,__b]});return DB.logs;})()",
+    { __a: logOf(901, STRAVA), __b: logOf(902, STRAVA) });
+  assert.equal(out.length, 1, "tombstone respecté");
+  assert.deepEqual(out[0].live.exos[0].cardio, STRAVA);
+});
+
+test("calculs : dehors → distance et D+ saisis ; tapis inchangé (D+ par la pente, pas de champ dehors)", () => {
+  const run = load();
+  const c = run("(function(){var c={type:'course',out:1,kmM:3.1,dplusM:24,segs:[{min:20,kmh:8,inc:1}]};cdcSyncOut(c);return {r:cardioCalc(c,75),s:c.segs[0]};})()");
+  assert.equal(c.r.km, 3.1);
+  assert.equal(c.r.dplus, 24);
+  assert.equal(c.s.inc, 0);
+  const t = run("cardioCalc({type:'course',segs:[{min:10,kmh:6,inc:5}]},75)");
+  assert.equal(t.km, 1);
+  assert.equal(t.dplus, 50);
+  assert.equal(run("cardioName({type:'course',out:1})"), "Course dehors");
+  assert.equal(run("cardioName({type:'marche'})"), "Marche tapis");
+});
+
+test("effort perçu 1-10 → ressenti de la série (1-3 facile · 4-6 correct · 7-10 dur), douleur et lieu optionnels", () => {
+  const run = load();
+  const r = run("(function(){AS={exos:[{key:'cardio_liss',sets:[],cardio:{type:'course',free:1,segs:[{min:20,kmh:8,inc:1}]}}],cur:0};var o=[];"
+    + "[2,5,8].forEach(function(v){cdcRpe(v);o.push(AS.exos[0].cardio.feel);});cdcPain('tibia');var p1=AS.exos[0].cardio.pain;cdcPain('');"
+    + "cdcWhere(1);var w=AS.exos[0].cardio.out;cdcWhere(0);return {o:o,p1:p1,p2:AS.exos[0].cardio.pain||null,w:w,w2:AS.exos[0].cardio.out||null,rpe:AS.exos[0].cardio.rpe};})()");
+  assert.deepEqual(r.o, ["facile", "ok", "dur"]);
+  assert.equal(r.rpe, 8);
+  assert.equal(r.p1, "tibia");
+  assert.equal(r.p2, null);
+  assert.equal(r.w, 1);
+  assert.equal(r.w2, null);
+});
+
+test("programme course : une course libre (tapis ou dehors) ne fait pas avancer la séance du programme", () => {
+  const run = load();
+  const n = run("(function(){DB.logs=[__a];return runPlanState().n;})()", { __a: logOf(903, STRAVA) });
+  assert.equal(n, 1);
+});
+
+test("export coach : FC max, cadence, douleur et effort perçu remplis pour une saisie dehors", () => {
+  const run = load();
+  const rows = run("cardioExportRows([__a],function(s){return s;},function(v){return Math.round(v*10)/10;})", { __a: logOf(904, STRAVA) });
+  assert.equal(rows.length, 1);
+  const r = rows[0];
+  assert.equal(r[2], "Cardio · Course dehors");
+  assert.equal(r[3], 3.1);
+  assert.equal(r[8], 24);
+  assert.equal(r[10], 174);
+  assert.equal(r[11], 162);
+  assert.equal(r[14], "Genou");
+  assert.match(r[16], /effort perçu 7\/10/);
+});

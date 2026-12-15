@@ -640,7 +640,7 @@ function asRenderReport(){
     var _ct=cardioType(_cdOnly.cardio.type);
     h+='<div class="as-grade-wrap">'
       +'<div class="as-grade-emoji">'+_ct.ico+'</div>'
-      +'<div class="as-grade-title">'+_ct.name+'</div>'
+      +'<div class="as-grade-title">'+cardioName(_cdOnly.cardio)+'</div>'
       +'<div class="as-grade-sum">Cardio enregistr&#xE9; &#x2014; il ne se note pas sur 20.'+(_cdOnly.cardio.type==='course'?' Ta sortie &#xAB;&#x202F;Courir&#x202F;&#xBB; de la semaine est coch&#xE9;e.':'')+'</div>'
       +asCardioTotalsHtml(_cdOnly.cardio)
       +'</div>';

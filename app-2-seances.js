@@ -1967,7 +1967,7 @@ function liveLogDetailHtml(l){
     // Cardio détaillé (19/10) : type de machine, paliers et stats au lieu de « 20 min »
     if(x.cardio&&sets.length){
       var _cr=x.cardio.res||cardioCalc(x.cardio,getProfileBodyWeight());
-      rows+='<div class="dld-row"><span class="dld-name">'+cardioType(x.cardio.type).ico+' '+cardioType(x.cardio.type).name+'</span>'
+      rows+='<div class="dld-row"><span class="dld-name">'+cardioType(x.cardio.type).ico+' '+cardioName(x.cardio)+'</span>'
         +'<span class="dld-tag" style="color:var(--mut)">'+(_cr.kcal?_cr.kcal+' kcal':'cardio')+'</span>'
         +'<div class="dld-sets">'+cardioSummary(x.cardio).split(' &#xB7; ').slice(1).join(' &#xB7; ')+'<br><span style="color:var(--mut)">'+cardioSegsTxt(x.cardio)+'</span></div></div>';
       return;
@@ -2172,7 +2172,7 @@ function showDayModal(date){
       +'<div class="hc-hero">'
       +(_cdx
         ?'<div class="hc-pts"><span class="hc-pts-v sp-km'+(_cdx.cardio.type==='course'?'':' cd-kc')+'">'+(_cdr.km?cardioFr(_cdr.km,2)+'<small> km</small>':_cdr.kcal+'<small> kcal</small>')+'</span>'
-          +'<span class="hc-pts-l">'+cardioType(_cdx.cardio.type).ico+' '+cardioType(_cdx.cardio.type).name+' &#xB7; hors note</span></div>'
+          +'<span class="hc-pts-l">'+cardioType(_cdx.cardio.type).ico+' '+cardioName(_cdx.cardio)+' &#xB7; hors note</span></div>'
       :note!==null
         ?'<div class="hc-pts"><span class="hc-pts-v '+note20Cls(note)+'">'+note+'<small style="font-size:.42em;font-weight:800;color:var(--mut);"> /20</small></span>'
           +'<span class="hc-pts-l">'+(note>=18?'&#x1F3C6; s&#xE9;ance en or':note>=14?'&#x1F4AA; grosse s&#xE9;ance':note>=11?'&#x2705; s&#xE9;ance solide':note>=8?'&#x1F615; s&#xE9;ance en retrait':'&#x1F6A8; s&#xE9;ance rat&#xE9;e')+'</span></div>'
