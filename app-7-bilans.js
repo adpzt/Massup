@@ -941,6 +941,26 @@ function wrConsigne(ws,A){
   try{ var B=bilanNoteWeek(ws); if(B.v===5){ if(B.kcalDays<5) return 'Calories&#x202F;: '+B.kcalDays+'/7 jours &#xE0; 2&#x202F;600 kcal ou plus &#x2014; vise 5 jours sur 7.'; if(B.protDays<5) return 'Prot&#xE9;ines&#x202F;: '+B.protDays+'/7 jours &#xE0; 135 g ou plus &#x2014; vise 5 jours sur 7.'; } }catch(e2){}
   return 'Rien &#xE0; corriger&#x202F;: m&#xEA;me plan, m&#xEA;mes r&#xE8;gles, et monte d&#xE8;s que le haut de fourchette passe partout.';
 }
+// Poids de la semaine, barèmes d'avant la v5 : classe et phrase (partagées par l'écran actuel et sa version Courant)
+function wrBwInfo(A){
+  var rate=A.bwDelta;
+  // Fin de prise de masse (v3, 12/10) : le poids doit rester STABLE jusqu'à la sèche du 4 janvier
+  // Sèche (04/11) : la zone utile est −0,35 à −0,55 kg/sem ; plateau = cardio salle, trop rapide = remonter un peu
+  var _szW=typeof SAISON!=='undefined'&&SAISON.is('seche',WR.week);
+  var rMsg=_szW?(rate>-0.15?'&#x1F50E; Poids qui ne baisse pas &#x2014; si &#xE7;a dure 2 semaines&#x202F;: + 20 &#xE0; 30 min de cardio salle apr&#xE8;s la muscu.':
+    rate>-0.35?'&#x1F642; &#xC7;a baisse, un peu lentement (zone : &#x2212;0,35 &#xE0; &#x2212;0,55 kg/sem). Les plats maison font la diff&#xE9;rence.':
+    rate>=-0.55?'&#x2705; Pile dans la zone de s&#xE8;che (&#x2212;0,35 &#xE0; &#x2212;0,55 kg/sem). Continue exactement pareil.':
+    rate>=-0.8?'&#x26A0; Un peu rapide &#x2014; v&#xE9;rifie tes 160 g de prot&#xE9;ines pour garder le muscle.':
+    '&#x1F6A8; Trop rapide (&#x2212;0,8 kg/sem ou plus) &#x2014; remonte d\'environ 150 kcal : on veut perdre du gras, pas du muscle.')
+    :WR.v3?(rate>0.3?'&#x26A0; &#xC7;a monte encore &#x2014; on est en fin de prise de masse : l\'objectif est un poids STABLE (73-74 kg max) jusqu\'&#xE0; la s&#xE8;che du 4 janvier.':
+    rate>=-0.25?'&#x2705; Poids stable &#x2014; exactement l\'objectif de fin de prise : on garde la force, on ne prend plus.':
+    '&#x1F50E; Poids en baisse &#x2014; pas encore la s&#xE8;che : il manque des calories (plats maison + shaker).')
+    :rate>0.55?'&#x26A0; Rythme au-dessus de la zone utile (0,25-0,4 kg/sem) &#x2014; si &#xE7;a se r&#xE9;p&#xE8;te 2-3 semaines, on enl&#xE8;ve ~200 kcal.':
+    rate>=0.15?'&#x2705; Pile dans la zone de prise propre (0,25-0,4 kg/sem). Continue exactement pareil.':
+    rate>=-0.2?'&#x1F50E; Poids stable &#x2014; en bulk, c\'est le signal de manger un peu PLUS.':
+    '&#x1F6A8; Poids en baisse en pleine prise de masse &#x2014; l&#xE0; c\'est s&#xFB;r&#x202F;: tu ne manges pas assez.';
+  return {rate:rate,msg:rMsg,cls:(_szW?(rate<=-0.35&&rate>=-0.55?'ok':'warn'):(rate>0.55?'warn':rate>=0.15?'ok':'warn'))};
+}
 function wrRender(){
   var body=document.getElementById('wrBody'); if(!body||!WR) return;
   var A=WR.A;
@@ -950,6 +970,7 @@ function wrRender(){
   // Toutes les animations sont ONE-SHOT (règle batterie iOS) — halo, pop, confettis : jamais de boucle.
   var theme='';
   if(!A){ wrClose(); return; }
+  if(typeof WRC!=='undefined'&&WRC.on()){ WRC.week(body); return; } // DA Courant : mêmes données, mêmes actions, autre habillage (semaine.js)
   if(i===0) theme=A.v>=5?' wr-th-gold':A.v>=A.goal?' wr-th-blue':'';
   if(i===6&&!FEATURE_RANK){ try{ var _tn=bilanNoteWeek(WR.week).note; theme=_tn>=18?' wr-th-gold':_tn>=14?' wr-th-blue':''; }catch(e){} }
   // 16/11 : pages 3 à 6 au format « wk » (semaine.js/.css) — sections à plat, plus de bulle dans la bulle
@@ -1083,25 +1104,10 @@ function wrRender(){
       h+=wrCountRow('cardio','&#x1F3C3; Combien de cardios ?','objectif '+_o.cardio+' &#x2014; hors note : ni gain ni perte, juste le suivi');
     }
     if(A.bwDelta!==null){
-      var rate=A.bwDelta;
-      // Fin de prise de masse (v3, 12/10) : le poids doit rester STABLE jusqu'à la sèche du 4 janvier
-      // Sèche (04/11) : la zone utile est −0,35 à −0,55 kg/sem ; plateau = cardio salle, trop rapide = remonter un peu
-      var _szW=typeof SAISON!=='undefined'&&SAISON.is('seche',WR.week);
-      var rMsg=_szW?(rate>-0.15?'&#x1F50E; Poids qui ne baisse pas &#x2014; si &#xE7;a dure 2 semaines&#x202F;: + 20 &#xE0; 30 min de cardio salle apr&#xE8;s la muscu.':
-        rate>-0.35?'&#x1F642; &#xC7;a baisse, un peu lentement (zone : &#x2212;0,35 &#xE0; &#x2212;0,55 kg/sem). Les plats maison font la diff&#xE9;rence.':
-        rate>=-0.55?'&#x2705; Pile dans la zone de s&#xE8;che (&#x2212;0,35 &#xE0; &#x2212;0,55 kg/sem). Continue exactement pareil.':
-        rate>=-0.8?'&#x26A0; Un peu rapide &#x2014; v&#xE9;rifie tes 160 g de prot&#xE9;ines pour garder le muscle.':
-        '&#x1F6A8; Trop rapide (&#x2212;0,8 kg/sem ou plus) &#x2014; remonte d\'environ 150 kcal : on veut perdre du gras, pas du muscle.')
-        :WR.v3?(rate>0.3?'&#x26A0; &#xC7;a monte encore &#x2014; on est en fin de prise de masse : l\'objectif est un poids STABLE (73-74 kg max) jusqu\'&#xE0; la s&#xE8;che du 4 janvier.':
-        rate>=-0.25?'&#x2705; Poids stable &#x2014; exactement l\'objectif de fin de prise : on garde la force, on ne prend plus.':
-        '&#x1F50E; Poids en baisse &#x2014; pas encore la s&#xE8;che : il manque des calories (plats maison + shaker).')
-        :rate>0.55?'&#x26A0; Rythme au-dessus de la zone utile (0,25-0,4 kg/sem) &#x2014; si &#xE7;a se r&#xE9;p&#xE8;te 2-3 semaines, on enl&#xE8;ve ~200 kcal.':
-        rate>=0.15?'&#x2705; Pile dans la zone de prise propre (0,25-0,4 kg/sem). Continue exactement pareil.':
-        rate>=-0.2?'&#x1F50E; Poids stable &#x2014; en bulk, c\'est le signal de manger un peu PLUS.':
-        '&#x1F6A8; Poids en baisse en pleine prise de masse &#x2014; l&#xE0; c\'est s&#xFB;r&#x202F;: tu ne manges pas assez.';
+      var _wb=wrBwInfo(A), rate=_wb.rate, rMsg=_wb.msg;
       h+='<div class="as-lbl" style="margin-top:1rem;">&#x2696;&#xFE0F; Ton poids</div>'
         +'<div class="wr-bw"><span class="wr-bw-v" data-cu="'+A.bwEnd.weight_kg+'" data-cu-dec="1">0</span><span class="wr-bw-u">kg</span>'
-        +'<span class="wr-bw-d '+(_szW?(rate<=-0.35&&rate>=-0.55?'ok':'warn'):(rate>0.55?'warn':rate>=0.15?'ok':'warn'))+'">'+(rate>0?'+':'')+String(rate).replace('.',',')+' kg cette semaine</span></div>'
+        +'<span class="wr-bw-d '+_wb.cls+'">'+(rate>0?'+':'')+String(rate).replace('.',',')+' kg cette semaine</span></div>'
         +'<div class="as-rep-note">'+rMsg+'</div>';
     }
     foot='<button class="as-ghost-btn" onclick="wrGoto(3)">&#x2039;</button>'
@@ -1339,10 +1345,16 @@ function mrClose(done){
 }
 var _mrDir='fwd';
 function mrGoto(i){ _mrDir=i<MR.idx?'back':'fwd'; MR.idx=Math.max(0,Math.min(4,i)); mrRender(); }
+// Poids du mois : classe et phrase (partagées par l'écran actuel et sa version Courant)
+function mrBwInfo(A,_om){
+  return {cls:((typeof SAISON!=='undefined'&&SAISON.is('seche',A.mEnd))?(A.bwDelta<=-1.5&&A.bwDelta>=-2.4?'ok':'warn'):(A.bwDelta>2.2?'warn':A.bwDelta>=0.6?'ok':'warn')),
+    msg:((typeof SAISON!=='undefined'&&SAISON.is('seche',A.mEnd))?(A.bwDelta>-0.6?'&#x1F50E; Le poids n\'a presque pas boug&#xE9; ce mois &#x2014; ajoute du cardio salle et serre les plats maison.':A.bwDelta>-1.5?'&#x1F642; &#xC7;a descend, un peu lentement (vise &#x2212;1,5 &#xE0; &#x2212;2,4 kg par mois).':A.bwDelta>=-2.4?'&#x2705; Mois de s&#xE8;che parfait : pile dans la zone (&#x2212;1,5 &#xE0; &#x2212;2,4 kg).':'&#x26A0; Plus de 2,4 kg perdus en un mois &#x2014; remonte un peu les calories pour garder le muscle.'):_om.v===3?(A.bwDelta>1?'&#x26A0; Plus d\'1 kg sur le mois &#x2014; en fin de prise, le poids doit rester stable jusqu\'&#xE0; la s&#xE8;che du 4 janvier.':A.bwDelta>=-1?'&#x2705; Poids stable &#x2014; la fin de prise se passe comme pr&#xE9;vu : la force monte, le poids ne bouge plus.':'&#x1F50E; Poids en baisse avant la s&#xE8;che &#x2014; il manque des calories : plats maison et shaker d\'abord.'):A.bwDelta>2.2?'&#x26A0; Plus de 2 kg sur un mois&#x202F;: une partie part en gras. Vise 1 &#xE0; 1,7 kg/mois &#x2014; l&#xE8;ve un peu le pied sur le surplus.':A.bwDelta>=0.6?'&#x2705; Rythme de prise propre (1-1,7 kg/mois = la zone). Continue pareil.':'&#x1F50E; Prise trop lente pour un bulk &#x2014; il manque des calories quelque part (petits-d&#xE9;j&#x202F;?).')};
+}
 // (15/08 soir : bilan du mois COMPLET conservé — RP/rank gérés par FEATURE_RANK, verdict = note /20.)
 function mrRender(){
   var body=document.getElementById('wrBody'); if(!body||!MR||!MR.A) return;
   var A=MR.A, i=MR.idx;
+  if(typeof WRC!=='undefined'&&WRC.on()){ WRC.month(body); return; } // DA Courant (semaine.js)
   var h='<div class="as-scroll wr-slide" style="padding-top:calc(1.2rem + env(safe-area-inset-top));"><div class="wr-inner">';
   var foot='';
   if(i===0){
@@ -1422,10 +1434,11 @@ function mrRender(){
       +'<div class="wr-ms"><span data-cu="'+(A.stretchCt||0)+'">0</span>&#x1F9D8; &#xE9;tirements</div>'
       +'</div>';
     if(A.bwDelta!==null){
+      var _mb=mrBwInfo(A,_om);
       h+='<div class="as-lbl" style="margin-top:1rem;">&#x2696;&#xFE0F; Ton poids sur le mois</div>'
         +'<div class="wr-bw"><span class="wr-bw-v" data-cu="'+A.bwEnd.weight_kg+'" data-cu-dec="1">0</span><span class="wr-bw-u">kg</span>'
-        +'<span class="wr-bw-d '+((typeof SAISON!=='undefined'&&SAISON.is('seche',A.mEnd))?(A.bwDelta<=-1.5&&A.bwDelta>=-2.4?'ok':'warn'):(A.bwDelta>2.2?'warn':A.bwDelta>=0.6?'ok':'warn'))+'">'+(A.bwDelta>0?'+':'')+String(A.bwDelta).replace('.',',')+' kg ce mois</span></div>'
-        +'<div class="as-rep-note">'+((typeof SAISON!=='undefined'&&SAISON.is('seche',A.mEnd))?(A.bwDelta>-0.6?'&#x1F50E; Le poids n\'a presque pas boug&#xE9; ce mois &#x2014; ajoute du cardio salle et serre les plats maison.':A.bwDelta>-1.5?'&#x1F642; &#xC7;a descend, un peu lentement (vise &#x2212;1,5 &#xE0; &#x2212;2,4 kg par mois).':A.bwDelta>=-2.4?'&#x2705; Mois de s&#xE8;che parfait : pile dans la zone (&#x2212;1,5 &#xE0; &#x2212;2,4 kg).':'&#x26A0; Plus de 2,4 kg perdus en un mois &#x2014; remonte un peu les calories pour garder le muscle.'):_om.v===3?(A.bwDelta>1?'&#x26A0; Plus d\'1 kg sur le mois &#x2014; en fin de prise, le poids doit rester stable jusqu\'&#xE0; la s&#xE8;che du 4 janvier.':A.bwDelta>=-1?'&#x2705; Poids stable &#x2014; la fin de prise se passe comme pr&#xE9;vu : la force monte, le poids ne bouge plus.':'&#x1F50E; Poids en baisse avant la s&#xE8;che &#x2014; il manque des calories : plats maison et shaker d\'abord.'):A.bwDelta>2.2?'&#x26A0; Plus de 2 kg sur un mois&#x202F;: une partie part en gras. Vise 1 &#xE0; 1,7 kg/mois &#x2014; l&#xE8;ve un peu le pied sur le surplus.':A.bwDelta>=0.6?'&#x2705; Rythme de prise propre (1-1,7 kg/mois = la zone). Continue pareil.':'&#x1F50E; Prise trop lente pour un bulk &#x2014; il manque des calories quelque part (petits-d&#xE9;j&#x202F;?).')+'</div>';
+        +'<span class="wr-bw-d '+_mb.cls+'">'+(A.bwDelta>0?'+':'')+String(A.bwDelta).replace('.',',')+' kg ce mois</span></div>'
+        +'<div class="as-rep-note">'+_mb.msg+'</div>';
     }
     foot='<button class="as-ghost-btn" onclick="mrGoto(2)">&#x2039;</button><button class="as-cta" onclick="mrGoto(4)">Le verdict &#x203A;</button>';
   } else {
