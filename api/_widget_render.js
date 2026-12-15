@@ -9,7 +9,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const X = 3; // échelle : iPhone @3x
+let X = 3; // échelle de rendu (3 = iPhone @3x ; le script envoie l'échelle exacte de l'appareil pour une image nette)
 const SIZES = { s: [158, 158], m: [338, 158] };
 const ROOT = path.join(__dirname, "..", "widget");
 const ACCENT = { pull: "#4D9DFF", push: "#FF8452", legs: "#C97BFF", sig: "#3FD9FF", gold: "#E8B23A", run: "#9BE15A", alert: "#FF6A5A", som: "#9B8CFF", deep: "#8C8EFF" };
@@ -94,11 +94,13 @@ function element(card, size) {
       title, bar, foot));
 }
 
-async function renderPng(card, size) {
+async function renderPng(card, size, scale) {
   const satori = require("satori").default || require("satori");
   const { Resvg } = require("@resvg/resvg-js");
+  X = Math.min(4.5, Math.max(2, Number(scale) || 3));
   const [W, H] = SIZES[size] || SIZES.m;
-  const svg = await satori(element(card, size), { width: p(W), height: p(H), fonts: fonts() });
+  const el = element(card, size), width = Math.round(p(W)), height = Math.round(p(H)); // construit avant tout await : X ne change pas en route
+  const svg = await satori(el, { width, height, fonts: fonts() });
   return new Resvg(svg, { fitTo: { mode: "original" } }).render().asPng();
 }
 

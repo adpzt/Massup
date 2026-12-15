@@ -238,10 +238,11 @@ module.exports = async function handler(req, res) {
     const kind = String((req.query && req.query.img) || "");
     if (kind) {
       let card = out.cards[kind] || out.cards.moment;
-      // « moment simple » : sans compteur, quand les widgets Pas et Semaine sont aussi sur l'écran (pas de doublon)
-      if (req.query.simple === "1") card = Object.assign({}, card, { stat: null, bar: null });
+      // « moment simple » : sans le compteur de pas, quand le widget Pas est aussi sur l'écran (pas de doublon) ;
+      // le compteur de séances reste (décision du 15/12 : écran = Moment en moyen + Pas en petit)
+      if (req.query.simple === "1" && card.stat && /pas/.test(card.stat.u)) card = Object.assign({}, card, { stat: null, bar: null });
       const size = req.query.size === "s" ? "s" : "m";
-      const png = await require("./_widget_render").renderPng(card, size);
+      const png = await require("./_widget_render").renderPng(card, size, req.query.x);
       res.setHeader("Content-Type", "image/png");
       res.setHeader("X-Widget-Next", out.next);
       return res.status(200).send(png);
