@@ -4,6 +4,8 @@
     "node": ">=20"
   },
   "dependencies": {
+    "@resvg/resvg-js": "^2.6.2",
+    "satori": "^0.65.0",
     "web-push": "^3.6.7"
   }
 }

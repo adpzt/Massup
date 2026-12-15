@@ -19,7 +19,6 @@ const SEASONS = [
   { id: "masse", label: "Prise de masse", start: "2026-03-01", end: "2027-01-03" },
   { id: "seche", label: "Sèche", start: "2027-01-04", end: "2027-06-01" }
 ];
-const ART_BASE = "https://massup-five.vercel.app/widget/"; // fonds « aurore » : ART_BASE + humeur + "-s.jpg" (petit) ou "-m.jpg" (moyen)
 const SESSION_NAMES = { s1: "PUSH", s2: "PULL", s3: "LEGS" };
 // Bornes des phases, en minutes depuis minuit (heure de Paris)
 const PHASES = [
@@ -142,63 +141,71 @@ function buildWidget(input) {
   }
 
   const sechePrep = today >= "2027-01-03" && today <= "2027-01-04";
-  // Variante du jour : change chaque jour, stable dans la journée (pas de clignotement d'un rafraîchissement à l'autre)
-  const pick = (key, arr) => {
-    let h = 0;
-    const str = today + key;
-    for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
-    return arr[h % arr.length];
-  };
-  const S = { PUSH: "push", PULL: "pull", LEGS: "legs" };
-  const E = { PUSH: "🔥", PULL: "💪", LEGS: "🦵" };
+  const MOOD = { PUSH: "push", PULL: "pull", LEGS: "legs" };
+  const NAME = { PUSH: "Push", PULL: "Pull", LEGS: "Legs" };
+  const MUSCLES = { PUSH: "Pecs · épaules · triceps", PULL: "Dos · biceps", LEGS: "Quadris · fessiers" };
   const left = steps.v != null ? Math.max(0, STEP_GOAL - steps.v) : null;
-  const rank = Math.min(weekDone + (doneToday ? 0 : 1), 9);
-  const nth = (rank === 1 ? "1re" : rank + "e") + " de la semaine";
-  // Titres : 18 caractères au plus, pas de point final sauf entre deux phrases.
-  // « | » = retour à la ligne du petit widget (remplacé par une espace ailleurs).
-  let st; // { key, mood, emoji, title, sub }
+  // Compteurs (barre seulement quand le chiffre a du sens : pas, séances de la semaine — décision d'Adrien du 15/12)
+  const weekStat = { val: String(weekDone), of: "/" + weekGoal, u: "séances" };
+  const weekBar = weekDone / weekGoal;
+  const stepStat = steps.v != null ? { val: fmtInt(steps.v), of: "", u: "sur " + fmtInt(STEP_GOAL) + " pas" } : null;
+  const stepBar = steps.v != null ? steps.v / STEP_GOAL : null;
+  const sessFoot = (n) => (runToday ? { ic: "run", t: "+ cardio 25 min", ts: "+ cardio 25 min" } : { ic: "dumb", t: MUSCLES[n], ts: MUSCLES[n].split(" · ")[0] });
 
+  // ① Le moment : change selon l'heure. Titres directs (« Viens te peser », pas de jeu de mots), 2 lignes.
+  let m;
   if (alert && phase !== "nuit") {
     const d = Math.floor((now.getTime() - oldest) / 86400000);
-    st = { key: "stale", mood: "alert", emoji: "👀", title: pick("stale", ["Tu|m'ignores ?", d + " jours|sans toi", "Allô ?|Ici MASSUP"]), sub: "Touche pour synchro" };
+    m = { key: "stale", mood: "alert", title: ["Ouvre", "MASSUP"], foot: { ic: "ref", t: "Rien de neuf depuis " + d + " jours", ts: "Rien depuis " + d + " jours" } };
   } else if (phase === "matin" && !weighed) {
-    st = sechePrep
-      ? { key: "inbody", mood: "gold", emoji: "📏", title: "Pesée|InBody", sub: "À jeun + photos" }
-      : { key: "weigh", mood: "gold", emoji: "🫣", title: pick("weigh", ["Balance|d'abord", "Pèse-toi|d'abord", "La balance|attend"]), sub: "À jeun, puis touche" };
+    m = sechePrep
+      ? { key: "inbody", mood: "gold", title: ["Pesée", "InBody"], foot: { ic: "ruler", t: "À jeun + mensurations + photos", ts: "À jeun + photos" } }
+      : { key: "weigh", mood: "gold", title: ["Viens", "te peser"], foot: { ic: "scale", t: "À jeun, avant le café" } };
   } else if (phase === "matin" && !nightNoted) {
-    st = { key: "night", mood: "dawn", emoji: "🥱", title: pick("night", ["Bien|dormi ?", "Raconte|ta nuit", "Alors,|la nuit ?"]), sub: "10 s dans l'app" };
+    m = { key: "night", mood: "som", title: ["Note", "ta nuit"], foot: { ic: "moon", t: "10 secondes dans MASSUP", ts: "10 s dans MASSUP" } };
   } else if (doneToday && phase !== "coucher" && phase !== "nuit") {
-    st = { key: "done", mood: "gold", emoji: "🏆", title: pick("done", ["Machine", "Validé", "Propre", "Ça,|c'est fait"]), sub: doneName + " fait · " + weekDone + "/" + weekGoal };
+    const n = sessionOf(todayLog);
+    m = { key: "done", mood: "gold", title: [n ? NAME[n] : "Séance", "validé" + (n ? "" : "e")], stat: weekStat, bar: weekBar, foot: { ic: "trophy", t: "Bien joué. Mange bien ce soir", ts: "Bien joué" } };
   } else if (phase === "matin" || (phase === "journee" && planned && c.minute < 12 * 60)) {
-    const T = { PULL: ["Ce soir :|le dos", "Le dos,|ce soir", "Jour|de dos"], PUSH: ["Ce soir :|pecs", "Pecs,|ce soir", "Jour|de pecs"], LEGS: ["Ce soir :|jambes", "Jambes,|ce soir"] };
-    st = planned
-      ? { key: "today", mood: S[nextName], emoji: E[nextName], title: pick("today", T[nextName]), sub: runToday ? "+ 25 min de course" : nth }
-      : { key: "rest", mood: "run", emoji: "🏃", title: pick("restam", ["Jour off", "Repos.|Mais marche", "Pas de|salle"]), sub: "Vise " + fmtInt(STEP_GOAL) + " pas" };
+    m = planned
+      ? { key: "today", mood: MOOD[nextName], title: [NAME[nextName], "ce soir"], stat: weekStat, bar: weekBar, foot: sessFoot(nextName) }
+      : { key: "rest", mood: "run", title: ["Jour", "off"], foot: { ic: "walk", t: "Vise " + fmtInt(STEP_GOAL) + " pas" } };
   } else if (phase === "journee") {
-    st = { key: "water", mood: "water", emoji: "💧",
-      title: pick("water" + Math.floor(c.minute / 120), ["Glou|glou", "Bois|un coup", "Ta gourde|pleure", "Un grand|verre", "Hydrate-toi"]),
-      sub: planned ? "Séance ce soir" : "Et marche un peu" };
+    m = { key: "water", mood: "sig", title: ["Bois", "un verre"], stat: stepStat, bar: stepBar,
+      foot: planned ? { ic: "dumb", t: NAME[nextName] + " ce soir" } : { ic: "drop", t: "Et marche un peu" } };
   } else if (phase === "seance") {
-    if (planned) {
-      const T = { PULL: ["Le dos|t'attend", "On tire|ce soir", "PULL.|Pas de négo"], PUSH: ["On pousse|ce soir", "Les pecs|attendent", "PUSH.|Pas de négo"], LEGS: ["Jambes|ce soir", "LEGS.|Pas de négo"] };
-      st = { key: "go", mood: S[nextName], emoji: E[nextName], title: pick("go", T[nextName]), sub: runToday ? "+ 25 min de course" : nth };
-    } else if (left != null && left > 0) {
-      st = { key: "walk", mood: "run", emoji: "🏃", title: pick("walk", ["Petite|marche ?", "Va marcher|un peu", "Bouge|un peu"]), sub: "Encore " + fmtInt(left) + " pas" };
-    } else {
-      st = { key: "rest", mood: "sig", emoji: "🛋️", title: pick("restpm", ["Jour off.|Profite", "Repos|mérité", "Récup|en cours"]),
-        sub: steps.v != null ? fmtInt(steps.v) + " pas aujourd'hui" : "Le muscle se répare" };
-    }
+    if (planned) m = { key: "go", mood: MOOD[nextName], title: ["Va faire", "ton " + NAME[nextName]], stat: weekStat, bar: weekBar, foot: sessFoot(nextName) };
+    else if (left != null && left > 0) m = { key: "walk", mood: "run", title: ["Va", "marcher"], stat: stepStat, bar: stepBar, foot: { ic: "steps", t: "Encore " + fmtInt(left) + " pas" } };
+    else m = { key: "rest", mood: "run", title: ["Jour", "off"], stat: stepStat, bar: stepBar, foot: { ic: "leaf", t: "Récup en cours" } };
   } else if (phase === "coucher") {
-    st = { key: "melato", mood: "sleep", emoji: "🌙", title: pick("melato", ["Mélato,|puis dodo", "Range ce|téléphone", "Lumière|basse"]), sub: "Au lit à 23 h 30" };
+    m = { key: "melato", mood: "som", title: ["Prends", "ta mélato"], foot: { ic: "moon", t: "Au lit à 23 h 30" } };
   } else {
-    st = { key: "bed", mood: "deep", emoji: "😴", title: pick("bed", ["Au lit", "Dodo.|Vraiment", "Dors,|ça pousse", "Ferme ce|téléphone"]), sub: plannedTomorrow ? "Demain : séance" : "Demain : repos" };
+    m = { key: "bed", mood: "deep", title: ["Va", "dormir"], foot: { ic: "cal", t: plannedTomorrow ? "Demain : séance" : "Demain : repos" } };
   }
 
+  // ② Pas : le compteur du jour (remplace Macadam)
+  const pas = steps.v == null
+    ? { key: "pas", mood: "run", title: ["Pas", "à jour ?"], foot: { ic: "ref", t: "Touche pour synchroniser", ts: "Touche pour ↻" } }
+    : { key: "pas", mood: "run", title: left > 0 ? ["Encore", fmtInt(left) + " pas"] : ["Objectif", "atteint"], stat: stepStat, bar: stepBar,
+      foot: { ic: "steps", t: steps.at ? "Mis à jour à " + steps.at : "Aujourd'hui" } };
+
+  // ③ Semaine : prochaine séance + séances de la semaine
+  let nextDay = null;
+  for (let i = doneToday ? 1 : 0; i < 8 && !nextDay; i++) if (isPlanned(db, addDays(today, i))) nextDay = i;
+  const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+  const when = nextDay === 0 ? "ce soir" : nextDay === 1 ? "demain" : nextDay != null ? DAYS[new Date(addDays(today, nextDay) + "T12:00:00Z").getUTCDay()] : null;
+  const upcoming = doneToday ? (sessionOf(todayLog) === "PUSH" ? "PULL" : "PUSH") : nextName;
+  const semaine = doneToday
+    ? { key: "semaine", mood: "gold", title: [(sessionOf(todayLog) ? NAME[sessionOf(todayLog)] : "Séance") + " fait", when ? "· " + NAME[upcoming] + " " + when : ""].filter(Boolean), stat: weekStat, bar: weekBar, foot: { ic: "trophy", t: weekDone + " sur " + weekGoal + " cette semaine" } }
+    : { key: "semaine", mood: MOOD[upcoming], title: when ? [NAME[upcoming], when] : ["Pas de", "séance prévue"], stat: weekStat, bar: weekBar, foot: { ic: "dumb", t: MUSCLES[upcoming], ts: MUSCLES[upcoming].split(" · ")[0] } };
+  if (doneToday && when) semaine.title = [NAME[upcoming], when];
+
   return {
-    ok: true, v: 2, now: now.toISOString(), phase, state: st.key, mood: st.mood, emoji: st.emoji,
-    title: st.title.replace(/\|/g, " "), titleSmall: st.title.replace(/\|/g, "\n"), sub: st.sub, alert: !!alert,
-    steps, week: { done: weekDone, goal: weekGoal }, next: next.toISOString(), tap: HEALTH_SHORTCUT,
-    art: ART_BASE + st.mood
+    ok: true, v: 3, now: now.toISOString(), phase, state: m.key, alert: !!alert,
+    // écran verrouillé et anciennes versions du script : texte seul
+    title: m.title.join(" "), sub: m.foot ? m.foot.t : "",
+    cards: { moment: m, pas, semaine },
+    steps, week: { done: weekDone, goal: weekGoal }, next: next.toISOString(), tap: HEALTH_SHORTCUT
   };
 }
 
@@ -224,10 +231,20 @@ module.exports = async function handler(req, res) {
       rest("health_days?" + new URLSearchParams({ user_id: "eq." + uid, select: "updated_at", order: "updated_at.desc", limit: "1" }))
     ]);
     const st = states[0] || {};
-    return res.status(200).json(buildWidget({
+    const out = buildWidget({
       now, db: st, health, stateUpdatedAt: st.updated_at,
       healthLastAt: lastHealth[0] && lastHealth[0].updated_at ? Date.parse(lastHealth[0].updated_at) : 0
-    }));
+    });
+    const kind = String((req.query && req.query.img) || "");
+    if (kind) {
+      const card = out.cards[kind] || out.cards.moment;
+      const size = req.query.size === "s" ? "s" : "m";
+      const png = await require("./_widget_render").renderPng(card, size);
+      res.setHeader("Content-Type", "image/png");
+      res.setHeader("X-Widget-Next", out.next);
+      return res.status(200).send(png);
+    }
+    return res.status(200).json(out);
   } catch (e) {
     console.error("[widget]", e && e.message);
     return res.status(500).json({ ok: false, error: "Serveur indisponible" });

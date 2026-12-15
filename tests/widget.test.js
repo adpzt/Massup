@@ -39,45 +39,50 @@ test("morning: weigh in first, then log the night, then today's session", () => 
   let w = buildWidget(base({ now: at("2026-12-15T07:10:00") }));
   assert.equal(w.phase, "matin");
   assert.equal(w.state, "weigh");
-  assert.equal(w.mood, "gold");
+  assert.equal(w.cards.moment.mood, "gold");
+  assert.equal(w.cards.moment.bar, undefined); // pesée : une phrase, pas de barre (décision 15/12)
   w = buildWidget(base({ now: at("2026-12-15T07:10:00"), health: [{ d: "2026-12-15", k: "bw_kg", v: 75.4, updated_at: fresh }] }));
   assert.equal(w.state, "night");
   w = buildWidget(base({ now: at("2026-12-15T07:10:00") }, weighedNoted));
   assert.equal(w.state, "today");
-  assert.equal(w.mood, "pull"); // dernière séance = PUSH → PULL
-  assert.match(w.sub, /course/); // mardi = course
-  assert.equal(w.emoji, "💪");
-  assert.equal(w.titleSmall.split("\n").length, 2);
+  assert.equal(w.cards.moment.mood, "pull"); // dernière séance = PUSH → PULL
+  assert.match(w.sub, /cardio/); // mardi = course
+  assert.deepEqual(w.cards.moment.title, ["Pull", "ce soir"]);
+  assert.equal(w.cards.moment.stat.val, "0");
 });
 
 test("16 h on a planned day announces the session, then celebrates once done", () => {
   let w = buildWidget(base({ now: at("2026-12-15T17:00:00") }, weighedNoted));
   assert.equal(w.phase, "seance");
   assert.equal(w.state, "go");
-  assert.equal(w.mood, "pull");
+  assert.equal(w.cards.moment.mood, "pull");
+  assert.deepEqual(w.cards.moment.title, ["Va faire", "ton Pull"]);
   w = buildWidget(base({ now: at("2026-12-15T19:30:00") }, Object.assign({}, weighedNoted, { logs: logs.concat({ date: "2026-12-15", sessions: ["s2"] }) })));
   assert.equal(w.state, "done");
   assert.equal(w.week.done, 1); // le 13/12 (dimanche) compte dans la semaine d'avant
-  assert.match(w.sub, /PULL fait/);
+  assert.deepEqual(w.cards.moment.title, ["Pull", "validé"]);
+  assert.deepEqual(w.cards.semaine.title, ["Push", "jeudi"]);
 });
 
 test("rest day evening counts the missing steps", () => {
   const w = buildWidget(base({ now: at("2026-12-16T18:00:00"), health: [{ d: "2026-12-16", k: "steps", v: 5600, updated_at: fresh }] }));
   assert.equal(w.state, "walk");
-  assert.match(w.title + w.sub, /2 400|5 600/);
+  assert.match(w.sub, /2 400/);
+  assert.equal(w.cards.moment.bar, 0.7);
+  assert.deepEqual(w.cards.pas.title, ["Encore", "2 400 pas"]);
   assert.equal(w.steps.v, 5600);
 });
 
 test("daytime water, bedtime phases and the next switch time", () => {
   let w = buildWidget(base({ now: at("2026-12-16T13:00:00") }));
   assert.equal(w.state, "water");
-  assert.equal(w.art, "https://massup-five.vercel.app/widget/water");
   w = buildWidget(base({ now: at("2026-12-15T22:05:00") }));
   assert.equal(w.state, "melato");
   assert.equal(w.next, at("2026-12-15T23:30:00").toISOString());
   w = buildWidget(base({ now: at("2026-12-16T00:40:00") }));
   assert.equal(w.state, "bed");
   assert.equal(w.sub, "Demain : repos"); // mercredi 16 = repos
+  assert.equal(w.cards.moment.bar, undefined);
   assert.equal(w.next, at("2026-12-16T06:00:00").toISOString());
 });
 
@@ -90,10 +95,12 @@ test("nags when nothing was updated for two days, except at night", () => {
   assert.equal(w.state, "bed");
 });
 
-test("copy changes from day to day but not within a day", () => {
-  const a = buildWidget(base({ now: at("2026-12-15T13:00:00") })).title;
-  const b = buildWidget(base({ now: at("2026-12-15T13:40:00") })).title;
-  assert.equal(a, b);
-  const titles = new Set(["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"].map((d) => buildWidget(base({ now: at(d + "T23:50:00") })).title));
-  assert.ok(titles.size > 1);
+test("renders each card as a 3x PNG", async () => {
+  const { renderPng } = require("../api/_widget_render");
+  const w = buildWidget(base({ now: at("2026-12-16T18:00:00"), health: [{ d: "2026-12-16", k: "steps", v: 5600, updated_at: fresh }] }));
+  for (const [k, size, width] of [["moment", "m", 1014], ["pas", "s", 474], ["semaine", "s", 474]]) {
+    const png = await renderPng(w.cards[k], size);
+    assert.equal(png.slice(1, 4).toString(), "PNG");
+    assert.equal(png.readUInt32BE(16), width);
+  }
 });
