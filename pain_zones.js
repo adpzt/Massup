@@ -146,15 +146,40 @@ function asPainAnswered(e){
 }
 
 // ── Rendu ──
+// DA « Courant » (MASSUP seulement, 16/12) : mêmes actions, rendu sans emoji (briques dac* d'app-4). Melati : jamais.
+function painDac(){ return typeof asDAC==='function'&&typeof dacQ==='function'&&asDAC(); }
+function asPainBlockC(e){
+  var zs=e.pains||[], cand, h=dacQ('Une douleur\u202f?')+'<div class="dac-ops two">'+dacOpt('Non',e.painAny===false,'asPainAny(false)')+dacOpt('Oui',e.painAny===true,'asPainAny(true)')+'</div>';
+  if(e.painAny!==true) return h;
+  h+='<div class="dac-pain">'+dacQ('Où\u202f?');
+  if(zs.length){ h+='<div class="dac-ops">'; zs.forEach(function(p,i){ h+='<button type="button" class="dac-op on" onclick="asPainZoneDel('+i+')" aria-label="Retirer '+painZoneLabel(p.z)+'">'+painZoneLabel(p.z)+dacI('x')+'</button>'; }); h+='</div>'; }
+  h+='<div class="dac-srch">'+dacI('search')+'<input class="as-pain-q dac-in" id="asPainQ" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"'
+    +' placeholder="Biceps, coude, genou…" aria-label="Chercher une zone" oninput="asPainQ(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();asPainPick(0);}"></div>'
+    +'<div class="dac-ops" id="asPainSug">'+painSugHtml('')+'</div>';
+  cand=asPainCands();
+  h+=dacQ('Sur quels exos\u202f?')+'<div class="dac-ops">';
+  cand.forEach(function(o){ h+=dacOpt(o.x.name,!!o.x.pp,'asPainEx('+o.i+')',o.short?o.d+'/'+o.n:''); });
+  h+=dacOpt('Hors exo',!!e.painOut,'asPainEx(-1)')+'</div>';
+  painEntries().forEach(function(en){
+    var row='', c=en.x&&cand.find(function(o){ return o.i===en.i; });
+    h+='<div class="dac-pe">'+dacQ(en.name,'<span>intensité</span>')+dacScale(en.pp.lvl,function(i){ return 'asPainExLvl('+en.i+','+i+')'; },['Légère','Forte']);
+    if(zs.length>1) zs.forEach(function(p,zi){ row+=dacOpt(painZoneLabel(p.z),en.pp.z.indexOf(p.z)>=0,'asPainExZone('+en.i+','+zi+')'); });
+    if(c&&c.short) row+=dacOpt('Écourté à cause de ça',!!en.x.pain,'asPainStop('+en.i+')');
+    h+=(row?'<div class="dac-ops">'+row+'</div>':'')+'</div>';
+  });
+  var miss=painMissing(e);
+  return h+(miss?'<div class="dac-miss">'+dacI('alert')+miss+'</div>':'')+'</div>';
+}
 function painSugHtml(q){
   var taken=((AS.end&&AS.end.pains)||[]).map(function(p){ return p.z; });
   var keys=painNorm(q)?painSearch(q,taken):painFrequent(taken);
   PAIN_SUG=keys.slice();
-  var h=keys.map(function(k,i){ return '<button class="as-ctx-btn" onclick="asPainPick('+i+')">+ '+painZoneLabel(k)+'</button>'; }).join('');
+  var dac=painDac(), cls=dac?'dac-op':'as-ctx-btn', plus=dac?dacI('plus'):'';
+  var h=keys.map(function(k,i){ return '<button class="'+cls+'" onclick="asPainPick('+i+')">'+(plus||'+ ')+painZoneLabel(k)+'</button>'; }).join('');
   var txt=painCleanTxt(q);
   if(txt.length>=3&&!keys.some(function(k){ return painNorm(painZoneLabel(k))===painNorm(txt); })){
     PAIN_SUG.push({custom:txt});
-    h+='<button class="as-ctx-btn" onclick="asPainPick('+(PAIN_SUG.length-1)+')">➕ Ajouter « '+txt+' »</button>';
+    h+='<button class="'+cls+'" onclick="asPainPick('+(PAIN_SUG.length-1)+')">'+(plus||'➕ ')+'Ajouter « '+txt+' »</button>';
   }
   if(!h) h='<span class="as-lbl as-pain-none"><span class="as-lbl-hint">Aucune zone trouvée — continue à taper pour l\'ajouter telle quelle.</span></span>';
   return h;
@@ -167,6 +192,7 @@ function painScale(ei,v){
 function asPainBlock(e){
   // Un arrêt douleur fait pendant la séance (bouton 🩹) répond déjà « oui » et coche l'exo
   if(e.painAny==null&&AS.exos.some(function(x){ return x.pain; })) e.painAny=true;
+  if(painDac()){ if(e.painAny===true){ AS.exos.forEach(function(x){ if(x.pain&&!x.pp) x.pp={lvl:null,z:[]}; }); painDerive(); } return asPainBlockC(e); }
   var h='<div class="as-lbl">🩹 Une douleur pendant la séance ?</div><div class="as-ctx-row">'
     +'<button class="as-ctx-btn'+(e.painAny===false?' on':'')+'" onclick="asPainAny(false)">👌 Non</button>'
     +'<button class="as-ctx-btn'+(e.painAny===true?' on':'')+'" onclick="asPainAny(true)">🩹 Oui</button></div>';

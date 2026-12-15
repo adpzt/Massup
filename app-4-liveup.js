@@ -702,6 +702,9 @@ function asRenderBubble(){
     txt=(AS.sname||'LiveUp')+' &#xB7; Exo '+(AS.cur+1)+'/'+AS.exos.length;
   }
   b.style.display='flex';
+  if(asDAC()){ var _bs=DATA.find(function(q){ return q.id===AS.sid; }), _nm=dacCap(AS.sname||'LiveUp'); // Courant : pastille de verre, point à la couleur de la séance
+    b.style.setProperty('--sess-c',_bs?DAC_COL[dacSeanceType(_bs)]:'var(--dac-c,#71FFB4)');
+    txt=AS.step==='setup'||AS.step==='setup2'||AS.step==='ready'?'S&#xE9;ance &#xE0; lancer':AS.step==='brief'?_nm:AS.step==='warmup'?_nm+' &#xB7; &#xE9;chauffement':AS.step==='exo'&&AS.exos[AS.cur]?_nm+' &#xB7; exo '+(AS.cur+1)+' sur '+AS.exos.length:'Bilan en attente'; }
   b.innerHTML='<span class="as-bubble-dot"></span><span class="as-bubble-txt">'+txt+'</span><span class="as-bubble-time" id="asBubbleTime">'+(AS.restEnd?formatTime(asRestRemain()):'')+'</span>';
 }
 
@@ -784,7 +787,7 @@ function dacHeader(title,sub,showList){
   return '<div class="as-hdr dac-hdr">'
     +'<div class="as-hdr-left"><button class="as-exit dac-ib" onclick="asMinimize()" title="R&#xE9;duire &#x2014; la s&#xE9;ance continue" aria-label="R&#xE9;duire">'+dacI('shrink')+'</button>'
     +(asCanBack()?'<button class="as-hbtn as-backbtn dac-ib" onclick="asBack()" title="Retour" aria-label="Retour">'+dacI('back')+'</button>':'')+'</div>'
-    +'<div class="as-hdr-mid"><div class="as-hdr-title">'+title+'</div>'+(sub?'<div class="as-hdr-sub">'+sub+'</div>':'')+'</div>'
+    +'<div class="as-hdr-mid"><div class="as-hdr-title">'+dacCap(title)+'</div>'+(sub?'<div class="as-hdr-sub">'+sub+'</div>':'')+'</div>'
     +'<div class="as-hdr-right">'
     +(showList?'<button class="as-hbtn dac-ib" onclick="asToggleSheet(true)" title="Liste des exercices" aria-label="Liste des exercices">'+dacI('menu')+'</button>':'')
     +'<button class="as-hbtn dac-ib" onclick="asToggleSound()" title="Sons" aria-label="'+(AS.sound===false?'Activer les sons':'Couper les sons')+'">'+dacI(AS.sound===false?'mute':'vol')+'</button>'
@@ -1043,7 +1046,7 @@ function asRenderReportC0(g,gi,doneCt,skipCt,eng,side){
     });
   }catch(e){}
   if(rows.length){
-    h+='<div class="dac-force"><div class="dac-force-h"><b>Force</b>'+(cnt?'<span class="'+(sum/cnt>0.05?'up':sum/cnt<-0.05?'dn':'eq')+'">'+dacPct(sum/cnt)+' vs le dernier '+(AS.sname||'')+'</span>':'')+'</div>';
+    h+='<div class="dac-force"><div class="dac-force-h"><b>Force</b>'+(cnt?'<span class="'+(sum/cnt>0.05?'up':sum/cnt<-0.05?'dn':'eq')+'">'+dacPct(sum/cnt)+' vs le dernier '+dacCap(AS.sname||'')+'</span>':'')+'</div>';
     rows.forEach(function(r){
       var cl=r.pct==null?'eq':r.pct>0.05?'up':r.pct<-0.05?'dn':'eq';
       h+='<div class="dac-fx"><span class="n">'+r.n+(r.top?'<span class="gold" title="Record">'+dacI('trophy')+'</span>':'')+'</span>'
@@ -1053,6 +1056,387 @@ function asRenderReportC0(g,gi,doneCt,skipCt,eng,side){
   }
   if(side.length) h+='<div class="dac-fin-s dim">'+side.length+' bonus tent&#xE9;'+(side.length>1?'s':'')+' &#x2014; hors note, z&#xE9;ro malus</div>';
   return h+'</div>';
+}
+
+// ══ DA « Courant » — ÉCRANS SECONDAIRES du LiveUp (16/12/2026) ══
+// Composer (séance ou à la carte), brief, échauffement, liste des exos (burger) et ajout, questions de fin, bilan slides 2+.
+// Même règle que le bloc du dessus : mêmes fonctions appelées (asToggleExo, asToggleExtra, asPickLegsMain, asToggleCarteMain…),
+// mêmes id et mêmes conditions ; ici on ne fait que LIRE l'état et écrire du HTML. Les replis (_dacOpen) sont de l'affichage seul.
+(function(){ var I={
+  key:'<circle cx="8" cy="15.5" r="4"/><path d="m11 12.500 8.500-8.500M16 7.500l2.500 2.500"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>',
+  play:'<path d="M8 5.500v13l10.500-6.500Z"/>',
+  redo:'<path d="M20 12a8 8 0 1 1-2.400-5.700"/><path d="M20 4v5h-5"/>',
+  flag:'<path d="M5 21V4.500h13L15.500 9l2.500 4.500H5"/>',
+  chart:'<path d="M5 20v-6M12 20V5M19 20v-9"/>',
+  cut:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.100 15.900M14.500 14.500 20 20M8.100 8.100 12 12"/>',
+  swap:'<path d="M7 4v15M3.500 15.500 7 19l3.500-3.500M17 20V5M13.500 8.500 17 5l3.500 3.500"/>',
+  run:'<circle cx="15.500" cy="4.500" r="1.800"/><path d="M6.500 9.500 10.500 7l3.300 2.400-2.800 4.300 3.500 2.600-1 4.700M10.200 14.500 8.300 17.500 4 18M14.500 9.800l1.700 2.200 3.300-.2"/>',
+  hand:'<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.500V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.860-5.990-2.340l-3.600-3.600a2 2 0 0 1 2.830-2.820L7 15"/>',
+  pill:'<path d="m10.500 20.500 10-10a4.950 4.950 0 1 0-7-7l-10 10a4.950 4.950 0 1 0 7 7Z"/><path d="m8.500 8.500 7 7"/>',
+  home:'<path d="m4 11 8-7 8 7v7.500a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 18.500Z"/><path d="M9.500 20v-6h5v6"/>',
+  tree:'<path d="M12 21v-5M12 3l4.500 6h-2l4 7h-13l4-7h-2Z"/>',
+  dumb:'<path d="M6.500 6.500v11M17.500 6.500v11M3.500 9.500v5M20.500 9.500v5M6.500 12h11"/>',
+  search:'<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
+  mount:'<path d="m2.500 19 6.500-11.500 4.200 7L15.500 11l6 8Z"/>',
+  boxe:'<path d="M17 16V9.500A5.500 5.500 0 0 0 11.500 4h-1A4.500 4.500 0 0 0 6 8.500V10"/><path d="M12 11H6.500a2.500 2.500 0 0 0 0 5H17"/><path d="M7.500 16v4H17v-4"/>',
+  swim:'<circle cx="17.500" cy="8" r="2"/><path d="m4 12.500 5.500-4.500 5 4.500M2.500 16c1.600 0 1.600 1.200 3.200 1.200S7.300 16 8.900 16s1.600 1.200 3.200 1.200 1.600-1.200 3.200-1.200 1.600 1.200 3.200 1.200 1.500-1.200 3-1.200"/>',
+  bike:'<circle cx="5.500" cy="16" r="3.500"/><circle cx="18.500" cy="16" r="3.500"/><path d="m5.500 16 4-7.500h5.500l3.500 7.500M9.500 8.500l3 7.500h-7M8 6h3M15 8.500 14 6h2.500"/>',
+  dots:'<circle cx="5.500" cy="12" r="1.300" fill="currentColor"/><circle cx="12" cy="12" r="1.300" fill="currentColor"/><circle cx="18.500" cy="12" r="1.300" fill="currentColor"/>'
+}; Object.keys(I).forEach(function(k){ if(!DAC_IC[k]) DAC_IC[k]=I[k]; }); })();
+// Retire les emoji d'un texte de l'app (entités ou caractères) : les phrases sont partagées avec la DA Graphite
+function dacIsEmo(n){ return n>=0x1F000||(n>=0x2600&&n<=0x27BF)||(n>=0x2B00&&n<=0x2BFF)||(n>=0x23E9&&n<=0x23FF)||n===0x231A||n===0x231B||n===0x25B6||n===0xFE0F||n===0x200D||n===0x20E3; }
+function dacNoEmo(s){
+  return String(s==null?'':s)
+    .replace(/&#(x[0-9a-f]+|\d+);/gi,function(m,c){ var n=/^x/i.test(c)?parseInt(c.slice(1),16):parseInt(c,10); return dacIsEmo(n)?'\u0001':m; })
+    .replace(/[\uD83C-\uD83E][\uDC00-\uDFFF]|[☀-➿⬀-⯿⏩-⏿⌚⌛▶️‍]/g,'\u0001')
+    .replace(/(^|>)\s*\u0001+\s*/g,'$1').replace(/\s*\u0001+\s*$/,'').replace(/\s*\u0001+\s*/g,' ').trim();
+}
+// « PUSH » → « Push » (pas de mots en capitales)
+function dacCap(t){ t=String(t||''); return /[a-z]/.test(t.replace(/&[^;]+;/g,''))?t:t.charAt(0)+t.slice(1).toLowerCase(); }
+// « 4 × 8–10 », « 3 × 40 s », « 3 × 10 /côté »
+function dacSerie(e){
+  var p=asParseSerie(e), r=!e.repTarget&&REP_RANGE[e.key]?REP_RANGE[e.key].r:null, sx=/\/\s*([^\s]+)\s*$/.exec(e.serie||'');
+  return p.n+' &#xD7; '+(r?r[0]+'&#x2013;'+r[1]:cntShort(e,p.reps))+(sx?' /'+sx[1]:'');
+}
+// Séries d'un exo en étiquettes colorées, la charge rappelée à chaque changement
+function dacSets(x,sets){
+  var exoW=x.w!=null?x.w:x.weight, u=x.unite||'kg', rep=cntU(x)===u, prev=null, h='';
+  (sets||x.sets||[]).forEach(function(s){
+    var w=s.w!=null?s.w:exoW;
+    if(!rep&&w!=null&&w!==prev){ h+='<span class="w">'+w+'&#x202F;'+u+'</span>'; prev=w; }
+    h+=dacFt(s.feelG&&s.feelD?asWorseFeel(s.feelG,s.feelD):s.feel,cntShort(x,s.reps),'sm');
+  });
+  return '<span class="dac-sets">'+h+'</span>';
+}
+
+// ── Briques : section, tuile d'exo (2 colonnes), repli ──
+var _dacOpen={note:false,more:false,vol:false,exec:false};
+function dacFold(id){
+  var o=_dacOpen[id]=!_dacOpen[id], el=document.getElementById('dacF-'+id); if(!el) return;
+  el.classList.toggle('open',o);
+  var b=el.querySelector('.dac-fold-h'); if(b) b.setAttribute('aria-expanded',String(o));
+}
+function dacFoldHtml(id,title,sub,body){
+  var o=!!_dacOpen[id];
+  return '<div class="dac-fold'+(o?' open':'')+'" id="dacF-'+id+'"><button type="button" class="dac-fold-h" aria-expanded="'+o+'" onclick="dacFold(\''+id+'\')">'
+    +'<span class="t">'+title+'<small id="dacFs-'+id+'">'+(sub||'')+'</small></span>'+dacI('chev')+'</button><div class="dac-fold-b">'+body+'</div></div>';
+}
+function dacSec(title,right,body,id){ return '<section class="dac-sec"'+(id?' id="'+id+'"':'')+'><div class="dac-sec-h"><b>'+title+'</b>'+(right||'')+'</div>'+body+'</section>'; }
+function dacKey(e){ return e&&e.imp&&!e.cat?'<span class="key" title="Exo cl&#xE9;">'+dacI('key')+'</span>':''; }
+// « Développé Militaire Haltères (assis) » → nom court + précision dans la ligne du dessous
+function dacNm(e){ var m=/^(.*?)\s*\(([^)]*)\)\s*$/.exec(e.name||getExoName(e.key)); return m?[m[1],m[2]]:[e.name||getExoName(e.key),'']; }
+function dacMeta(e){ var p=dacNm(e)[1]; return e.cat==='cardio'?(p||'hors note'):(e.cat?dacSerie(e):rankGroupOf(e.key)||dacSerie(e))+(p&&!e.cat?' &#xB7; '+p:''); }
+// z = d'où vient l'état coché (ex : exos de la séance · leg : exo jambes du jour · xt : ajoutés) ; add = bouton « + » (en pleine séance)
+function dacTile(e,z,js,meta,on){
+  return '<button type="button" class="dac-tl'+(on?' on':'')+(z==='add'?' add':'')+'" data-z="'+z+'" data-k="'+e.key+'"'+(z==='add'?'':' aria-pressed="'+!!on+'"')+' onclick="'+js+'">'
+    +'<span class="n">'+dacNm(e)[0]+'<small>'+dacKey(e)+meta+'</small></span><span class="ck">'+dacI(z==='add'?'plus':'check')+'</span></button>';
+}
+function dacTiles(h){ return '<div class="dac-tiles">'+h+'</div>'; }
+// Réserve d'exos (composer et ajout en séance) : groupes par séance, puis poids de corps / abdos / cardio, filtrés par une puce
+function dacPoolGroups(opts){
+  var out=[];
+  DATA.forEach(function(sx){
+    var l=opts.filter(function(o){ return o.sx.id===sx.id; }).map(function(o){ return o.e; }); if(!l.length) return;
+    if(sx.id==='sb') OTHERS_CATS.slice().sort(function(a,b){ return (a.id==='corps'?1:0)-(b.id==='corps'?1:0); }).forEach(function(c){
+      var l2=l.filter(function(e){ return (e.cat||'corps')===c.id; });
+      if(l2.length) out.push({id:c.id==='corps'?'sb':c.id,lbl:c.lbl,list:exoPillSort(l2)}); });
+    else out.push({id:sx.id,lbl:dacCap(sx.name),list:exoPillSort(l,null,sx.t)});
+  });
+  return out;
+}
+function dacPoolHtml(opts,f,tile){
+  var h='';
+  if(f==='stale'){
+    var never=opts.filter(function(o){ return asExoNeverDone(o.e.key); });
+    var old=opts.filter(function(o){ var n=exoSessionsSince(o.e.key); return n!==null&&n>=EXO_STALE_SESSIONS; }).sort(function(a,b){ return exoSessionsSince(b.e.key)-exoSessionsSince(a.e.key); });
+    if(never.length) h+='<div class="dac-gr">Jamais faits</div>'+dacTiles(never.map(function(o){ return tile(o.e); }).join(''));
+    if(old.length) h+='<div class="dac-gr">Pas faits depuis longtemps</div>'+dacTiles(old.map(function(o){ return tile(o.e,exoSessionsSince(o.e.key)+' s&#xE9;ances sans'); }).join(''));
+    return h||'<div class="dac-empty">Tout a &#xE9;t&#xE9; fait r&#xE9;cemment.</div>';
+  }
+  dacPoolGroups(opts).forEach(function(g){
+    if(f!=='all'&&g.id!==f) return;
+    h+=(f==='all'?'<div class="dac-gr">'+g.lbl+'</div>':'')+dacTiles(g.list.map(function(e){ return tile(e); }).join(''));
+  });
+  return h;
+}
+function dacPoolChips(opts,f,fn){
+  var c=[{id:'all',lbl:'Tout'}].concat(dacPoolGroups(opts));
+  if(opts.some(function(o){ return asExoToRevisit(o.e.key); })) c.push({id:'stale',lbl:'&#xC0; reprendre'});
+  if(!c.some(function(x){ return x.id===f; })) f='all';
+  return {f:f,html:c.map(function(x){ return '<button type="button" class="dac-chip'+(x.id===f?' on':'')+'" aria-pressed="'+(x.id===f)+'" onclick="'+fn+'(\''+x.id+'\')">'+x.lbl+'</button>'; }).join('')};
+}
+
+// ── Composer la séance (ou à la carte) ──
+function dacSelSeance(){ return AS.sel.sid?DATA.find(function(x){ return x.id===AS.sel.sid; }):null; }
+function dacPicked(z,k){
+  var sel=AS.sel;
+  if(z==='leg') return sel.legsMain===k;
+  if(z==='xt') return (sel.extras||[]).indexOf(k)>=0;
+  var s=dacSelSeance(), e=s?s.exos.find(function(x){ return x.key===k&&!x.hidden; }):null;
+  return sel.chosen[k]!==false&&(sel.chosen[k]===true||!!(e&&!e.bonus));
+}
+// En séance, abdos et cardio ont leur section : ils ne sont pas répétés dans « Autres exercices »
+function dacSetupOpts(){
+  var carte=!AS.sel.sid;
+  return asBonusOptions().filter(function(o){ return carte||['abdo','cardio'].indexOf(o.e.cat||'')<0; });
+}
+function dacSetupTile(e,meta){ return dacTile(e,'xt','asToggleExtra(\''+e.key+'\',this)',meta||dacMeta(e),dacPicked('xt',e.key)); }
+function dacSetupListHtml(){ return dacPoolHtml(dacSetupOpts(),AS.sel.bFilter||'all',dacSetupTile); }
+function dacSetupChipsHtml(){ var c=dacPoolChips(dacSetupOpts(),AS.sel.bFilter||'all','asSetBFilter'); AS.sel.bFilter=c.f; return c.html; }
+// Jambes du jour : les exos conseillés d'abord, ceux à éviter en dernier
+function dacLegsHtml(){
+  var adv=asLegsDayAdvice(), req=asLegsRequirement(), prev=asLastLegsPick();
+  var rk=function(k){ return adv.ok.indexOf(k)>=0?adv.ok.indexOf(k):adv.avoid.indexOf(k)>=0?90:50; };
+  var keys=exoPillSortKeys(asLegsKeys(),'legs').map(function(k,i){ return {k:k,i:i}; }).sort(function(a,b){ return rk(a.k)-rk(b.k)||a.i-b.i; });
+  var t=keys.map(function(o){ var k=o.k, m=[];
+    if(adv.ok.indexOf(k)>=0) m.push('<i class="good">conseill&#xE9;</i>'); else if(adv.avoid.indexOf(k)>=0) m.push('<i class="warn">&#xE0; &#xE9;viter</i>');
+    if(prev.length===1&&prev[0]===k) m.push('derni&#xE8;re fois');
+    return dacTile({key:k,name:getExoName(k)},'leg','asPickLegsMain(\''+k+'\')',m.join(' &#xB7; ')||'&#xA0;',dacPicked('leg',k));
+  }).join('');
+  return '<div class="dac-sec-h" id="asLegsPicks"><b>Jambes</b>'+dacReqTag(req,!!AS.sel.legsMain)+'</div>'
+    +'<div class="dac-adv">'+dacI(adv.run?'run':'dumb')+(adv.run?'Course aujourd&#x2019;hui&#x202F;: garde mollets et cuisses frais':'Pas de course aujourd&#x2019;hui&#x202F;: tu peux charger les jambes')+'</div>'
+    +dacTiles(t);
+}
+function dacReqTag(req,has){ return req.need?(has?'<span class="ok">'+dacI('check')+'choisi</span>':'<span class="must">&#xE0; choisir</span>'):'<span>facultatif</span>'; }
+// Principal ou bonus (note /20) : une ligne par exo choisi, un tap bascule
+function dacNoteHtml(){
+  var keys=asSetupSelectedKeys(), s=dacSelSeance();
+  if(!keys.length) return '<div class="dac-empty">Choisis d&#x2019;abord tes exercices.</div>';
+  return '<div class="dac-nrows">'+exoPillSortKeys(keys,s?s.t:null).map(function(k){
+    var m=asSetupEffMain(k), lock=asSetupMainLocked(k);
+    return '<button type="button" class="dac-nrow'+(m?' on':'')+'" data-k="'+k+'" onclick="asToggleCarteMain(\''+k+'\')"'+(lock?' aria-disabled="true"':'')+'><span class="n">'+getExoName(k)+'</span><span class="st">'+(m?'Principal':'Bonus')+'</span>'+(lock?'':dacI('swap'))+'</button>';
+  }).join('')+'</div>';
+}
+function dacNoteSub(){
+  var m=0,b=0; asSetupSelectedKeys().forEach(function(k){ if(exoIsCardio(k)) return; if(asSetupEffMain(k)) m++; else b++; });
+  if(AS.sel.legsMain) m++;
+  if(!m&&!b) return 'aucun exo choisi';
+  return m+' principa'+(m>1?'ux':'l')+(b?' &#xB7; '+b+' bonus':'');
+}
+// Ce qui manque pour continuer (mêmes conditions que le bouton), sinon le nombre d'exos
+function dacSetupWhy(){
+  var c=asCountSelection();
+  if(!c) return 'choisis tes exercices';
+  if(!asLegsRequirement().ok) return 'il manque ton exo jambes';
+  if(!asAbdoRequirement().ok) return 'il manque ton exo abdo';
+  return c+' exercice'+(c>1?'s':'')+(AS.sel.sid&&c<5?' &#xB7; 5 minimum':'');
+}
+function dacCtMain(){
+  var s=dacSelSeance(), l=s?s.exos.filter(function(e){ return !e.hidden&&!e.bonus; }):[];
+  return l.filter(function(e){ return dacPicked('ex',e.key); }).length+' sur '+l.length;
+}
+function dacMoreSub(){
+  var ks=dacSetupOpts().map(function(o){ return o.e; }).filter(function(e){ return dacPicked('xt',e.key); });
+  return ks.length?ks.map(function(e){ return e.name; }).join(', '):'prendre dans une autre s&#xE9;ance';
+}
+function dacVolHtml(){ return muscleVolumeBarsHtml(muscleVolume(rankMonday(todayStr()),todayStr()),asSelectionVol(),true); }
+function asRenderSetup2C(){
+  var s=dacSelSeance(), isPP=!!(s&&(s.t==='push'||s.t==='pull')), st=s?s.t:null;
+  var count=asCountSelection(), okAll=!!(count&&asLegsRequirement().ok&&asAbdoRequirement().ok&&(!s||count>=5)); // mêmes conditions qu'asRefreshSetup2Foot
+  var nm=s?dacCap(s.name):'&#xC0; la carte';
+  var h=asHeader('Composer','',false);
+  h+='<div class="as-scroll dac-cmp">';
+  h+='<div class="dac-cmp-hd"><div class="dac-ready-n'+(nm.replace(/&[^;]+;/g,'x').length>9?' long':'')+'">'+nm+'</div><div class="dac-sub">'+(s?s.sub:'')+'</div></div>';
+  if(s){
+    var vis=s.exos.filter(function(e){ return !e.hidden; }), main=vis.filter(function(e){ return !e.bonus; }), bon=vis.filter(function(e){ return e.bonus; });
+    h+=dacSec('Principaux','<span id="dacCtMain">'+dacCtMain()+'</span>','<div class="dac-xrows">'+exoPillSort(main,null,st).map(function(e){
+      var on=dacPicked('ex',e.key);
+      return '<button type="button" class="dac-xr'+(on?' on':'')+'" data-z="ex" data-k="'+e.key+'" aria-pressed="'+on+'" onclick="asToggleExo(\''+e.key+'\',this)"><span class="ck">'+dacI('check')+'</span><span class="n">'+e.name+dacKey(e)+'</span><span class="m">'+dacSerie(e)+'</span></button>';
+    }).join('')+'</div>');
+    if(bon.length) h+=dacSec('Bonus','<span>si tu as le temps</span>',dacTiles(exoPillSort(bon,null,st).map(function(e){ return dacTile(e,'ex','asToggleExo(\''+e.key+'\',this)',dacMeta(e),dacPicked('ex',e.key)); }).join('')));
+    if(isPP) h+='<section class="dac-sec" id="dacLegs" data-run="'+asLegsDayAdvice().run+'">'+dacLegsHtml()+'</section>';
+    if(s.t!=='bonus'){
+      var ra=asAbdoRequirement(), ab=exoPillSort(asAbdoOptions());
+      h+=dacSec('Abdos','<span id="dacAbTag">'+dacReqTag(ra,ra.ok)+'</span>',dacTiles(ab.map(function(e){ return dacSetupTile(e); }).join('')),'asAbdoZone');
+    }
+    var cd=asBonusOptions().filter(function(o){ return o.e.cat==='cardio'; });
+    if(cd.length) h+=dacSec('Cardio','<span>&#xE0; la fin</span>',dacTiles(cd.map(function(o){ return dacSetupTile(o.e); }).join('')));
+    h+='<div class="dac-folds">'+dacFoldHtml('more','Autres exercices',dacMoreSub(),'<div class="dac-chips-x" id="asBonusChips">'+dacSetupChipsHtml()+'</div><div id="asBonusList" data-lm="'+(AS.sel.legsMain||'')+'">'+dacSetupListHtml()+'</div>');
+  } else {
+    h+='<div class="dac-chips-x" id="asBonusChips">'+dacSetupChipsHtml()+'</div><div id="asBonusList">'+dacSetupListHtml()+'</div><div class="dac-folds">';
+  }
+  if(!s||s.id!=='sm') h+=dacFoldHtml('note','Note sur 20',dacNoteSub(),'<div id="asCarteZone">'+dacNoteHtml()+'</div>'); // la routine maison ne se note pas
+  h+=dacFoldHtml('vol','Volume de la semaine','s&#xE9;ries par muscle, avec cette s&#xE9;ance','<div id="asVolSim">'+dacVolHtml()+'</div>')+'</div></div>';
+  h+='<div class="as-foot dac-foot"><button class="dac-sq" onclick="asBackToChoose()" aria-label="Retour">'+dacI('back')+'</button>'
+    +'<button class="dac-cta why" id="asSetup2Cta" '+(okAll?'':'disabled')+' onclick="asToReady()"><span class="dac-cta-t">Continuer</span><small id="asSetup2Sub">'+dacSetupWhy()+'</small></button></div>';
+  if(!DB.prepared) h+='<button class="dac-later" id="asSetup2Save" '+(okAll?'':'disabled')+' onclick="asSavePrepared()">Garder pour plus tard</button>';
+  return h;
+}
+// Après un tap : on recale sur place ce qui dépend de la sélection (appelé en fin d'asRefreshSetup2Foot) — rien ne saute
+function dacSetupSync(){
+  var root=document.querySelector('#asBody .dac-cmp'); if(!root) return;
+  var $=function(id){ return document.getElementById(id); }, set=function(id,v){ var e=$(id); if(e) e.innerHTML=v; };
+  set('dacCtMain',dacCtMain()); set('asSetup2Sub',dacSetupWhy()); set('dacFs-note',dacNoteSub()); set('dacFs-more',dacMoreSub());
+  var ra=asAbdoRequirement(); set('dacAbTag',dacReqTag(ra,ra.ok));
+  var lg=$('dacLegs'); if(lg){ lg.setAttribute('data-run',String(asLegsDayAdvice().run)); lg.innerHTML=dacLegsHtml(); } // le conseil suit (cardio ajouté = jour de course)
+  var bl=$('asBonusList'), lm=AS.sel.legsMain||'';
+  if(bl&&AS.sel.sid&&bl.getAttribute('data-lm')!==lm){ bl.setAttribute('data-lm',lm); bl.innerHTML=dacSetupListHtml(); set('asBonusChips',dacSetupChipsHtml()); }
+  Array.prototype.forEach.call(root.querySelectorAll('[data-z]'),function(b){
+    var on=dacPicked(b.getAttribute('data-z'),b.getAttribute('data-k')); b.classList.toggle('on',on); b.setAttribute('aria-pressed',String(on)); });
+}
+
+// ── Brief « Enfile tes gants » ──
+var DAC_BRIEF_IC={'&#x1F3AF;':'target','&#x1F525;':'flame','&#x1F9E4;':'hand','&#x1F48A;':'pill'};
+function asRenderBriefC(sug,vol){
+  var h=asHeader(dacCap(AS.sname||''),'',false);
+  h+='<div class="as-scroll dac-fit dac-brief"><div class="dac-hero dac-rise"><span class="ic">'+dacI('hand')+'</span><b>Enfile tes gants</b></div><div class="dac-list">';
+  asBriefTips().forEach(function(r,i){ h+='<div class="dac-li dac-rise" style="animation-delay:'+(120+i*70)+'ms">'+dacI(DAC_BRIEF_IC[r[0]]||'check')+'<div><b>'+r[1]+'</b><small>'+r[2]+'</small></div></div>'; });
+  h+='</div>';
+  if(sug.length){
+    h+='<div class="dac-sec-h"><b>En plus, &#xE0; la fin</b><span>bonus, hors note</span></div><div class="dac-list box">';
+    sug.forEach(function(r){
+      var on=AS.exos.some(function(x){ return x.key===r[0]; }), n=Math.round(vol[r[1]]||0);
+      h+='<div class="dac-li"><div><b>'+getExoName(r[0])+'</b><small>'+r[1]+' &#xB7; '+n+' s&#xE9;rie'+(n>1?'s':'')+' cette semaine</small></div>'
+        +(on?'<span class="dac-done">'+dacI('check')+'ajout&#xE9;</span>':'<button class="dac-rnd" onclick="asAddKey(\''+r[0]+'\')" aria-label="Ajouter '+getExoName(r[0])+'">'+dacI('plus')+'</button>')+'</div>';
+    });
+    h+='</div>';
+  }
+  h+='</div><div class="as-foot dac-foot"><button class="dac-cta" onclick="asBriefDone()"><span class="dac-cta-t">&#xC9;chauffement</span><small>5 min, pas plus</small></button></div>';
+  return h;
+}
+
+// ── Échauffement : liste numérotée + chrono 5 min ──
+function dacStLbl(sec,again){ return dacI(again?'redo':'timer')+(again?'Relancer ':'Chrono ')+formatTime(sec); }
+function asRenderWarmupC(items,first){
+  var l=items.map(function(it){ return [it.name,it.dur,it.cue]; });
+  if(first) l.push(['1 s&#xE9;rie &#xE0; vide','12-15 reps',first.name+', le geste exact, tr&#xE8;s l&#xE9;ger.']);
+  var h=asHeader('&#xC9;chauffement','',false);
+  h+='<div class="as-scroll dac-fit dac-warm"><div class="dac-name dac-rise">5 minutes pour chauffer</div><div class="dac-lineup dac-wl">';
+  l.forEach(function(r,i){ h+='<div class="dac-lu dac-rise" style="animation-delay:'+(80+i*50)+'ms"><span class="k">'+(i+1)+'</span><span class="n">'+r[0]+'<small>'+r[2]+'</small></span><span class="d">'+String(r[1]).replace(/(\d)s$/,'$1&#x202F;s')+'</span></div>'; });
+  h+='</div><button class="dac-chrono" id="as-st-btn" onclick="asStretchStart(300,\'\')">'+dacStLbl(300)+'</button></div>';
+  h+='<div class="as-foot dac-foot"><button class="dac-sq txt" onclick="asWarmupGo(false)">Passer</button>'
+    +'<button class="dac-cta" onclick="asWarmupGo(true)"><span class="dac-cta-t">Je suis chaud</span><small>'+(first?first.name:'')+'</small></button></div>';
+  return h;
+}
+
+// ── Liste des exos (burger) : En cours · À suivre · Faits · Passés, une carte par groupe ──
+function asShMenuHtmlC(x,i){
+  if(_asShMenu!==i) return '';
+  var b='', bt=function(ic,t,js,c){ return '<button'+(c?' class="'+c+'"':'')+' onclick="'+js+'">'+dacI(ic)+t+'</button>'; };
+  if(!exoIsCardio(x.key)) b+=bt('swap',liveExoSide(x)?'Compter en principal':'Passer en bonus','_asShMenu=null;asToggleMainAt('+i+')');
+  if(x.status==='pending'&&!liveExoSide(x)) b+=bt('skip','Passer l&#x2019;exo','_asShMenu=null;asSkipAt('+i+')');
+  if(x.status==='done') b+=bt('plus','S&#xE9;ries bonus','_asShMenu=null;asBonusAt('+i+')');
+  if(x.status==='pending'&&!exoIsCardio(x.key)&&asDuoPartner(x)>=0) b+=bt('link','D&#xE9;faire le duo','asDuoUnlink('+i+')');
+  if(asExoDeletable(x)) b+=bt('x','Retirer','_asShMenu=null;asDeleteAt('+i+')','neg');
+  if(x.status==='pending'&&!exoIsCardio(x.key)&&asDuoPartner(x)<0){
+    var cand=AS.exos.map(function(e,k){ return k; }).filter(function(k){ var e=AS.exos[k]; return k!==i&&e.status==='pending'&&!exoIsCardio(e.key)&&asDuoPartner(e)<0; });
+    if(cand.length) b+='<div class="duo"><span>'+dacI('link')+'En duo avec</span>'+cand.map(function(k){ return '<button onclick="asDuoLink('+i+','+k+')">'+AS.exos[k].name+'</button>'; }).join('')+'</div>';
+  }
+  return b?'<div class="dac-mn">'+b+'</div>':'';
+}
+function asShNameC(x,i,sub){
+  var pi=asDuoPartner(x), cd=exoIsCardio(x.key), t=x.name, bar='';
+  if(cd&&sub==null&&typeof RUN_PLAN!=='undefined'){ var c=null; try{ c=asShCardioParts(x); }catch(e){} if(c){ t=c.title; sub=c.meta; bar=c.bar; } }
+  return '<button type="button" class="as-b2-nm nm" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')"><b>'+t+'</b>'+(pi>=0?'<em>'+dacI('link')+'duo avec '+AS.exos[pi].name+'</em>':'')+bar
+    +'<small>'+(sub!=null?sub:(cd?'hors note':(liveExoSide(x)?'bonus &#xB7; ':'')+asShMeta(x)))+'</small></button>';
+}
+function asSheetC(){
+  var o='<div class="as-sheet'+(_asSheetOpen?' open':'')+'" id="asSheet" onclick="if(event.target===this)asToggleSheet(false)"><div class="as-sheet-in dac-sh'+(_asSheetAdd?' add':'')+'" id="asSheetIn"><div class="as-sheet-grab"></div>';
+  if(_asSheetAdd) return o+asSheetAddViewC()+'</div></div>';
+  var doneCt=AS.exos.filter(function(x){ return x.status==='done'; }).length, tot=AS.exos.length, cur=AS.exos[AS.cur], idx=AS.exos.map(function(x,i){ return i; });
+  var h=o+'<div class="dac-sh-h"><span><b>Ta s&#xE9;ance</b><small>'+doneCt+' sur '+tot+' exos &#xB7; '+asElapsedMin()+'&#x202F;min</small></span><button class="dac-ib" onclick="asToggleSheet(false)" aria-label="Fermer">'+dacI('x')+'</button></div>'
+    +'<div class="dac-sh-p" aria-hidden="true">'+AS.exos.map(function(x){ return '<i class="'+(x.status==='done'?'d':x===cur&&x.status==='pending'?'c':x.status==='skipped'?'s':'')+'"></i>'; }).join('')+'</div>';
+  var row=function(i,cls,left,right,sub){ var x=AS.exos[i];
+    return '<div class="as-b2-item it"><div class="as-b2-row rw '+cls+(exoIsCardio(x.key)?' cd':'')+'"'+(cls==='nx'?' data-i="'+i+'"':'')+'>'+left+asShNameC(x,i,sub)+(right||'')+'</div>'+asShMenuHtmlC(x,i)+'</div>'; };
+  var ic=function(k,c){ return '<span class="ic'+(c?' '+c:'')+'">'+dacI(k)+'</span>'; };
+  var redo=function(i){ return '<button class="dac-rnd" onclick="asRedo('+i+')" aria-label="Reprendre">'+dacI('redo')+'</button>'; };
+  if(cur&&cur.status==='pending') h+='<div class="dac-gr">En cours</div><div class="as-b2-cur dac-grp now">'+row(AS.cur,'cu',ic('play'))+'</div>';
+  var next=idx.filter(function(i){ return i!==AS.cur&&AS.exos[i].status==='pending'; });
+  if(next.length) h+='<div class="dac-gr">&#xC0; suivre</div><div class="as-b2-list dac-grp">'+next.map(function(i){
+    return row(i,'nx','<span class="as-drag" onpointerdown="asDragStart(event,'+i+',\'.as-b2-row\')" title="Glisser pour r&#xE9;ordonner" aria-label="R&#xE9;ordonner">'+dacI('grip')+'</span>',
+      '<button class="dac-rnd" onclick="asJumpTo('+i+')" title="Faire maintenant" aria-label="Faire '+AS.exos[i].name.replace(/"/g,'')+' maintenant">'+dacI('play')+'</button>'); }).join('')+'</div>';
+  var done=idx.filter(function(i){ var x=AS.exos[i]; return x.status==='done'||(x.status==='skipped'&&x.sets.length); });
+  if(done.length) h+='<div class="dac-gr">Faits</div><div class="as-b2-list dac-grp">'+done.map(function(i){ var x=AS.exos[i], k=x.status==='done';
+    return row(i,'dn',ic(k?'check':x.pain?'alert':'cut',k?'ok':'warn'),k?'':redo(i)); }).join('')+'</div>';
+  var skip=idx.filter(function(i){ var x=AS.exos[i]; return x.status==='skipped'&&!x.sets.length; });
+  if(skip.length) h+='<div class="dac-gr">Pass&#xE9;s</div><div class="as-b2-list dac-grp">'+skip.map(function(i){ var x=AS.exos[i];
+    return row(i,'dn',ic(x.pain?'alert':'skip'),redo(i),liveExoSide(x)?'bonus &#xB7; sans effet sur la note':'compte 0 dans la note'); }).join('')+'</div>';
+  try{
+    var _b=muscleVolume(rankMonday(todayStr()),todayStr()), _l=AS.savedLogId?{}:asLivePlannedVol();
+    h+='<div class="dac-folds"><div class="dac-fold'+(_asShVol?' open':'')+'"><button type="button" class="dac-fold-h" aria-expanded="'+_asShVol+'" onclick="asShVol()"><span class="t">Volume de la semaine<small>s&#xE9;ries par muscle, avec cette s&#xE9;ance</small></span>'+dacI('chev')+'</button>'
+      +(_asShVol?'<div class="dac-fold-b">'+muscleVolumeBarsHtml(_b,_l,true)+'</div>':'')+'</div></div>';
+  }catch(e){}
+  return h+'<div class="dac-sh-f"><div class="bt"><button onclick="asSheetShowAdd(true)">'+dacI('plus')+'Ajouter un exo</button><button onclick="asFinishNow()">'+dacI('flag')+'Terminer</button></div>'
+    +'<button class="dac-later neg" onclick="asAbort()">Abandonner la s&#xE9;ance</button></div></div></div>';
+}
+// Ajouter un exo en pleine séance : les exos de la séance d'abord, puis jambes, abdos, cardio, puis le reste filtrable
+function dacAddTile(e,meta){ return dacTile(e,'add','asAddKey(\''+e.key+'\')',meta||dacMeta(e)); }
+function dacAddOpts(){ return asLiveAddRestOpts().filter(function(o){ return (o.e.cat||'')!=='cardio'; }); }
+function dacAddListHtml(){ return dacPoolHtml(dacAddOpts(),_asAddFilter,dacAddTile); }
+function dacAddChipsHtml(){ var c=dacPoolChips(dacAddOpts(),_asAddFilter,'asAddSetFilter'); _asAddFilter=c.f; return c.html; }
+function asSheetAddViewC(){
+  var opts=asLiveAddOpts(), s=AS.sid?DATA.find(function(x){ return x.id===AS.sid; }):null, es=function(l){ return l.map(function(o){ return o.e; }); };
+  var sec=function(t,l,st,r){ return l.length?dacSec(t,r||'',dacTiles(exoPillSort(l,null,st).map(function(e){ return dacAddTile(e); }).join(''))):''; };
+  var h='<div class="dac-sh-h"><button class="dac-ib" onclick="asSheetShowAdd(false)" aria-label="Retour">'+dacI('back')+'</button><span><b>Ajouter un exo</b><small>il arrive en bonus, &#xE0; la fin</small></span></div>';
+  if(s) h+=sec(dacCap(s.name),es(opts.filter(function(o){ return o.sx.id===s.id; })),s.t,'<span>ta s&#xE9;ance</span>');
+  if(asLiveLegsBlock()) h+=sec('Jambes',es(opts.filter(function(o){ return o.sx.id==='s3'; })),'legs');
+  h+=sec('Abdos',es(opts.filter(function(o){ return (o.e.cat||'')==='abdo'&&o.sx.id!==AS.sid; })));
+  h+=sec('Cardio',es(opts.filter(function(o){ return (o.e.cat||'')==='cardio'&&o.sx.id!==AS.sid; })));
+  h+=dacSec('Autres exercices','','<div class="dac-chips-x" id="asAddChips">'+dacAddChipsHtml()+'</div><div id="asAddList">'+dacAddListHtml()+'</div>');
+  return h;
+}
+
+// ── Questions de fin ──
+function dacQ(t,r){ return '<div class="dac-q"><b>'+t+'</b>'+(r||'')+'</div>'; }
+function dacScale(v,js,hints){
+  var h='<div class="dac-scale">'; for(var i=1;i<=5;i++) h+='<button type="button" class="'+(v===i?'on':'')+'" aria-pressed="'+(v===i)+'" onclick="'+js(i)+'">'+i+'</button>';
+  return h+'</div>'+(hints?'<div class="dac-scale-h"><span>'+hints[0]+'</span><span>'+hints[1]+'</span></div>':'');
+}
+function dacOpt(t,on,js,small){ return '<button type="button" class="dac-op'+(on?' on':'')+'" aria-pressed="'+!!on+'" onclick="'+js+'">'+t+(small?' <small>'+small+'</small>':'')+'</button>'; }
+function asRenderEndC(){
+  var e=AS.end, ok=e.energy&&e.feeling&&asPainAnswered(e);
+  var h=asHeader('S&#xE9;ance termin&#xE9;e',asElapsedMin()+'&#x202F;min &#xB7; '+dacCap(AS.sname||''),false);
+  h+='<div class="as-scroll dac-end">';
+  h+=dacQ('&#xC9;nergie','<span>1 &#xE0; plat &#xB7; 5 en feu</span>')+dacScale(e.energy,function(i){ return 'asEndSet(\'energy\','+i+')'; });
+  h+=dacQ('Ressenti','<span>1 tr&#xE8;s dur &#xB7; 5 parfaite</span>')+dacScale(e.feeling,function(i){ return 'asEndSet(\'feeling\','+i+')'; });
+  h+=asPainBlock(e);
+  h+=dacQ('Un impr&#xE9;vu&#x202F;?')+'<div class="dac-ops">';
+  [[null,'Aucun'],['temps','Manque de temps'],['blessure','Blessure'],['energie','Fatigue'],['malade','Malade']].forEach(function(c){ h+=dacOpt(c[1],(e.context||null)===c[0],'asEndCtx('+(c[0]?'\''+c[0]+'\'':'null')+')'); });
+  h+='</div>'+dacQ('Note','<span>facultatif</span>')+'<textarea class="as-note dac-in" id="asPainNote" rows="1" placeholder="Machine prise, ce qui a bien march&#xE9;&#x2026;">'+(e.painNote||'')+'</textarea>';
+  var rows='';
+  AS.exos.filter(function(x){ return liveExoCounted(x); }).forEach(function(x){ var lc=loadCount(x.key,x); if(!lc) return;
+    rows+='<div class="dac-ex"><span class="n">'+x.name+'<small>'+lc.lbl+'</small></span><span class="v'+(lc.ratio>=0.75?' hot':'')+'">'+lc.doneTxt+'<small> / '+lc.target+'</small></span></div>'; });
+  if(rows) h+='<div class="dac-folds">'+dacFoldHtml('exec','S&#xE9;ries &#xE0; ta charge actuelle','aujourd&#x2019;hui inclus',rows)+'</div>';
+  h+='</div>';
+  var why=!e.energy?'il manque ton &#xE9;nergie':!e.feeling?'il manque ton ressenti':!asPainAnswered(e)?(e.painAny===true?'pr&#xE9;cise la douleur':'une douleur&#x202F;? oui ou non'):'';
+  return h+'<div class="as-foot dac-foot"><button class="dac-sq" onclick="asBackToExo()" aria-label="Retour aux exercices">'+dacI('back')+'</button>'
+    +'<button class="dac-cta why" '+(ok?'':'disabled')+' onclick="asSaveAndReport()"><span class="dac-cta-t">Voir le bilan</span>'+(why?'<small>'+why+'</small>':'')+'</button></div>';
+}
+
+// ── Bilan, slides 2 et suivantes (appelées par asRenderReport, app-5) ──
+function dacRepPlain(ic,title,sum,more){ return '<div class="dac-fin dac-plain"><span class="ic dac-rise">'+dacI(ic)+'</span><div class="dac-name">'+title+'</div><div class="dac-fin-s">'+sum+'</div>'+(more||'')+'</div>'; }
+function dacRepNotesHtml(disp){
+  var h='<div class="dac-name dac-rise">Exo par exo</div><div class="dac-grp dac-rn">';
+  AS.reportExos.forEach(function(r,i){
+    var x=disp[i]; if(!x) return;
+    var side=liveExoSide(x), tried=side&&!liveExoCounted(x), sc=asScoreExo(x), ls=(r.lines||[]).map(dacNoEmo).filter(Boolean);
+    h+='<div class="dac-re as-rep-exo compact"'+(ls.length?' role="button" tabindex="0" onclick="this.classList.toggle(\'open\')"':'')+'><div class="tp"><span class="n">'+r.name+(side?'<em>bonus</em>':'')+'</span>'
+      +(tried?'<span class="dac-nt dim">tent&#xE9;</span>':'<span class="dac-nt s-'+(sc>=4?'good':sc>=2.5?'mid':'bad')+'">'+String(sc).replace('.',',')+'<small>/5</small></span>')+'</div>'
+      +'<div class="bt">'+((x.sets||[]).length?dacSets(x):'<span class="dac-sets"><span class="w">aucune s&#xE9;rie</span></span>')+(ls.length?dacI('chev'):'')+'</div>'
+      +(ls.length?'<div class="ls">'+ls.map(function(l){ return '<p>'+l+'</p>'; }).join('')+'</div>':'')+'</div>';
+  });
+  return h+'</div>';
+}
+function dacRecordsHtml(){
+  var R=asTodayRanks(), h='<div class="dac-name dac-rise">Classements</div>';
+  if(!R.length) return h+'<div class="dac-empty">Les exos du jour n&#x2019;ont pas encore d&#x2019;historique comparable.</div>';
+  h+='<div class="dac-grp dac-rn">';
+  R.forEach(function(r){
+    var x=r.x, n=r.sess.length, best=r.rank===1, first=n===1, pod=!best&&r.rank<=3&&n>r.rank;
+    h+='<div class="dac-re"><div class="tp"><span class="n">'+x.name+'</span><span class="rk'+(first?'':best?' gold':pod?(r.rank===2?' silver':' bronze'):'')+'">'+(first?'1re fois':best?dacI('trophy')+'record':r.rank+'<small>e sur '+n+'</small>')+'</span></div>'
+      +'<div class="bt">'+dacSets(x,r.today.sets)+'</div>'
+      +(!best?'<div class="bt rec"><span class="l">'+dacI('trophy')+'</span>'+dacSets({w:r.sess[0].w,unite:x.unite,cnt:x.cnt||null,key:x.key},r.sess[0].sets)+'</div>':'')+'</div>';
+  });
+  return h+'</div>';
+}
+// Une carte de la slide « La prochaine fois » : t = exo, tag = pourquoi, up = sens (flèche), body = réglage ou phrase
+function dacNextCard(t,tag,up,body){ return '<div class="dac-nxt dac-rise"><div class="tp"><span class="n">'+t+'</span></div><div class="tg'+(up===true?' up':up===false?' dn':'')+'">'+(up==null?dacI('check'):dacI(up?'arrup':'arrdn'))+tag+'</div>'+body+'</div>'; }
+function dacRepFoot(i,n){
+  var nx=FEATURE_FULL_BILAN?['exo par exo','les classements','la prochaine fois'][i]:'la prochaine fois';
+  return '<div class="as-foot dac-foot">'+(i>0?'<button class="dac-sq" onclick="asRepNav(-1)" aria-label="Retour">'+dacI('back')+'</button>':'')
+    +(i<n-1?'<button class="dac-cta" onclick="asRepNav(1)"><span class="dac-cta-t">Suivant</span><small>'+nx+'</small></button>':'<button class="dac-cta" onclick="asDone()"><span class="dac-cta-t">Terminer</span></button>')+'</div>';
 }
 
 // ── Rendu principal ──
@@ -1085,8 +1469,9 @@ function asRender(){
     ov.classList.remove('as-exorest','as-mood-bad','as-mood-mid','as-mood-ok','as-mood-good','as-mood-top','as-t-push','as-t-pull','as-t-legs','as-t-maison');
     if(AS.step==='exo'&&AS.phase==='exorest') ov.classList.add('as-exorest');
     // DA (02/11) : le cadre et le halo prennent la couleur de la séance (da.css)
-    var _sd=null; try{ _sd=DATA.find(function(x){ return x.id===AS.sid; }); }catch(e){}
-    var _ty=_sd?_sd.t:(AS.sid==='sm'?'maison':''); _ty=_ty==='pull2'?'pull':(_ty==='others'||_ty==='bonus')?'maison':_ty;
+    var _sid=asDAC()&&AS.step==='setup2'?AS.sel&&AS.sel.sid:AS.sid; // Courant : la couleur de la séance dès « Composer »
+    var _sd=null; try{ _sd=DATA.find(function(x){ return x.id===_sid; }); }catch(e){}
+    var _ty=_sd?_sd.t:(_sid==='sm'?'maison':''); _ty=_ty==='pull2'?'pull':(_ty==='others'||_ty==='bonus')?'maison':_ty;
     if(['push','pull','legs','maison'].indexOf(_ty)>=0) ov.classList.add('as-t-'+_ty);
     var mc=asMoodClass(); if(mc) ov.classList.add(mc);
   }
@@ -1345,6 +1730,7 @@ function asRenderSetup2(){
   // Migration douce (31/08) : l'ancien carteSide (bonus à la carte) devient statusOv
   if(sel.carteSide){ Object.keys(sel.carteSide).forEach(function(k){ if(sel.carteSide[k]) sel.statusOv[k]='bonus'; }); delete sel.carteSide; }
   if(!sel.bFilter) sel.bFilter='all';
+  if(asDAC()) return asRenderSetup2C();
   var s=sel.sid?DATA.find(function(x){return x.id===sel.sid;}):null;
   var isPP=!!(s&&(s.t==='push'||s.t==='pull'));
   var h=asHeader(s?s.name:'&#xC0; la carte',s?'personnalise ta s&#xE9;ance':'choisis tes exercices',false);
@@ -1481,6 +1867,7 @@ function asSetupSelectedKeys(){
   return keys;
 }
 function asCarteZoneHtml(){
+  if(asDAC()) return dacNoteHtml();
   var sel=AS.sel;
   var carte=!sel.sid;
   var keys=asSetupSelectedKeys();
@@ -1507,6 +1894,7 @@ function asToggleCarteMain(k){
   else sel.statusOv[k]=next;
   var z=document.getElementById('asCarteZone');
   if(z) z.innerHTML=asCarteZoneHtml();
+  if(asDAC()) dacSetupSync();
   asSave();
 }
 // ── Setup v2 (05/08) : blocs colorés + bonus filtrables ──
@@ -1614,6 +2002,7 @@ function asGapGroups(){
     .filter(function(lb){ return lb!=='Abdos'&&((done[lb]||0)+(extra[lb]||0))<15; }); // abdos : bloc dédié
 }
 function asSetup2ChipsHtml(){
+  if(asDAC()) return dacSetupChipsHtml();
   var f=AS.sel.bFilter||'all';
   var chips=[{id:'all',lbl:'Tout'}];
   DATA.forEach(function(sx){ if(sx.id!==AS.sel.sid&&sx.id!=='sm') chips.push({id:sx.id,lbl:sx.icon+' '+sx.name}); });
@@ -1627,6 +2016,7 @@ function asSetup2ChipsHtml(){
   }).join('');
 }
 function asSetup2BonusListHtml(){
+  if(asDAC()) return dacSetupListHtml();
   var sel=AS.sel, f=sel.bFilter||'all';
   var opts=asBonusOptions();
   function pickBtn(e){
@@ -1723,6 +2113,7 @@ function asCountSelection(){
 }
 // Volume par muscle projeté : semaine en cours (lundi → aujourd'hui) + la sélection du setup
 function asSetup2VolSimHtml(){
+  if(asDAC()) return dacVolHtml();
   var end=todayStr(), start=rankMonday(end);
   var done=muscleVolume(start,end);
   var extra=asSelectionVol();
@@ -1755,6 +2146,7 @@ function asRefreshSetup2Foot(){
   if(zoneA) zoneA.classList.toggle('ok',reqA.ok);
   var zoneC=document.getElementById('asCarteZone');
   if(zoneC) zoneC.innerHTML=asCarteZoneHtml();
+  if(asDAC()) dacSetupSync();
 }
 function asToggleExo(key,btn){
   var s=DATA.find(function(x){return x.id===AS.sel.sid;});
@@ -1945,14 +2337,16 @@ function asBriefTips(){
   try{ if(typeof creaNowDay==='function'&&creaPrises(creaNowDay())===0) t.push(['&#x1F48A;','Créatine','Pas encore prise aujourd’hui : 5 g avant ou après la séance.']); }catch(e){}
   return t;
 }
+function asBriefSugg(){ return (AS_BRIEF_SUGG[AS.stype]||[]).filter(function(r){ var i=findExoIndex(r[0]); return i&&i.exo&&!AS.exos.some(function(x){ return x.key===r[0]&&!x.added; }); }); }
 function asRenderBrief(){
+  if(asDAC()){ var _v={}; try{ _v=muscleVolume(rankMonday(todayStr()),todayStr()); }catch(e){} return asRenderBriefC(asBriefSugg(),_v); }
   var h=asHeader('C&#x2019;est parti',AS.sname||'',false);
   h+='<div class="as-scroll"><div class="as-brief">';
   h+='<div class="as-brief-hero"><div class="as-brief-glove" aria-hidden="true">&#x1F9E4;</div><div class="as-brief-t">Enfile tes gants</div></div>';
   h+='<div class="as-lbl">Rappels</div><div class="as-brief-tips">';
   asBriefTips().forEach(function(r,i){ h+='<div class="as-brief-tip" style="animation-delay:'+(0.5+0.12*i).toFixed(2)+'s"><span aria-hidden="true">'+r[0]+'</span><div><b>'+r[1]+'</b><small>'+r[2]+'</small></div></div>'; });
   h+='</div>';
-  var sug=(AS_BRIEF_SUGG[AS.stype]||[]).filter(function(r){ var i=findExoIndex(r[0]); return i&&i.exo&&!AS.exos.some(function(x){ return x.key===r[0]&&!x.added; }); });
+  var sug=asBriefSugg();
   if(sug.length){
     var vol={}; try{ vol=muscleVolume(rankMonday(todayStr()),todayStr()); }catch(e){}
     h+='<div class="as-lbl">En plus, à la fin <span class="as-lbl-hint">ajouté en bonus, hors note</span></div><div class="as-brief-sugg">';
@@ -1972,6 +2366,7 @@ function asBriefDone(){ AS.step='warmup'; asSave(); asRender(); }
 function asRenderWarmup(){
   var first=AS.exos[0];
   var items=(WARMUPS.common||[]).concat(WARMUPS[AS.stype]||[]);
+  if(asDAC()) return asRenderWarmupC(items,first);
   var h=asHeader('&#xC9;chauffement','5 min qui prot&#xE8;gent tes articulations',false);
   h+='<div class="as-scroll">';
   h+='<div class="as-warmup-note">&#x1F525; Un muscle chaud pousse plus fort et se blesse moins. 5 minutes, pas plus &#x2014; et tes premi&#xE8;res s&#xE9;ries te le rendent direct.</div>';
@@ -2589,7 +2984,8 @@ function asShMenuHtml(x,i){
 }
 // 13/12 (Adrien : « la ligne cardio un peu différente des autres exos, un truc plus design, dynamique ») :
 // pastille 🏃, reflet qui passe, et la frise de la séance du programme course (marche / course à l'échelle).
-function asShCardioHtml(x){
+function asShCardioHtml(x){ var p=asShCardioParts(x); return '<b><span class="as-b2-cdico" aria-hidden="true">'+p.ico+'</span>'+p.title+'</b>'+p.bar+'<small>'+p.meta+'</small>'; }
+function asShCardioParts(x){
   var c=x.cardio||null, rs=null, ty=c&&c.type?c.type:cardioLastType(x.key), t=cardioType(ty);
   var done=(x.sets||[]).length&&c&&c.res;
   var segs=c&&c.plan?c.segs:null, title='', meta='';
@@ -2606,7 +3002,7 @@ function asShCardioHtml(x){
     var tot=segs.reduce(function(a,b){ return a+(cardioNum(b.min)||0); },0)||1;
     bar='<span class="as-b2-cdbar" aria-hidden="true">'+segs.map(function(b){ return '<i class="k-'+(b.k||'r')+'" style="flex:'+(cardioNum(b.min)||0)/tot+'"></i>'; }).join('')+'</span>';
   }
-  return '<b><span class="as-b2-cdico" aria-hidden="true">'+t.ico+'</span>'+title+'</b>'+bar+'<small>'+meta+'</small>';
+  return {ico:t.ico,title:title,bar:bar,meta:meta};
 }
 // Le nom (et sa ligne d'infos) est un bouton : il déplie / replie les actions sous la ligne
 function asShName(x,i,sub){
@@ -2618,6 +3014,7 @@ function asShName(x,i,sub){
   return '<button type="button" class="as-b2-nm" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')"><b>'+x.name+'</b>'+duo+'<small>'+(sub!=null?sub:asShTag(x)+asShMeta(x))+'</small></button>';
 }
 function asSheet(){
+  if(asDAC()) return asSheetC();
   var h='<div class="as-sheet'+(_asSheetOpen?' open':'')+'" id="asSheet" onclick="if(event.target===this)asToggleSheet(false)"><div class="as-sheet-in" id="asSheetIn">';
   h+='<div class="as-sheet-grab"></div>';
   if(_asSheetAdd){
@@ -2743,6 +3140,7 @@ function asLiveAddRestOpts(){
   });
 }
 function asLiveAddChipsHtml(){
+  if(asDAC()) return dacAddChipsHtml();
   var f=_asAddFilter;
   var legsBlock=asLiveLegsBlock();
   var chips=[{id:'all',lbl:'Tout'}];
@@ -2759,6 +3157,7 @@ function asLiveAddChipsHtml(){
   }).join('');
 }
 function asLiveAddListHtml(){
+  if(asDAC()) return dacAddListHtml();
   var f=_asAddFilter;
   var opts=asLiveAddRestOpts();
   var h='';
@@ -3019,6 +3418,7 @@ function liveLogPainStop(lv){ return !!(lv&&(lv.exos||[]).some(function(x){ retu
 function liveLogPainAny(lv){ if(!lv) return null; if(lv.painAny!=null) return lv.painAny; if(liveLogPainStop(lv)) return true; if(lv.pain==null) return null; return lv.pain>0; }
 function liveLogPains(lv){ if(!lv) return []; if(lv.pains) return lv.pains.map(function(p){return {z:p.z,lvl:p.lvl};}); var o=lv.pain>0?[{z:'poignet',lvl:lv.pain}]:[]; if(liveLogPainStop(lv)) o.push({z:'nr',lvl:0}); return o; }
 function asRenderEnd(){
+  if(asDAC()) return asRenderEndC();
   var e=AS.end;
   var h=asHeader('S&#xE9;ance termin&#xE9;e &#x1F4AA;',asElapsedMin()+' min &#xB7; '+AS.sname,false);
   h+='<div class="as-scroll">';
@@ -4098,14 +4498,18 @@ function asAnaRow(n){
 
 // ── Chrono d'étirement (slide étirements du bilan) ──
 var _stTimer=null;
+function dacWarmBtn(){ return asDAC()&&AS&&AS.step==='warmup'&&!!document.querySelector('#asBody #as-st-btn'); } // Courant, échauffement du LiveUp (pas l'espace Détente)
 function asStretchStart(sec,endLbl){
+  var _dw=dacWarmBtn();
   if(_stTimer){ clearInterval(_stTimer); _stTimer=null;
-    var b0=document.getElementById('as-st-btn'); if(b0) b0.innerHTML='&#x25B6; Relancer '+formatTime(sec);
+    var b0=document.getElementById('as-st-btn'); if(b0) b0.innerHTML=_dw?dacStLbl(sec,true):'&#x25B6; Relancer '+formatTime(sec);
+    if(b0&&_dw) b0.classList.remove('run');
     return;
   }
   var end=Date.now()+sec*1000;
   var b=document.getElementById('as-st-btn');
-  if(b) b.innerHTML='<span id="as-st-time">'+formatTime(sec)+'</span> &#x2014; rel&#xE2;che, respire...';
+  if(b) b.innerHTML=_dw?dacI('timer')+'<span id="as-st-time">'+formatTime(sec)+'</span>':'<span id="as-st-time">'+formatTime(sec)+'</span> &#x2014; rel&#xE2;che, respire...';
+  if(b&&_dw) b.classList.add('run');
   _stTimer=setInterval(function(){
     var rem=Math.max(0,Math.ceil((end-Date.now())/1000));
     var t=document.getElementById('as-st-time'); if(t) t.textContent=formatTime(rem);
@@ -4113,7 +4517,7 @@ function asStretchStart(sec,endLbl){
       clearInterval(_stTimer); _stTimer=null;
       asSound('go');
       if(navigator.vibrate) navigator.vibrate([180,90,180]);
-      var b2=document.getElementById('as-st-btn'); if(b2) b2.innerHTML=endLbl||'&#x1F504; Change de jambe &#x2014; relancer 2:00';
+      var b2=document.getElementById('as-st-btn'); if(b2&&_dw) b2.classList.remove('run'); if(b2) b2.innerHTML=_dw?dacI('check')+'Chaud&#x202F;? C&#x2019;est parti':endLbl||'&#x1F504; Change de jambe &#x2014; relancer 2:00';
     }
   },250);
 }

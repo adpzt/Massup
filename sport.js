@@ -143,6 +143,7 @@ var SPORT=(function(){
   function calcHtml(){
     var f=S.form, km=num(f.km), sec=(num(f.min)||0)*60+(num(f.s)||0);
     var pace=fmtPace(sec,km), spd=fmtSpeed(sec,km);
+    if(dac()) return pace?'<span>Allure<b>'+pace+'</b></span><span>Vitesse<b>'+spd+'</b></span>':'Distance et temps suffisent.';
     return pace?'&#x26A1; Allure <strong>'+pace+'</strong> &#xB7; vitesse <strong>'+spd+'</strong>':'Renseigne la distance et le temps : l\'allure et la vitesse se calculent toutes seules.';
   }
   function refreshCalc(){ var el=document.getElementById('spCalc'); if(el) el.innerHTML=calcHtml(); }
@@ -237,8 +238,70 @@ var SPORT=(function(){
     return '<div class="ed-dt"><div class="ed-dt-f"><label class="as-lbl">Date</label><input class="ed-input" data-f="date" type="date" value="'+esc(S.form.date)+'" onchange="SPORT.field(\'date\',this.value)"/></div>'
       +'<div class="ed-dt-f"><label class="as-lbl">Heure</label><input class="ed-input" data-f="time" type="time" value="'+esc(S.form.time)+'" onchange="SPORT.field(\'time\',this.value)"/></div></div>';
   }
+  // ── DA « Courant » (16/12) : mêmes étapes, mêmes actions et mêmes id (spClock, spCalc, data-f) — rendu seul (briques dac* d'app-4) ──
+  function dac(){ return typeof asDAC==='function'&&typeof dacI==='function'&&asDAC(); }
+  var DAC_SP={foot:'ball',escalade:'mount',boxe:'boxe',natation:'swim',velo:'bike',autre:'dots'};
+  function hdrC(title,sub){ return '<div class="as-hdr dac-hdr"><div class="as-hdr-left"><button class="as-exit dac-ib" onclick="SPORT.close()" title="R&#xE9;duire" aria-label="R&#xE9;duire">'+dacI('shrink')+'</button></div>'
+    +'<div class="as-hdr-mid"><div class="as-hdr-title">'+title+'</div>'+(sub?'<div class="as-hdr-sub">'+sub+'</div>':'')+'</div><div class="as-hdr-right"></div></div>'; }
+  function ctaC(t,js,small){ return '<button class="dac-cta" onclick="'+js+'"><span class="dac-cta-t">'+t+'</span>'+(small?'<small>'+small+'</small>':'')+'</button>'; }
+  function sqC(js,ic,lbl){ return '<button class="dac-sq" onclick="'+js+'" aria-label="'+lbl+'">'+dacI(ic)+'</button>'; }
+  function txC(t,js){ return '<button class="dac-sq txt" onclick="'+js+'">'+t+'</button>'; }
+  function inC(k,label,unit,mode,ph){
+    return '<label class="dac-fi"><span>'+label+'</span><span class="v"><input data-f="'+k+'" type="text" inputmode="'+(mode||'decimal')+'" value="'+esc(S.form[k])+'" placeholder="'+(ph||'&#x2014;')+'" oninput="SPORT.field(\''+k+'\',this.value)"/>'+(unit?'<em>'+unit+'</em>':'')+'</span></label>'; }
+  function whenC(){ return '<div class="dac-form two"><label class="dac-fi"><span>Date</span><span class="v"><input data-f="date" type="date" value="'+esc(S.form.date)+'" onchange="SPORT.field(\'date\',this.value)"/></span></label>'
+    +'<label class="dac-fi"><span>Heure</span><span class="v"><input data-f="time" type="time" value="'+esc(S.form.time)+'" onchange="SPORT.field(\'time\',this.value)"/></span></label></div>'; }
+  function effC(t){ return dacQ(t)+'<div class="dac-ops four">'+EFFORT.map(function(e,i){ return '<button type="button" class="dac-op ef'+i+(S.form.effort===i?' on':'')+'" aria-pressed="'+(S.form.effort===i)+'" onclick="SPORT.setEffort('+i+')">'+e+'</button>'; }).join('')+'</div>'; }
+  function comC(){ return dacQ('Commentaire','<span>facultatif</span>')+'<textarea class="dac-in" data-f="comment" rows="2" oninput="SPORT.field(\'comment\',this.value)">'+esc(S.form.comment)+'</textarea>'; }
+  function renderC(){
+    var h='', foot='', w;
+    if(S.step==='pick'){
+      h=hdrC('Autre sport','')+'<div class="as-scroll dac-fit dac-sp"><button class="dac-sp-run dac-rise" onclick="SPORT.runWhere()"><span class="ic">'+dacI('run')+'</span><b>Course</b><span>vise ~'+fmtKm(targetKm())+'&#x202F;km, allure facile</span></button><div class="dac-sp-g">';
+      OTHERS.forEach(function(o,i){ h+='<button class="dac-rise" style="animation-delay:'+(60+i*35)+'ms" onclick="SPORT.pickOther(\''+o.id+'\')">'+dacI(DAC_SP[o.id]||'dots')+'<span>'+esc(o.name)+'</span></button>'; });
+      h+='</div></div>'; foot=txC('Annuler','SPORT.close()');
+    } else if(S.step==='where'){
+      h=hdrC('Course','')+'<div class="as-scroll dac-fit dac-sp">'
+        +'<button class="dac-sp-run dac-rise" onclick="SPORT.startRun()"><span class="ic">'+dacI('tree')+'</span><b>Dehors</b><span>&#xE9;chauffement guid&#xE9;, puis ~'+fmtKm(targetKm())+'&#x202F;km facile</span></button>'
+        +'<button class="dac-sp-run gym dac-rise" style="animation-delay:70ms" onclick="SPORT.gym(\'course\')"><span class="ic">'+dacI('dumb')+'</span><b>&#xC0; la salle</b><span>tapis, escalier, v&#xE9;lo, rameur, elliptique</span></button></div>';
+      foot=sqC('SPORT.back()','back','Retour');
+    } else if(S.step==='warm'){
+      w=WARMUP[S.warmIdx];
+      h=hdrC('&#xC9;chauffement',(S.warmIdx+1)+' sur '+WARMUP.length)+'<div class="as-scroll dac-fit dac-sp-w"><div class="dac-sd">'+WARMUP.map(function(_,i){ return '<i class="'+(i<S.warmIdx?'d':i===S.warmIdx?'c':'')+'"></i>'; }).join('')+'</div>'
+        +'<div class="dac-name dac-rise">'+w.name+'</div><div class="ds">'+w.dose+'</div>'
+        +(S.stepEnd?'<div class="ck" id="spClock">'+fmtDur((S.stepEnd-Date.now())/1000)+'</div>':w.sec?'<button class="dac-chrono" onclick="SPORT.stepTimer()">'+dacI('timer')+'Chrono '+fmtDur(w.sec)+'</button>':'')
+        +'<p>'+w.cue+'</p></div>';
+      foot=(S.warmIdx>0?sqC('SPORT.warmGoto('+(S.warmIdx-1)+')','back','&#xC9;tape pr&#xE9;c&#xE9;dente'):sqC('SPORT.back()','back','Retour'))
+        +ctaC(S.warmIdx<WARMUP.length-1?'Suivant':'Je pars courir','SPORT.warmNext()')+sqC('SPORT.go(false)','skip','Passer l&#x2019;&#xE9;chauffement');
+    } else if(S.step==='run'){
+      h=hdrC('Course en cours','')+'<div class="as-scroll dac-sp-r"><div class="ck big" id="spClock">'+fmtDur((Date.now()-S.startTs)/1000)+'</div><div class="dac-sub">vise ~'+fmtKm(S.target||targetKm())+'&#x202F;km, allure facile</div>'
+        +'<div class="dac-sec-h"><b>&#xC0; faire</b></div><div class="as-intro-list">'+DO.map(function(t){ return '<div class="as-do big">'+t+'</div>'; }).join('')+'</div>'
+        +'<div class="dac-sec-h"><b>&#xC0; &#xE9;viter</b></div><div class="as-intro-list">'+DONT.map(function(t){ return '<div class="as-dont big">'+t+'</div>'; }).join('')+'</div></div>';
+      foot=sqC('SPORT.back()','back','Retour')+ctaC('J&#x2019;ai fini','SPORT.finish()')+sqC('SPORT.abandon()','x','Abandonner la course');
+    } else if(S.step==='done'){
+      h=hdrC(S.logId?'Modifier la course':'Ta course','')+'<div class="as-scroll dac-end">'+whenC()
+        +'<div class="dac-form two">'+inC('km','Distance','km','decimal','5,2')
+        +'<div class="dac-fi"><span>Temps</span><span class="v"><input data-f="min" type="text" inputmode="numeric" value="'+esc(S.form.min)+'" placeholder="min" oninput="SPORT.field(\'min\',this.value)" aria-label="Minutes"/><i>:</i><input data-f="s" type="text" inputmode="numeric" value="'+esc(S.form.s)+'" placeholder="s" oninput="SPORT.field(\'s\',this.value)" aria-label="Secondes"/></span></div></div>'
+        +'<div class="dac-calc" id="spCalc">'+calcHtml()+'</div>'
+        +'<div class="dac-form three">'+inC('dplus','D&#xE9;nivel&#xE9;','m','numeric')+inC('kcal','Calories','','numeric')+inC('cad','Cadence','','numeric')+inC('hr','FC moy.','','numeric')+inC('hrMax','FC max','','numeric')+'</div>'
+        +effC('Effort')+dacQ('Une douleur&#x202F;?')+'<div class="dac-ops">'+PAINS.map(function(p){ return dacOpt(p.name,(S.form.pain||'')===p.id,'SPORT.setPain(\''+p.id+'\')'); }).join('')+'</div>'+comC()+'</div>';
+      foot=(S.logId?txC('Annuler','SPORT.close()'):txC('Abandonner','SPORT.abandon()'))+ctaC('Enregistrer','SPORT.saveRun()');
+    } else if(S.step==='other'){
+      var o=OTHERS.find(function(x){ return x.id===S.sport; })||OTHERS[OTHERS.length-1];
+      h=hdrC(S.logId?'Modifier':'Autre sport','')+'<div class="as-scroll dac-end"><div class="dac-sp-t"><span class="ic">'+dacI(DAC_SP[o.id]||'dots')+'</span><div class="dac-name">'+(S.sport==='autre'?'Autre sport':esc(o.name))+'</div></div>'
+        +(S.sport==='autre'||S.logId?'<div class="dac-form"><label class="dac-fi l"><span>Sport</span><span class="v"><input data-f="name" type="text" value="'+esc(S.form.name)+'" placeholder="Tennis, padel&#x2026;" oninput="SPORT.field(\'name\',this.value)"/></span></label></div>':'')
+        +'<div class="dac-form">'+inC('dur','Dur&#xE9;e','min','numeric','60')+'</div>'+whenC()+effC('Intensit&#xE9;')+comC()+'</div>';
+      foot=(S.logId?txC('Annuler','SPORT.close()'):sqC('SPORT.back()','back','Retour'))+ctaC('Enregistrer','SPORT.saveOther()');
+    }
+    return h+'<div class="as-foot dac-foot">'+foot+'</div>';
+  }
   function render(){
     var body=document.getElementById('spBody'); if(!body||!S) return;
+    if(dac()){ // même étape re-rendue : on garde la position (sinon un tap sur l'effort remonterait la page) et les entrées ne rejouent pas
+      var sc=body.querySelector('.as-scroll'), k=S.step+'|'+(S.warmIdx||0), same=body.getAttribute('data-k')===k&&!!sc, y=same?sc.scrollTop:0;
+      body.innerHTML=renderC(); body.setAttribute('data-k',k); body.classList.toggle('as-still',same);
+      if(same){ sc=body.querySelector('.as-scroll'); if(sc) sc.scrollTop=y; }
+      if(S.step==='run'||(S.step==='warm'&&S.stepEnd)) ensureTick(); else stopTick();
+      return;
+    }
     var h='', foot='';
     if(S.step==='pick'){
       h+=hdr('Un autre sport&#x202F;?','pas de muscu aujourd\'hui',false);

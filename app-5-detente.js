@@ -619,7 +619,7 @@ function asRenderReport(){
   var doneCt=_eng.filter(function(x){return x.status==='done'||liveExoCounted(x);}).length;
   var skipCt=_eng.filter(function(x){return x.status==='skipped'&&!liveExoCounted(x);}).length;
   var allSets=AS.exos.reduce(function(a,x){return a+x.sets.length;},0);
-  var h=asHeader('Bilan du LiveUp',AS.sname+' &#xB7; '+asElapsedMin()+' min',false);
+  var h=asDAC()?asHeader('Bilan',dacCap(AS.sname)+' &#xB7; '+asElapsedMin()+'&#x202F;min',false):asHeader('Bilan du LiveUp',AS.sname+' &#xB7; '+asElapsedMin()+' min',false);
   var i=AS.repIdx;
   // Bilan épuré (15/08, demande Adrien) : juste la note /20 + les suggestions de charge.
   // Les slides analyse / note par exo / records restent dans le code (FEATURE_FULL_BILAN).
@@ -627,15 +627,21 @@ function asRenderReport(){
   // 0 note · 1 note par exo · 2 classements · 3 suggestions (son code reste, view 1).
   var nSlides=FEATURE_FULL_BILAN?4:2;
   var view=FEATURE_FULL_BILAN?[0,2,3,4][Math.min(3,i)]:(i===0?0:4);
-  h+='<div class="as-scroll'+(i===0?' as-center':'')+'">';
+  h+='<div class="as-scroll'+(i===0?' as-center':'')+(asDAC()&&i>0?' dac-rep':'')+'">';
   var _cdOnly=!_eng.length?AS.exos.find(function(x){ return x.cardio&&(x.sets||[]).length; }):null;
-  if(view===0&&AS.sid==='sm'){
+  var _dac=asDAC(); // DA Courant : mêmes chiffres, rendu seul (fonctions dac* d'app-4)
+  if(view===0&&AS.sid==='sm'&&_dac){
+    var _dn=AS.exos.filter(function(x){ return (x.sets||[]).length; }).length;
+    h+=dacRepPlain('home','Routine faite',_dn+' exo'+(_dn>1?'s':'')+' &#xB7; '+allSets+' s&#xE9;ries &#xB7; '+asElapsedMin()+'&#x202F;min');
+  } else if(view===0&&AS.sid==='sm'){
     var _done=AS.exos.filter(function(x){ return (x.sets||[]).length; });
     h+='<div class="as-grade-wrap">'
       +'<div class="as-grade-emoji">&#x1F3E0;</div>'
       +'<div class="as-grade-title">Routine faite</div>'
       +'<div class="as-grade-sum">'+_done.length+' exo'+(_done.length>1?'s':'')+' &#xB7; '+allSets+' s&#xE9;ries &#xB7; '+asElapsedMin()+' min. Elle ne se note pas et ne compte pas comme une s&#xE9;ance : c\'est le petit plus des jours sans salle.</div>'
       +'</div>';
+  } else if(view===0&&_cdOnly&&_dac){
+    h+=dacRepPlain('run',dacNoEmo(cardioName(_cdOnly.cardio)),'Cardio enregistr&#xE9;, hors note.'+(_cdOnly.cardio.type==='course'?' Ta sortie course de la semaine est coch&#xE9;e.':''),dacNoEmo(asCardioTotalsHtml(_cdOnly.cardio)));
   } else if(view===0&&_cdOnly){
     var _ct=cardioType(_cdOnly.cardio.type);
     h+='<div class="as-grade-wrap">'
@@ -716,6 +722,8 @@ function asRenderReport(){
         +(AS.coachNote?'<div class="as-rep-note as-rep-coach">'+AS.coachNote+'</div>':'')
         +rows.map(asAnaRow).join('')+'</div>';
     }
+  } else if(view===2&&_dac){
+    h+=dacRepNotesHtml(_disp);
   } else if(view===2){
     h+='<div class="as-rep-slide-title">&#x1F4CB; Note par exercice</div>';
     AS.reportExos.forEach(function(r,idx){
@@ -742,9 +750,9 @@ function asRenderReport(){
         +'</div>';
     });
   } else if(view===3){
-    h+=asRenderRecordsSlide();
+    h+=_dac?dacRecordsHtml():asRenderRecordsSlide();
   } else {
-    h+='<div class="as-rep-slide-title">&#x1F680; Et maintenant ?</div>';
+    h+=_dac?'<div class="dac-name dac-rise">La prochaine fois</div>':'<div class="as-rep-slide-title">&#x1F680; Et maintenant ?</div>';
     if(!AS.suggestW) AS.suggestW={};
     var any=false;
     // ⚡ Évolutions de charge : ce que la séance du jour a fait avancer (15/08)
@@ -755,6 +763,7 @@ function asRenderReport(){
         :ev.st==='up'
         ?'&#x26A1; S&#xE9;ries au poids haut tenues &#x2014; la prochaine fois : <strong>'+ev.hi+'/'+ev.n+' s&#xE9;ries &#xE0; '+ev.to+' '+ev.unite+'</strong>'+(ev.hi>=ev.n?' (derni&#xE8;re marche avant la bascule)':'')+'.'
         :'&#x1F504; S&#xE9;ries au poids haut pas encore tenues &#x2014; on retente le m&#xEA;me palier ('+ev.hi+'/'+ev.n+' &#xE0; '+ev.to+' '+ev.unite+') la prochaine fois. Z&#xE9;ro drame : c\'est le principe de la marche.';
+      if(_dac){ h+=dacNextCard(ev.name,'&#xE9;volution de charge',ev.st!=='retry','<p>'+dacNoEmo(msg)+'</p>'); return; }
       h+='<div class="as-rep-exo tone-'+(ev.st==='retry'?'down':'up')+'"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+ev.name+'</span>'
         +'<span class="as-rep-exo-w">&#x26A1; &#xE9;volution</span></div>'
         +'<div class="as-rep-line">'+msg+'</div></div>';
@@ -762,6 +771,7 @@ function asRenderReport(){
     Object.keys(AS.autoRef||{}).forEach(function(k){
       var ar=AS.autoRef[k], xa=AS.exos.find(function(e){return e.key===k;}); if(!xa) return;
       any=true;
+      if(_dac){ h+=dacNextCard(xa.name,'r&#xE9;f&#xE9;rence mise &#xE0; jour',null,'<div class="mv">'+ar.from+dacI('chev','rt')+'<b>'+ar.to+'<small>'+xa.unite+'</small></b></div>'); return; }
       h+='<div class="as-rep-exo tone-up"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+xa.name+'</span><span class="as-rep-exo-w">&#x1F4CC; r&#xE9;f&#xE9;rence mise &#xE0; jour</span></div>'
         +'<div class="as-rep-line">Tu as travaill&#xE9; &#xE0; <strong>'+ar.to+' '+xa.unite+'</strong> sur toutes les s&#xE9;ries&#x202F;: ta r&#xE9;f&#xE9;rence passe de '+ar.from+' &#xE0; '+ar.to+' '+xa.unite+' (automatique).</div></div>';
     });
@@ -793,6 +803,15 @@ function asRenderReport(){
       var base0=(AS.autoRef&&AS.autoRef[x.key])?AS.autoRef[x.key].to:x.w0; // la référence suivie automatiquement n'est pas une « suggestion déjà appliquée »
       var refMoved=base0!=null&&curRef!=null&&Math.abs(curRef-base0)>0.01;
       var applied=AS.applied.indexOf(x.key)>=0||refMoved;
+      if(_dac){
+        var _ev=asEvoOf(x.key), _same=curRef!=null?nw===curRef:nw===x.weight, _b;
+        if(_ev&&!refMoved) _b='<p>&#xC9;volution en cours&#x202F;: '+_ev.from+'&#x2192;'+_ev.to+' '+x.unite+', prochaine s&#xE9;ance '+_ev.hi+'/'+x.n+' au poids haut.</p><button class="ap gh" onclick="asStopEvo(\''+x.key+'\')">Arr&#xEA;ter</button>';
+        else if(applied) _b='<div class="dac-done">'+dacI('check')+'Appliqu&#xE9;&#x202F;: '+(refMoved?curRef:x.weight)+'&#x202F;'+x.unite+'</div>';
+        else{ _b='<div class="st"><button class="as-wbtn" onclick="asSuggestChg(\''+x.key+'\','+(-inc)+')" aria-label="Moins">&#x2212;</button><b>'+nw+'<small>'+x.unite+'</small></b><button class="as-wbtn plus" onclick="asSuggestChg(\''+x.key+'\','+inc+')" aria-label="Plus">+</button>'
+            +'<button class="ap" '+(_same?'disabled':'')+' onclick="asApplySuggest(\''+x.key+'\')">Appliquer</button></div>';
+          if(FEATURE_EVO&&up&&!inv&&!x.repT&&/kg/.test(x.unite||'')&&(x.n||0)>=2) _b+='<button class="ap gh" onclick="asStartEvo(\''+x.key+'\')">Passer en douceur '+x.weight+'&#x2192;'+nw+'</button>'; }
+        h+=dacNextCard(x.name,dacNoEmo(hdr)+(reco!==nw&&!applied?' &#xB7; conseil '+reco+'&#x202F;'+x.unite:''),up,_b); return;
+      }
       h+='<div class="as-rep-exo tone-'+(up?'up':'down')+'"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+x.name+'</span>'
         +'<span class="as-rep-exo-w">'+hdr+' &#xB7; reco '+reco+' '+x.unite+'</span></div>';
       var evoNow=asEvoOf(x.key);
@@ -817,10 +836,14 @@ function asRenderReport(){
       }
       h+='</div>';
     });
+    if(_dac){ if(!any) h+='<div class="dac-fin-s l">Aucun changement de charge&#x202F;: tu gardes les m&#xEA;mes poids.</div>'; }
+    else{
     if(!any) h+='<div class="as-rep-note">Pas d\'ajustement de poids sugg&#xE9;r&#xE9; aujourd\'hui &#x2014; consolide les charges actuelles, la hausse viendra toute seule.</div>';
     h+='<div class="as-rep-footer-note">&#x1F4CB; Tout le d&#xE9;tail (s&#xE9;ries, reps, ressentis, douleur) part dans l\'export &#xAB;&#x202F;Tout pour le coach&#x202F;&#xBB;.</div>';
+    }
   }
   h+='</div>';
+  if(_dac) return h+dacRepFoot(i,nSlides);
   h+=asSlideDots(nSlides,i,'asRepGoto');
   h+='<div class="as-foot">'
     +'<button class="as-ghost-btn" onclick="asRepNav(-1)" '+(i===0?'disabled':'')+'>&#x2039;</button>'

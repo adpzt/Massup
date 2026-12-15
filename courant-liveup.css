@@ -5,7 +5,7 @@
    Le HTML propre à Courant est rendu par app-4-liveup.js (fonctions *C, classes dac-*) ; ce fichier n'agit qu'en Courant. */
 
 /* ══════════ 1. Jetons ══════════ */
-html.da-courant #asOverlay{
+html.da-courant :is(#asOverlay,#spOverlay){
   --f-facile:#3FD68A; --f-ok:#B9BFCA; --f-dur:#FFA43D; --f-echec:#FF5C6C;   /* ressenti d'une série */
   --dac-gold:#E8B23A; --dac-pos:#71FFB4; --dac-neg:#FF7B72;
   --dac-card:rgba(17,18,23,.82); --dac-ghost:rgba(255,255,255,.075); --dac-line:rgba(255,255,255,.07); --dac-line2:rgba(255,255,255,.14);
@@ -13,73 +13,73 @@ html.da-courant #asOverlay{
   background:radial-gradient(120% 46% at 50% 0%,color-mix(in srgb,var(--sess-c) 15%,transparent),transparent 72%),var(--bg);
 }
 /* cadre de couleur conservé, qui respire doucement ; il suit l'arrondi de l'écran de l'iPhone */
-html.da-courant #asOverlay .as-frame,html.da-courant #asOverlay.as-exorest .as-frame,html.da-courant #asOverlay[class*="as-mood-"] .as-frame{
+html.da-courant :is(#asOverlay,#spOverlay) .as-frame,html.da-courant :is(#asOverlay,#spOverlay).as-exorest .as-frame,html.da-courant :is(#asOverlay,#spOverlay)[class*="as-mood-"] .as-frame{
   border-radius:max(0px,calc(env(safe-area-inset-top) * 1.1));
   box-shadow:inset 0 0 0 3px var(--sess-c),inset 0 0 40px color-mix(in srgb,var(--sess-c) 20%,transparent);
   animation:dac-frame 3.6s ease-in-out infinite}
 @keyframes dac-frame{50%{box-shadow:inset 0 0 0 3px var(--sess-c),inset 0 0 64px color-mix(in srgb,var(--sess-c) 32%,transparent)}}
 
 /* ══════════ 2. Gabarit : barre · corps · bas ══════════ */
-html.da-courant #asOverlay .as-body{padding:calc(env(safe-area-inset-top) + 10px) 24px calc(env(safe-area-inset-bottom) + 18px)}
-html.da-courant #asOverlay .as-hdr{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;gap:6px;padding:4px 0 6px}
-html.da-courant #asOverlay .as-hdr-left{flex-direction:row;align-items:center;gap:6px}
-html.da-courant #asOverlay .as-hdr-right{flex-direction:row;justify-content:flex-end;align-items:center;gap:6px}
-html.da-courant #asOverlay .as-hdr-mid{padding-top:0;text-align:center;min-width:0}
-html.da-courant #asOverlay .as-hdr-title{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
-html.da-courant #asOverlay .as-hdr-sub{font-size:13px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html.da-courant #asOverlay .dac-ib{width:38px;height:38px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--txt);display:grid;place-items:center;
+html.da-courant :is(#asOverlay,#spOverlay) .as-body{padding:calc(env(safe-area-inset-top) + 10px) 24px calc(env(safe-area-inset-bottom) + 18px)}
+html.da-courant :is(#asOverlay,#spOverlay) .as-hdr{display:grid;grid-template-columns:84px minmax(0,1fr) 84px;align-items:center;gap:6px;padding:4px 0 6px}
+html.da-courant :is(#asOverlay,#spOverlay) .as-hdr-left{flex-direction:row;align-items:center;gap:6px}
+html.da-courant :is(#asOverlay,#spOverlay) .as-hdr-right{flex-direction:row;justify-content:flex-end;align-items:center;gap:6px}
+html.da-courant :is(#asOverlay,#spOverlay) .as-hdr-mid{padding-top:0;text-align:center;min-width:0}
+html.da-courant :is(#asOverlay,#spOverlay) .as-hdr-title{font-size:16px;font-weight:600;letter-spacing:-.01em;line-height:1.2;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+html.da-courant :is(#asOverlay,#spOverlay) .as-hdr-sub{font-size:13px;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-ib{width:38px;height:38px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--txt);display:grid;place-items:center;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.1);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .15s}
-html.da-courant #asOverlay .dac-ib:active{transform:scale(.92)}
-html.da-courant #asOverlay .dac-i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-ib:active{transform:scale(.92)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 /* le retour vit en bas à gauche quand l'écran a son bouton carré */
 html.da-courant #asBody:has(.dac-back) .as-hdr .as-backbtn{display:none}
 /* pas de points de pagination : l'avancée se lit dans la barre et sur l'écran */
-html.da-courant #asOverlay .as-dots{display:none}
-html.da-courant #asOverlay .as-scroll{padding-left:0;padding-right:0}
-html.da-courant #asOverlay .as-scroll.dac-fit{display:flex;flex-direction:column;padding:6px 0 4px;overflow-x:hidden}
+html.da-courant :is(#asOverlay,#spOverlay) .as-dots{display:none}
+html.da-courant :is(#asOverlay,#spOverlay) .as-scroll{padding-left:0;padding-right:0}
+html.da-courant :is(#asOverlay,#spOverlay) .as-scroll.dac-fit{display:flex;flex-direction:column;padding:6px 0 4px;overflow-x:hidden}
 
-html.da-courant #asOverlay .as-foot{gap:10px;padding-top:12px;align-items:stretch}
+html.da-courant :is(#asOverlay,#spOverlay) .as-foot{gap:10px;padding-top:12px;align-items:stretch}
 /* bouton principal : dégradé de la couleur de séance + reflet qui passe */
-html.da-courant #asOverlay .dac-cta,html.da-courant #asOverlay .as-foot .as-cta{flex:1;min-width:0;min-height:62px;border:0;border-radius:24px;position:relative;overflow:hidden;isolation:isolate;
+html.da-courant :is(#asOverlay,#spOverlay) .dac-cta,html.da-courant :is(#asOverlay,#spOverlay) .as-foot .as-cta{flex:1;min-width:0;min-height:62px;border:0;border-radius:24px;position:relative;overflow:hidden;isolation:isolate;
   background:linear-gradient(135deg,color-mix(in srgb,var(--sess-c) 78%,#fff),var(--sess-c) 50%,color-mix(in srgb,var(--sess-c) 90%,#000));
   box-shadow:0 14px 34px -14px var(--sess-c),inset 0 1px 0 rgba(255,255,255,.35);color:var(--dac-ink);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 14px;
   font-size:18px;font-weight:600;letter-spacing:-.02em;line-height:1.15;text-align:center;cursor:pointer;transition:transform .15s,opacity .2s}
 /* reflet : on fait glisser le fond (pas de transform → rien ne dépasse du bouton) */
-html.da-courant #asOverlay .dac-cta::after,html.da-courant #asOverlay .as-foot .as-cta::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+html.da-courant :is(#asOverlay,#spOverlay) .dac-cta::after,html.da-courant :is(#asOverlay,#spOverlay) .as-foot .as-cta::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
   background:linear-gradient(110deg,transparent 40%,rgba(255,255,255,.4) 50%,transparent 60%) no-repeat;background-size:250% 100%;background-position:110% 0;animation:dac-shine 4s ease-in-out infinite}
 @keyframes dac-shine{55%,100%{background-position:-10% 0}}
-html.da-courant #asOverlay .dac-cta:active,html.da-courant #asOverlay .as-foot .as-cta:active{transform:scale(.98)}
-html.da-courant #asOverlay .dac-cta:disabled{opacity:.4;pointer-events:none;box-shadow:none}
-html.da-courant #asOverlay .dac-cta:disabled::after{animation:none}
-html.da-courant #asOverlay .dac-cta-t{display:flex;align-items:center;gap:10px}
-html.da-courant #asOverlay .dac-cta small,html.da-courant #asOverlay .as-foot .as-cta-sub{font-size:13px;font-weight:500;color:rgba(11,11,13,.8);opacity:1;font-family:inherit}
-html.da-courant #asOverlay .dac-sq,html.da-courant #asOverlay .as-foot .as-ghost-btn{flex:none;min-width:62px;min-height:62px;padding:0 14px;border-radius:22px;border:0;color:var(--txt);
+html.da-courant :is(#asOverlay,#spOverlay) .dac-cta:active,html.da-courant :is(#asOverlay,#spOverlay) .as-foot .as-cta:active{transform:scale(.98)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-cta:disabled{opacity:.4;pointer-events:none;box-shadow:none}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-cta:disabled::after{animation:none}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-cta-t{display:flex;align-items:center;gap:10px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-cta small,html.da-courant :is(#asOverlay,#spOverlay) .as-foot .as-cta-sub{font-size:13px;font-weight:500;color:rgba(11,11,13,.8);opacity:1;font-family:inherit}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sq,html.da-courant :is(#asOverlay,#spOverlay) .as-foot .as-ghost-btn{flex:none;min-width:62px;min-height:62px;padding:0 14px;border-radius:22px;border:0;color:var(--txt);
   background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.1);
   display:grid;place-items:center;font-size:15px;font-weight:500;cursor:pointer;transition:transform .15s}
-html.da-courant #asOverlay .dac-sq{width:62px;padding:0}
-html.da-courant #asOverlay .dac-sq:active,html.da-courant #asOverlay .as-foot .as-ghost-btn:active{transform:scale(.95)}
-html.da-courant #asOverlay .dac-sq:disabled{opacity:.3}
-html.da-courant #asOverlay .as-foot .as-ghost-btn:disabled{visibility:hidden}
-html.da-courant #asOverlay .dac-sq .dac-i{width:22px;height:22px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sq{width:62px;padding:0}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sq:active,html.da-courant :is(#asOverlay,#spOverlay) .as-foot .as-ghost-btn:active{transform:scale(.95)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sq:disabled{opacity:.3}
+html.da-courant :is(#asOverlay,#spOverlay) .as-foot .as-ghost-btn:disabled{visibility:hidden}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sq .dac-i{width:22px;height:22px}
 
 /* petites actions en pastilles */
-html.da-courant #asOverlay .dac-acts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
-html.da-courant #asOverlay .dac-acts button{white-space:nowrap;height:36px;padding:0 13px;border-radius:99px;border:0;background:var(--dac-ghost);font-size:13px;font-weight:500;color:var(--mut);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
-html.da-courant #asOverlay .dac-acts button .dac-i{width:16px;height:16px}
-html.da-courant #asOverlay .dac-acts button.neg{color:var(--dac-neg)}
-html.da-courant #asOverlay .dac-acts button:active{transform:scale(.96)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-acts{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-acts button{white-space:nowrap;height:36px;padding:0 13px;border-radius:99px;border:0;background:var(--dac-ghost);font-size:13px;font-weight:500;color:var(--mut);display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-acts button .dac-i{width:16px;height:16px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-acts button.neg{color:var(--dac-neg)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-acts button:active{transform:scale(.96)}
 
 /* étiquette de ressenti */
-html.da-courant #asOverlay .dac-ft{white-space:nowrap;letter-spacing:0;min-width:34px;height:30px;padding:0 8px;border-radius:9px;display:inline-grid;place-items:center;font-size:15px;font-weight:600;
+html.da-courant :is(#asOverlay,#spOverlay) .dac-ft{white-space:nowrap;letter-spacing:0;min-width:34px;height:30px;padding:0 8px;border-radius:9px;display:inline-grid;place-items:center;font-size:15px;font-weight:600;
   color:var(--f);background:color-mix(in srgb,var(--f) 14%,transparent);border:1px solid color-mix(in srgb,var(--f) 38%,transparent)}
-html.da-courant #asOverlay .dac-ft.sm{min-width:28px;height:24px;padding:0 6px;font-size:13px;border-radius:7px}
-html.da-courant #asOverlay .f-facile{--f:var(--f-facile)} html.da-courant #asOverlay .f-ok{--f:var(--f-ok)}
-html.da-courant #asOverlay .f-dur{--f:var(--f-dur)} html.da-courant #asOverlay .f-echec{--f:var(--f-echec)}
-html.da-courant #asOverlay .dac-tags{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-ft.sm{min-width:28px;height:24px;padding:0 6px;font-size:13px;border-radius:7px}
+html.da-courant :is(#asOverlay,#spOverlay) .f-facile{--f:var(--f-facile)} html.da-courant :is(#asOverlay,#spOverlay) .f-ok{--f:var(--f-ok)}
+html.da-courant :is(#asOverlay,#spOverlay) .f-dur{--f:var(--f-dur)} html.da-courant :is(#asOverlay,#spOverlay) .f-echec{--f:var(--f-echec)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tags{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
 
 /* entrée douce (une fois par écran : .as-still = même écran re-rendu) */
-html.da-courant #asOverlay .dac-rise{animation:dac-rise .5s cubic-bezier(.2,.8,.2,1) both}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-rise{animation:dac-rise .5s cubic-bezier(.2,.8,.2,1) both}
 @keyframes dac-rise{from{opacity:0;transform:translateY(12px)}}
 html.da-courant #asBody.as-still .dac-rise,html.da-courant #asBody.as-still .dac-demo{animation:none}
 
@@ -130,7 +130,7 @@ html.da-courant #asOverlay .dac-ready{justify-content:center}
 html.da-courant #asOverlay .dac-ready-n{font-size:60px;font-weight:600;letter-spacing:-.06em;line-height:.92;text-transform:lowercase;overflow-wrap:anywhere}
 html.da-courant #asOverlay .dac-ready-n::first-letter{text-transform:uppercase}
 html.da-courant #asOverlay .dac-ready-n.long{font-size:44px}
-html.da-courant #asOverlay .dac-sub{font-size:14px;color:var(--mut);margin-top:8px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sub{font-size:14px;color:var(--mut);margin-top:8px}
 html.da-courant #asOverlay .dac-lineup{position:relative;margin-top:20px;display:block}
 html.da-courant #asOverlay .dac-lineup::before{content:"";position:absolute;left:15px;top:20px;bottom:20px;width:2px;background:linear-gradient(var(--sess-c),rgba(255,255,255,.08))}
 html.da-courant #asOverlay .as-orow.dac-lu{display:flex;align-items:center;gap:12px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;position:relative;
@@ -145,7 +145,7 @@ html.da-courant #asOverlay .dac-lu .as-drag{width:40px;height:40px;opacity:1;col
 
 /* ══════════ 5. Intro d'un exo ══════════ */
 html.da-courant #asOverlay .dac-intro{flex:1;min-height:0;display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:0;padding-top:4px}
-html.da-courant #asOverlay .dac-name{font-size:30px;font-weight:600;letter-spacing:-.035em;line-height:1.05;overflow-wrap:anywhere}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-name{font-size:30px;font-weight:600;letter-spacing:-.035em;line-height:1.05;overflow-wrap:anywhere}
 html.da-courant #asOverlay .dac-name.err{color:var(--dac-neg)}
 html.da-courant #asOverlay .dac-chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 html.da-courant #asOverlay .dac-chips span{height:28px;padding:0 11px;border-radius:99px;background:var(--dac-ghost);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:5px;color:var(--dac-sub);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -198,9 +198,9 @@ html.da-courant #asOverlay .dac-duo{display:inline-flex;align-items:center;gap:6
 html.da-courant #asOverlay .dac-duo .dac-i{width:14px;height:14px}
 html.da-courant #asOverlay .dac-sethead{display:flex;flex-direction:column;align-items:center;gap:9px}
 html.da-courant #asOverlay .dac-sethead span{font-size:14px;font-weight:600;color:var(--mut)}
-html.da-courant #asOverlay .dac-sd{display:flex;gap:5px}
-html.da-courant #asOverlay .dac-sd i{width:24px;height:4px;border-radius:4px;background:rgba(255,255,255,.14);display:block}
-html.da-courant #asOverlay .dac-sd i.d{background:var(--txt)} html.da-courant #asOverlay .dac-sd i.c{background:var(--sess-c)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sd{display:flex;gap:5px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sd i{width:24px;height:4px;border-radius:4px;background:rgba(255,255,255,.14);display:block}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sd i.d{background:var(--txt)} html.da-courant :is(#asOverlay,#spOverlay) .dac-sd i.c{background:var(--sess-c)}
 html.da-courant #asOverlay .dac-repwrap{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;margin-top:26px}
 html.da-courant #asOverlay .dac-repwrap::before{content:"";position:absolute;width:280px;height:280px;left:50%;top:42%;transform:translate(-50%,-50%);z-index:-1;pointer-events:none;
   background:radial-gradient(circle,color-mix(in srgb,var(--sess-c) 30%,transparent),transparent 64%);animation:dac-breath 3.6s ease-in-out infinite}
@@ -305,7 +305,7 @@ html.da-courant #asOverlay .dac-fx .d .dac-i{width:14px;height:14px}
 html.da-courant #asOverlay .up{color:var(--dac-pos)} html.da-courant #asOverlay .dn{color:var(--dac-neg)} html.da-courant #asOverlay .eq{color:var(--mut)}
 
 /* ══════════ 10. Autres écrans du LiveUp : même peau (typo, verre) ══════════ */
-html.da-courant #asOverlay .as-exo-kicker{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut)}
+html.da-courant :is(#asOverlay,#spOverlay) .as-exo-kicker{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut)}
 html.da-courant #asOverlay .as-lbl{font-size:13px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mut)}
 
 /* « Réduire les animations » : tout s'arrête net */
@@ -328,3 +328,189 @@ html.da-courant #asOverlay .lc-live{width:100%;max-width:none;margin-left:0;marg
 /* bas d'écran à trois boutons (composer la séance) : le bouton principal garde la place, les boutons texte se replient */
 html.da-courant #asOverlay .as-foot .as-cta{flex:1 0 46%}
 html.da-courant #asOverlay .as-foot .as-ghost-btn{flex:0 1 auto;font-size:14px;line-height:1.2;text-align:center}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════
+   ÉCRANS SECONDAIRES (16/12) : composer, à la carte, autre sport, brief, échauffement, liste des exos,
+   questions de fin, conseils, slides 2+ du bilan, bulle réduite. @ = LiveUp et « Autre sport ».
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════ */
+/* ══════════ 11. Briques : section, tuile d'exo, puce, repli ══════════ */
+html.da-courant #spOverlay{--sess-c:#D7F25A}
+html.da-courant :is(#asOverlay,#spOverlay) button{-webkit-tap-highlight-color:transparent}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sec{margin-top:26px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:10px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sec-h b{font-size:18px;font-weight:600;letter-spacing:-.02em}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sec-h span{font-size:13px;color:var(--mut);text-align:right;display:inline-flex;align-items:center;gap:5px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sec-h .must{color:var(--f-dur);font-weight:600} html.da-courant :is(#asOverlay,#spOverlay) .dac-sec-h .ok{color:var(--txt)} html.da-courant :is(#asOverlay,#spOverlay) .dac-sec-h .dac-i{width:14px;height:14px}
+html.da-courant :is(#asOverlay,#spOverlay) .key{display:inline-flex;vertical-align:-2px;margin-left:6px;color:var(--dac-gold)} html.da-courant :is(#asOverlay,#spOverlay) .key .dac-i{width:15px;height:15px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tl{position:relative;min-height:58px;display:flex;align-items:center;gap:8px;padding:9px 10px 9px 14px;border-radius:18px;border:1px solid transparent;background:var(--dac-ghost);color:var(--dac-sub);text-align:left;white-space:normal;cursor:pointer;font:inherit;
+  transition:background .2s,border-color .2s,color .2s,transform .15s}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tl:active,html.da-courant :is(#asOverlay,#spOverlay) .dac-xr:active,html.da-courant :is(#asOverlay,#spOverlay) .dac-nrow:active{transform:scale(.98)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tl .n{flex:1;min-width:0;font-size:14px;font-weight:500;line-height:1.22;overflow-wrap:anywhere}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tl .n small{display:block;font-size:12px;font-weight:400;color:var(--mut);margin-top:3px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tl .n i{font-style:normal;font-weight:500} html.da-courant :is(#asOverlay,#spOverlay) i.good{color:var(--dac-pos)} html.da-courant :is(#asOverlay,#spOverlay) i.warn{color:var(--f-dur)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tl .key{margin:0 5px 0 0} html.da-courant :is(#asOverlay,#spOverlay) .dac-tl .key .dac-i{width:13px;height:13px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tiles>.dac-tl{align-self:stretch;margin:0}
+html.da-courant :is(#asOverlay,#spOverlay) .ck{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.2);color:transparent;transition:background .2s,border-color .2s}
+html.da-courant :is(#asOverlay,#spOverlay) .ck .dac-i{width:13px;height:13px;stroke-width:2.6}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tl.on{background:color-mix(in srgb,var(--sess-c) 15%,transparent);border-color:color-mix(in srgb,var(--sess-c) 48%,transparent);color:var(--txt)}
+html.da-courant :is(#asOverlay,#spOverlay) .on>.ck{background:var(--sess-c);border-color:var(--sess-c);color:var(--dac-ink)}
+html.da-courant :is(#asOverlay,#spOverlay) .on>.ck .dac-i{animation:dac-tick .28s cubic-bezier(.2,1.4,.4,1)}
+@keyframes dac-tick{from{transform:scale(.3)}}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-tl.add .ck{border-color:transparent;background:rgba(255,255,255,.1);color:var(--txt)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-gr{font-size:13px;font-weight:500;color:var(--mut);margin:20px 0 8px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-empty{font-size:14px;color:var(--mut);padding:10px 0}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-chips-x{display:flex;gap:6px;overflow-x:auto;margin:0 -24px;padding:2px 24px 4px;scrollbar-width:none}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-chips-x::-webkit-scrollbar{display:none}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-chip{flex:none;height:36px;padding:0 14px;border-radius:99px;border:0;background:var(--dac-ghost);color:var(--dac-sub);font-size:13.5px;font-weight:500;cursor:pointer;white-space:nowrap}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-chip.on{background:var(--txt);color:var(--dac-ink)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-folds{margin-top:26px;border-radius:22px;background:var(--dac-card);border:1px solid var(--dac-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fold+.dac-fold{border-top:1px solid var(--dac-line)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fold-h{width:100%;min-height:62px;display:flex;align-items:center;gap:12px;padding:10px 16px;border:0;background:none;color:var(--txt);text-align:left;font:inherit;cursor:pointer}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fold-h .t{flex:1;min-width:0;font-size:15px;font-weight:500}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fold-h small{display:block;font-size:13px;font-weight:400;color:var(--mut);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fold-h .dac-i{color:var(--c-dim);transition:transform .25s}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fold.open>.dac-fold-h .dac-i{transform:rotate(180deg)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fold-b{display:none;padding:2px 16px 16px} html.da-courant :is(#asOverlay,#spOverlay) .dac-fold.open>.dac-fold-b{display:block;animation:dac-rise .3s both}
+html.da-courant #asBody.as-still .dac-fold.open>.dac-fold-b{animation:none}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fold .dac-chips-x{margin:0 -16px;padding-left:16px;padding-right:16px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fold .mv-row{margin-bottom:0;min-height:30px;gap:10px} html.da-courant :is(#asOverlay,#spOverlay) .dac-fold .mv-name{font-size:13px;font-weight:500;color:var(--dac-sub)} html.da-courant :is(#asOverlay,#spOverlay) .dac-fold .mv-val{font-size:13px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fold .mv-fill.ghost{background:color-mix(in srgb,var(--sess-c) 60%,transparent);border-left:0}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-later{flex:none;align-self:center;min-height:40px;margin:4px auto -10px;padding:0 18px;border:0;background:none;color:var(--mut);font-size:14px;font-weight:500;cursor:pointer}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-later:disabled{visibility:hidden} html.da-courant :is(#asOverlay,#spOverlay) .dac-later.neg{display:block;color:var(--dac-neg);margin-bottom:0}
+/* bouton principal en attente : lisible, il dit ce qui manque */
+html.da-courant :is(#asOverlay,#spOverlay) .dac-cta.why:disabled{opacity:1;background:rgba(255,255,255,.09);color:var(--txt)} html.da-courant :is(#asOverlay,#spOverlay) .dac-cta.why:disabled small{color:var(--mut)} html.da-courant :is(#asOverlay,#spOverlay) .dac-cta.why:disabled::after{display:none}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sq.txt{width:auto;padding:0 18px;font-size:15px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-rnd{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:rgba(255,255,255,.09);color:var(--txt);display:grid;place-items:center;cursor:pointer;transition:transform .15s}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-rnd:active{transform:scale(.92)} html.da-courant :is(#asOverlay,#spOverlay) .dac-rnd .dac-i{width:18px;height:18px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-done{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;color:var(--dac-pos)} html.da-courant :is(#asOverlay,#spOverlay) .dac-done .dac-i{width:16px;height:16px}
+
+/* ══════════ 12. Composer ══════════ */
+html.da-courant :is(#asOverlay,#spOverlay) .as-scroll.dac-cmp{margin:0 -24px;padding:8px 24px 28px;overflow-x:hidden}
+html.da-courant :is(#asOverlay,#spOverlay) .as-scroll:is(.dac-cmp,.dac-end,.dac-rep,.dac-sp-r){-webkit-mask-image:linear-gradient(transparent,#000 8px calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 8px calc(100% - 26px),transparent)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-cmp-hd .dac-ready-n{font-size:46px} html.da-courant :is(#asOverlay,#spOverlay) .dac-cmp-hd .dac-ready-n.long{font-size:36px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-cmp>.dac-chips-x{margin-top:20px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-xrows{border-radius:22px;background:var(--dac-card);border:1px solid var(--dac-line);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);overflow:hidden}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-xr{width:100%;min-height:52px;display:flex;align-items:center;gap:12px;padding:8px 16px 8px 14px;border:0;background:none;color:var(--mut);text-align:left;font:inherit;cursor:pointer;transition:color .2s,transform .15s}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-xr+.dac-xr{border-top:1px solid var(--dac-line)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-xr .ck{width:24px;height:24px} html.da-courant :is(#asOverlay,#spOverlay) .dac-xr .n{flex:1;min-width:0;font-size:15.5px;font-weight:500;line-height:1.2;letter-spacing:-.01em;overflow-wrap:anywhere}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-xr .m{flex:none;font-size:13px;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-xr.on{color:var(--txt)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-adv{display:flex;align-items:center;gap:8px;margin:-4px 0 12px;font-size:13px;line-height:1.35;color:var(--mut)} html.da-courant :is(#asOverlay,#spOverlay) .dac-adv .dac-i{width:16px;height:16px;color:var(--sess-c)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-nrow{width:100%;min-height:46px;display:flex;align-items:center;gap:10px;padding:4px 0;border:0;background:none;color:var(--txt);text-align:left;font:inherit;cursor:pointer}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-nrow+.dac-nrow{border-top:1px solid var(--dac-line)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-nrow .n{flex:1;min-width:0;font-size:14px;overflow-wrap:anywhere} html.da-courant :is(#asOverlay,#spOverlay) .dac-nrow .st{font-size:13px;font-weight:500;color:var(--mut)} html.da-courant :is(#asOverlay,#spOverlay) .dac-nrow.on .st{color:var(--sess-c)} html.da-courant :is(#asOverlay,#spOverlay) .dac-nrow .dac-i{width:15px;height:15px;color:var(--c-dim)}
+
+/* ══════════ 13. Brief, échauffement ══════════ */
+html.da-courant :is(#asOverlay,#spOverlay) .dac-brief,html.da-courant :is(#asOverlay,#spOverlay) .dac-warm{justify-content:safe center}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-hero{display:flex;align-items:center;gap:16px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-hero b{font-size:34px;font-weight:600;letter-spacing:-.045em;line-height:1}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-hero .ic,html.da-courant :is(#asOverlay,#spOverlay) .dac-plain .ic,html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-t .ic{width:60px;height:60px;border-radius:20px;display:grid;place-items:center;color:var(--sess-c);background:color-mix(in srgb,var(--sess-c) 14%,transparent)}
+html.da-courant :is(#asOverlay,#spOverlay) :is(.dac-hero,.dac-plain,.dac-sp-t) .ic .dac-i{width:28px;height:28px;stroke-width:1.6}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-list{margin:16px 0 0} html.da-courant :is(#asOverlay,#spOverlay) .dac-brief .dac-sec-h{margin-top:20px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-li{display:flex;align-items:center;gap:14px;padding:10px 0} html.da-courant :is(#asOverlay,#spOverlay) .dac-li>div{flex:1;min-width:0} html.da-courant :is(#asOverlay,#spOverlay) .dac-li>.dac-i{color:var(--sess-c)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-li b{display:block;font-size:15.5px;font-weight:500;letter-spacing:-.01em} html.da-courant :is(#asOverlay,#spOverlay) .dac-li small{display:block;font-size:13px;line-height:1.35;color:var(--mut);margin-top:2px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-list.box{margin:0;border-radius:22px;background:var(--dac-card);border:1px solid var(--dac-line);padding:2px 12px 2px 16px} html.da-courant :is(#asOverlay,#spOverlay) .dac-list.box .dac-li+.dac-li{border-top:1px solid var(--dac-line)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-wl{margin-top:18px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-wl .dac-lu{display:flex;align-items:flex-start;gap:12px;padding:8px 0;min-height:0} html.da-courant :is(#asOverlay,#spOverlay) .dac-wl .dac-lu .n{padding-top:5px} html.da-courant :is(#asOverlay,#spOverlay) .dac-wl .dac-lu .n small{line-height:1.35}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-wl .d{flex:none;padding-top:6px;font-size:13px;color:var(--dac-sub);white-space:nowrap}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-chrono{align-self:center;margin-top:20px;min-height:52px;padding:0 24px;border-radius:99px;border:1px solid color-mix(in srgb,var(--sess-c) 40%,transparent);background:color-mix(in srgb,var(--sess-c) 12%,transparent);color:var(--txt);font-size:16px;font-weight:500;display:inline-flex;align-items:center;gap:10px;cursor:pointer;font-variant-numeric:tabular-nums}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-chrono .dac-i{color:var(--sess-c)} html.da-courant :is(#asOverlay,#spOverlay) .dac-chrono.run{font-size:26px;font-weight:600;letter-spacing:-.03em;min-height:60px;padding:0 30px}
+
+/* ══════════ 14. Liste des exos (burger) ══════════ */
+html.da-courant :is(#asOverlay,#spOverlay) .as-sheet{background:rgba(0,0,0,.62)}
+html.da-courant :is(#asOverlay,#spOverlay) .as-sheet-in.dac-sh{max-height:88%;padding:8px 24px calc(env(safe-area-inset-bottom) + 14px);border-radius:32px 32px 0 0;border-top:1px solid var(--dac-line2);background:radial-gradient(120% 220px at 50% 0%,color-mix(in srgb,var(--sess-c) 10%,transparent),transparent),#0E0F13;box-shadow:none;overflow-x:hidden}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sh .as-sheet-grab{width:38px;margin:4px auto 12px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-h{display:flex;align-items:center;gap:14px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-h>span{flex:1;min-width:0} html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-h b{display:block;font-size:24px;font-weight:600;letter-spacing:-.03em} html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-h small{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-p{display:flex;gap:4px;margin-top:14px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-p i{flex:1;height:4px;border-radius:4px;background:rgba(255,255,255,.12)} html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-p i.d{background:var(--txt)} html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-p i.c{background:var(--sess-c)} html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-p i.s{background:repeating-linear-gradient(90deg,rgba(255,255,255,.3) 0 3px,transparent 3px 6px)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-grp{display:block;border-radius:22px;background:rgba(255,255,255,.045);border:1px solid var(--dac-line)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-grp.now{background:color-mix(in srgb,var(--sess-c) 12%,transparent);border-color:color-mix(in srgb,var(--sess-c) 42%,transparent)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-grp .it+.it{border-top:1px solid var(--dac-line)}
+html.da-courant :is(#asOverlay,#spOverlay) .as-b2-row.rw{min-height:60px;gap:10px;padding:6px 8px 6px 10px;border:0;border-radius:22px;background:none;box-shadow:none;overflow:visible} html.da-courant :is(#asOverlay,#spOverlay) .as-b2-row.rw::after{display:none}
+html.da-courant :is(#asOverlay,#spOverlay) .as-b2-row.rw.dragging{background:#1B1D24;box-shadow:0 14px 30px rgba(0,0,0,.5)}
+html.da-courant :is(#asOverlay,#spOverlay) .rw .as-drag{width:30px;color:var(--c-dim)} html.da-courant :is(#asOverlay,#spOverlay) .rw .ic{flex:none;width:30px;display:grid;place-items:center;color:var(--sess-c)} html.da-courant :is(#asOverlay,#spOverlay) .rw .ic .dac-i{width:18px;height:18px} html.da-courant :is(#asOverlay,#spOverlay) .rw .ic.ok{color:var(--dac-pos)} html.da-courant :is(#asOverlay,#spOverlay) .rw .ic.warn{color:var(--f-dur)}
+html.da-courant :is(#asOverlay,#spOverlay) .rw.dn .ic:not(.ok):not(.warn){color:var(--c-dim)}
+html.da-courant :is(#asOverlay,#spOverlay) .as-b2-nm.nm b{font-size:15px;font-weight:500;letter-spacing:-.01em;color:var(--txt)} html.da-courant :is(#asOverlay,#spOverlay) .rw.dn .nm b{color:var(--mut)} html.da-courant :is(#asOverlay,#spOverlay) .as-b2-nm.nm[aria-expanded="true"] b{color:var(--sess-c)}
+html.da-courant :is(#asOverlay,#spOverlay) .as-b2-nm.nm small{font-size:13px;font-weight:400;margin-top:2px} html.da-courant :is(#asOverlay,#spOverlay) .as-b2-nm.nm em{display:flex;align-items:center;gap:5px;font-style:normal;font-size:13px;color:var(--sess-c);margin-top:2px} html.da-courant :is(#asOverlay,#spOverlay) .nm em .dac-i{width:13px;height:13px}
+html.da-courant :is(#asOverlay,#spOverlay) .rw.cd .as-b2-cdbar{height:5px;margin:6px 0 2px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-mn{display:flex;flex-wrap:wrap;gap:6px;padding:2px 12px 12px} html.da-courant :is(#asOverlay,#spOverlay) .dac-mn button{min-height:40px;padding:6px 14px;border-radius:14px;border:0;background:rgba(255,255,255,.09);color:var(--txt);font-size:13.5px;font-weight:500;display:inline-flex;align-items:center;gap:7px;cursor:pointer;text-align:left}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-mn .dac-i{width:15px;height:15px} html.da-courant :is(#asOverlay,#spOverlay) .dac-mn .neg{color:var(--dac-neg)} html.da-courant :is(#asOverlay,#spOverlay) .dac-mn .duo{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} html.da-courant :is(#asOverlay,#spOverlay) .dac-mn .duo span{flex:1 1 100%;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-f{margin-top:18px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-f .bt{display:grid;grid-template-columns:1fr 1fr;gap:10px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-f .bt button{min-height:54px;border-radius:20px;border:0;background:rgba(255,255,255,.09);color:var(--txt);font-size:15px;font-weight:500;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer} html.da-courant :is(#asOverlay,#spOverlay) .dac-sh-f .bt .dac-i{width:18px;height:18px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sh .dac-later{min-height:46px;margin-top:6px}
+
+/* ══════════ 15. Questions de fin, douleur, formulaires ══════════ */
+html.da-courant :is(#asOverlay,#spOverlay) .as-scroll.dac-end{padding:8px 0 20px;overflow-x:hidden}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-q{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 0 9px} html.da-courant :is(#asOverlay,#spOverlay) .dac-end>.dac-q:first-child{margin-top:0} html.da-courant :is(#asOverlay,#spOverlay) .dac-end>.dac-folds{margin-top:16px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-q b{font-size:16px;font-weight:600;letter-spacing:-.015em;min-width:0;overflow-wrap:anywhere} html.da-courant :is(#asOverlay,#spOverlay) .dac-q span{font-size:13px;color:var(--mut)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px} html.da-courant :is(#asOverlay,#spOverlay) .dac-scale button{height:48px;border-radius:16px;border:0;background:var(--dac-ghost);color:var(--dac-sub);font-size:17px;font-weight:500;cursor:pointer;transition:background .2s,transform .15s}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-scale button:active,html.da-courant :is(#asOverlay,#spOverlay) .dac-op:active{transform:scale(.95)} html.da-courant :is(#asOverlay,#spOverlay) .dac-scale button.on{background:var(--sess-c);color:var(--dac-ink);font-weight:600}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-scale-h{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-top:6px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-ops{display:flex;flex-wrap:wrap;gap:8px} html.da-courant :is(#asOverlay,#spOverlay) .dac-ops+.dac-srch,html.da-courant :is(#asOverlay,#spOverlay) .dac-srch+.dac-ops,html.da-courant :is(#asOverlay,#spOverlay) .dac-scale-h+.dac-ops{margin-top:10px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-ops.two{display:grid;grid-template-columns:1fr 1fr} html.da-courant :is(#asOverlay,#spOverlay) .dac-ops.four{display:grid;grid-template-columns:repeat(4,1fr)} html.da-courant :is(#asOverlay,#spOverlay) .dac-ops.four .dac-op,html.da-courant :is(#asOverlay,#spOverlay) .dac-ops.two .dac-op{padding:8px 4px;justify-content:center;text-align:center}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-op{min-height:44px;padding:8px 15px;border-radius:16px;border:1px solid transparent;background:var(--dac-ghost);color:var(--dac-sub);font-size:14px;font-weight:500;line-height:1.2;display:inline-flex;align-items:center;gap:6px;text-align:left;cursor:pointer;max-width:100%;transition:background .2s,transform .15s}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-op .dac-i{width:14px;height:14px} html.da-courant :is(#asOverlay,#spOverlay) .dac-op small{font-size:12.5px;color:var(--mut)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-op.on{background:color-mix(in srgb,var(--sess-c) 17%,transparent);border-color:color-mix(in srgb,var(--sess-c) 55%,transparent);color:var(--txt)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-op.ef0.on{--sess-c:var(--f-facile)} html.da-courant :is(#asOverlay,#spOverlay) .dac-op.ef1.on{--sess-c:var(--f-ok)} html.da-courant :is(#asOverlay,#spOverlay) .dac-op.ef2.on{--sess-c:var(--f-dur)} html.da-courant :is(#asOverlay,#spOverlay) .dac-op.ef3.on{--sess-c:var(--f-echec)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-in{display:block;width:100%;padding:13px 15px;border-radius:18px;border:1px solid var(--dac-line);background:var(--dac-ghost);box-shadow:none;color:var(--txt);font-size:16px;line-height:1.35;resize:none;-webkit-appearance:none}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-in::placeholder{color:var(--c-dim)} html.da-courant :is(#asOverlay,#spOverlay) .dac-in:focus,html.da-courant :is(#asOverlay,#spOverlay) .dac-fi:focus-within{outline:none;border-color:color-mix(in srgb,var(--sess-c) 60%,transparent)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-pain{margin-top:14px;padding:0 16px 16px;border-radius:24px;background:var(--dac-card);border:1px solid var(--dac-line)} html.da-courant :is(#asOverlay,#spOverlay) .dac-pain .dac-q{margin-top:16px} html.da-courant :is(#asOverlay,#spOverlay) .dac-pain .dac-q b{font-size:15px} html.da-courant :is(#asOverlay,#spOverlay) .dac-pe{border-top:1px solid var(--dac-line);margin-top:16px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-srch{position:relative} html.da-courant :is(#asOverlay,#spOverlay) .dac-srch .dac-i{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:var(--mut)} html.da-courant :is(#asOverlay,#spOverlay) .dac-srch .dac-in{padding-left:42px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-miss{display:flex;align-items:center;gap:8px;margin-top:16px;font-size:13.5px;line-height:1.35;color:var(--f-dur)} html.da-courant :is(#asOverlay,#spOverlay) .dac-miss .dac-i{width:17px;height:17px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-ex{display:flex;align-items:center;gap:12px;min-height:48px;font-size:14px} html.da-courant :is(#asOverlay,#spOverlay) .dac-ex+.dac-ex{border-top:1px solid var(--dac-line)} html.da-courant :is(#asOverlay,#spOverlay) .dac-ex .n{flex:1;min-width:0;overflow-wrap:anywhere} html.da-courant :is(#asOverlay,#spOverlay) .dac-ex small{font-size:12.5px;color:var(--mut);font-weight:400} html.da-courant :is(#asOverlay,#spOverlay) .dac-ex .n small{display:block;margin-top:1px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-ex .v{font-size:17px;font-weight:600;white-space:nowrap} html.da-courant :is(#asOverlay,#spOverlay) .dac-ex .v.hot{color:var(--dac-gold)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-form{display:grid;gap:8px;margin-top:8px} html.da-courant :is(#asOverlay,#spOverlay) .dac-form.two{grid-template-columns:repeat(2,minmax(0,1fr))} html.da-courant :is(#asOverlay,#spOverlay) .dac-form.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fi{display:block;min-width:0;padding:10px 14px 9px;border-radius:18px;background:var(--dac-ghost);border:1px solid transparent} html.da-courant :is(#asOverlay,#spOverlay) .dac-fi>span:first-child{display:block;font-size:12.5px;color:var(--mut)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fi .v{display:flex;align-items:baseline;gap:4px;margin-top:2px} html.da-courant :is(#asOverlay,#spOverlay) .dac-fi input{flex:1;min-width:0;width:100%;padding:0;border:0;background:none;color:var(--txt);font-size:22px;font-weight:600;letter-spacing:-.03em;height:30px;outline:none;-webkit-appearance:none;color-scheme:dark;text-align:left}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fi input::placeholder{color:rgba(255,255,255,.3)} html.da-courant :is(#asOverlay,#spOverlay) .dac-fi input:is([type=date],[type=time],[data-f=name]){font-size:16px;font-weight:500;letter-spacing:-.01em} html.da-courant :is(#asOverlay,#spOverlay) .dac-fi input::-webkit-date-and-time-value{text-align:left} html.da-courant :is(#asOverlay,#spOverlay) .dac-fi input::-webkit-calendar-picker-indicator{display:none}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fi em{font-style:normal;font-size:14px;color:var(--mut)} html.da-courant :is(#asOverlay,#spOverlay) .dac-fi i{font-style:normal;color:var(--mut)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-calc{display:flex;gap:22px;min-height:20px;margin:12px 4px 4px;font-size:13.5px;color:var(--mut)} html.da-courant :is(#asOverlay,#spOverlay) .dac-calc b{color:var(--sess-c);font-weight:600;margin-left:7px}
+
+/* ══════════ 16. Autre sport ══════════ */
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sp{gap:12px;padding-top:12px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-run{flex:1 1 0;min-height:180px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;padding:22px 24px;border:0;border-radius:30px;color:var(--txt);text-align:left;font:inherit;cursor:pointer;transition:transform .15s;
+  background:linear-gradient(0deg,rgba(5,6,8,.5),transparent 70%),radial-gradient(60% 70% at 82% 22%,rgba(215,242,90,.5),transparent 70%),radial-gradient(60% 70% at 30% 100%,rgba(63,214,138,.38),transparent 70%),#080B04}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-run.gym{background:linear-gradient(0deg,rgba(5,6,8,.5),transparent 70%),radial-gradient(60% 70% at 82% 22%,rgba(61,139,255,.5),transparent 70%),radial-gradient(60% 70% at 30% 100%,rgba(43,200,245,.34),transparent 70%),#040812}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-run:active,html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-g button:active{transform:scale(.98)} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-run .ic{position:absolute;top:22px;right:24px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-run .ic .dac-i{width:44px;height:44px;stroke-width:1.3}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-run b{font-size:46px;font-weight:600;letter-spacing:-.05em;line-height:1} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-run>span:last-child{font-size:14px;color:rgba(245,245,247,.88);margin-top:8px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-g button{height:88px;border:0;border-radius:22px;background:var(--dac-ghost);color:var(--dac-sub);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;font-size:13.5px;font-weight:500;cursor:pointer;transition:transform .15s} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-g .dac-i{width:26px;height:26px;stroke-width:1.5;color:var(--txt)}
+html.da-courant #spOverlay .dac-foot>.txt:only-child{flex:1}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-w{justify-content:center;align-items:center;text-align:center} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-w .dac-sd{margin-bottom:34px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-w .dac-name{font-size:34px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-w .ds{font-size:18px;font-weight:500;color:var(--sess-c);margin-top:12px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-w p{font-size:16px;line-height:1.45;color:var(--dac-sub);margin:26px 0 0;max-width:30ch}
+html.da-courant #spOverlay .ck:is([id]){width:auto;height:auto;border:0;border-radius:0;display:block;color:var(--txt);font-size:64px;font-weight:600;letter-spacing:-.05em;line-height:1;margin-top:26px;font-variant-numeric:tabular-nums} html.da-courant #spOverlay .ck.big{font-size:92px;margin-top:14px;text-align:center}
+html.da-courant :is(#asOverlay,#spOverlay) .as-scroll.dac-sp-r{padding:2px 0 28px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-r .dac-sub{text-align:center;margin:10px 0 22px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-r .as-intro-list+.dac-sec-h{margin-top:18px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-t{display:flex;align-items:center;gap:16px;margin:8px 0 18px}
+
+/* ══════════ 17. Conseils : à faire, à éviter ══════════ */
+html.da-courant :is(#asOverlay,#spOverlay) .dac-intro .as-exo-kicker{margin:2px 0 6px}
+html.da-courant :is(#asOverlay,#spOverlay) .as-intro-list{gap:0;padding:14px 0 0;max-width:none} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-r .as-intro-list{padding-top:0}
+html.da-courant :is(#asOverlay,#spOverlay) :is(.as-do,.as-dont).big{position:relative;padding:14px 0 14px 40px;margin:0;border:0;border-radius:0;background:none;box-shadow:none;font-size:16px;line-height:1.42;color:var(--txt)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-r :is(.as-do,.as-dont).big{font-size:14.5px;padding:10px 0 10px 36px} html.da-courant :is(#asOverlay,#spOverlay) :is(.as-do,.as-dont).big+:is(.as-do,.as-dont).big{border-top:1px solid var(--dac-line)}
+html.da-courant :is(#asOverlay,#spOverlay) :is(.as-do,.as-dont).big::before{content:"";left:0;top:13px;width:25px;height:25px;border-radius:50%;background:color-mix(in srgb,var(--tc) 16%,transparent)} html.da-courant :is(#asOverlay,#spOverlay) .as-do.big{--tc:var(--dac-pos)} html.da-courant :is(#asOverlay,#spOverlay) .as-dont.big{--tc:var(--dac-neg)}
+html.da-courant :is(#asOverlay,#spOverlay) :is(.as-do,.as-dont).big::after{content:"";position:absolute;left:6px;top:19px;width:13px;height:13px;background:var(--tc);-webkit-mask:var(--ti) center/contain no-repeat;mask:var(--ti) center/contain no-repeat}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-r :is(.as-do,.as-dont).big::before{top:8px} html.da-courant :is(#asOverlay,#spOverlay) .dac-sp-r :is(.as-do,.as-dont).big::after{top:14px}
+html.da-courant :is(#asOverlay,#spOverlay) .as-do.big{--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
+html.da-courant :is(#asOverlay,#spOverlay) .as-dont.big{--ti:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E")}
+
+/* ══════════ 18. Bilan, slides 2 et suivantes ══════════ */
+html.da-courant :is(#asOverlay,#spOverlay) .as-scroll.dac-rep{padding:8px 0 28px;overflow-x:hidden}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-rn{margin-top:18px;background:var(--dac-card)} html.da-courant :is(#asOverlay,#spOverlay) .dac-re.dac-re{margin:0;padding:13px 16px;border:0;border-radius:0;background:none;box-shadow:none;opacity:1} html.da-courant :is(#asOverlay,#spOverlay) .dac-re[role]{cursor:pointer} html.da-courant :is(#asOverlay,#spOverlay) .dac-re+.dac-re{border-top:1px solid var(--dac-line)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-re .tp,html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .tp{display:flex;align-items:baseline;gap:12px} html.da-courant :is(#asOverlay,#spOverlay) :is(.dac-re,.dac-nxt) .n{flex:1;min-width:0;font-size:15.5px;font-weight:500;letter-spacing:-.01em;overflow-wrap:anywhere} html.da-courant :is(#asOverlay,#spOverlay) .dac-re .n em{font-style:normal;font-size:12.5px;color:var(--mut);margin-left:7px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-nt{font-size:22px;font-weight:600;letter-spacing:-.03em;white-space:nowrap} html.da-courant :is(#asOverlay,#spOverlay) .dac-nt small{font-size:13px;font-weight:500;color:var(--mut);letter-spacing:0} html.da-courant :is(#asOverlay,#spOverlay) .dac-nt.s-good{color:var(--dac-pos)} html.da-courant :is(#asOverlay,#spOverlay) .dac-nt.s-mid{color:var(--f-dur)} html.da-courant :is(#asOverlay,#spOverlay) .dac-nt.s-bad{color:var(--dac-neg)} html.da-courant :is(#asOverlay,#spOverlay) .dac-nt.dim{font-size:14px;color:var(--mut);letter-spacing:0}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-re .bt{display:flex;align-items:center;gap:8px;margin-top:8px} html.da-courant :is(#asOverlay,#spOverlay) .dac-re .bt>.dac-i{width:16px;height:16px;margin-left:auto;color:var(--c-dim);transition:transform .25s} html.da-courant :is(#asOverlay,#spOverlay) .dac-re.open .bt>.dac-i{transform:rotate(180deg)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-sets{display:flex;flex-wrap:wrap;align-items:center;gap:5px;min-width:0} html.da-courant :is(#asOverlay,#spOverlay) .dac-sets .w{font-size:13px;color:var(--mut);margin-right:3px;white-space:nowrap} html.da-courant :is(#asOverlay,#spOverlay) .dac-sets .dac-ft+.w{margin-left:5px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-re .ls{display:none;padding-top:10px} html.da-courant :is(#asOverlay,#spOverlay) .dac-re.open .ls{display:block} html.da-courant :is(#asOverlay,#spOverlay) .dac-re .ls p{margin:0;font-size:13.5px;line-height:1.45;color:var(--dac-sub)} html.da-courant :is(#asOverlay,#spOverlay) .dac-re .ls p+p{margin-top:6px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-re .rk{font-size:15px;font-weight:600;color:var(--mut);white-space:nowrap} html.da-courant :is(#asOverlay,#spOverlay) .dac-re .rk small{font-size:13px;font-weight:400} html.da-courant :is(#asOverlay,#spOverlay) .rk .dac-i{width:15px;height:15px;display:inline-block;vertical-align:-2px;margin-right:5px} html.da-courant :is(#asOverlay,#spOverlay) .dac-re .rk.gold{color:var(--dac-gold)} html.da-courant :is(#asOverlay,#spOverlay) .dac-re .rk.silver{color:#D5DAE3} html.da-courant :is(#asOverlay,#spOverlay) .dac-re .rk.bronze{color:#E0A070}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-re .bt.rec{opacity:.82} html.da-courant :is(#asOverlay,#spOverlay) .dac-re .bt.rec .l{color:var(--dac-gold);display:inline-flex} html.da-courant :is(#asOverlay,#spOverlay) .bt.rec .l .dac-i{width:14px;height:14px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt{margin-top:12px;padding:15px 16px;border-radius:22px;background:var(--dac-card);border:1px solid var(--dac-line)} html.da-courant :is(#asOverlay,#spOverlay) .dac-name+.dac-nxt{margin-top:18px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .tg{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:13.5px;color:var(--mut)} html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .tg .dac-i{width:14px;height:14px} html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .tg.up{color:var(--dac-pos)} html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .tg.dn{color:var(--f-dur)} html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt p{margin:10px 0 0;font-size:14px;line-height:1.45;color:var(--dac-sub)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .st{display:flex;align-items:center;gap:8px;margin-top:12px} html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .st b{flex:1;text-align:center;font-size:28px;font-weight:600;letter-spacing:-.04em;white-space:nowrap} html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt b small{font-size:13px;font-weight:500;color:var(--mut);letter-spacing:0;margin-left:4px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .ap{min-height:46px;padding:0 18px;border:0;border-radius:16px;background:var(--txt);color:var(--dac-ink);font-size:15px;font-weight:600;cursor:pointer} html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .ap:disabled{background:var(--dac-ghost);color:var(--mut)} html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .ap.gh{width:100%;margin-top:10px;background:var(--dac-ghost);color:var(--txt);font-weight:500}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .dac-done{margin-top:12px} html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .mv{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:18px;color:var(--mut)} html.da-courant :is(#asOverlay,#spOverlay) .dac-nxt .mv b{font-size:26px;font-weight:600;letter-spacing:-.04em;color:var(--txt)} html.da-courant :is(#asOverlay,#spOverlay) .mv .rt{width:18px;height:18px;transform:rotate(-90deg)}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-fin-s.l{margin-top:18px;font-size:15px}
+html.da-courant :is(#asOverlay,#spOverlay) .dac-plain{align-items:center} html.da-courant :is(#asOverlay,#spOverlay) .dac-plain .ic{margin-bottom:20px} html.da-courant :is(#asOverlay,#spOverlay) .dac-plain .cd-stats{width:100%;margin-top:24px} html.da-courant :is(#asOverlay,#spOverlay) .dac-plain .sp-stat{border:0;border-radius:18px;background:var(--dac-ghost);box-shadow:none;padding:12px 6px} html.da-courant :is(#asOverlay,#spOverlay) .dac-plain .sp-stat b{font-size:17px;font-weight:600} html.da-courant :is(#asOverlay,#spOverlay) .dac-plain .sp-stat span{font-size:12px;font-weight:400;letter-spacing:0;text-transform:none;margin-top:3px} html.da-courant :is(#asOverlay,#spOverlay) .dac-plain .cd-mus{font-size:13px;margin-top:10px}
+
+/* ══════════ 19. Bulle de séance réduite ══════════ */
+/* décalée à droite du logo : elle ne le recouvre plus */
+html.da-courant .as-bubble{left:calc(50% + 34px);max-width:min(212px,56vw);white-space:nowrap;gap:9px;padding:0 16px;height:40px;border-radius:99px;border:1px solid color-mix(in srgb,var(--sess-c) 42%,transparent);background:rgba(17,18,23,.86);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);box-shadow:0 10px 26px -10px rgba(0,0,0,.8);color:var(--txt);font-size:14px;font-weight:500;letter-spacing:-.01em}
+html.da-courant .wh-entry-del{color:#FF7B72}
+html.da-courant .as-bubble-dot{background:var(--sess-c)} html.da-courant .as-bubble-time{color:var(--sess-c);font-weight:600} html.da-courant .as-bubble-time:empty{display:none}
+@media (prefers-reduced-motion:reduce){html.da-courant :is(#asOverlay,#spOverlay) .on>.ck .dac-i,html.da-courant :is(#asOverlay,#spOverlay) .dac-fold.open>.dac-fold-b{animation:none}}

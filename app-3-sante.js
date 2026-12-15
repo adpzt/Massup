@@ -407,6 +407,8 @@ var toastTimer=null;
 var _toastUndoFn=null;
 function showToast(msg, undoFn){
   var t=document.getElementById('toast');
+  // DA Courant : pas d'emoji dans les messages pendant le LiveUp ou un autre sport
+  try{ if(asDAC()&&document.querySelector('#asOverlay.open,#spOverlay.open')) msg=dacNoEmo(msg)||msg; }catch(e){}
   _toastUndoFn=undoFn||null;
   if(undoFn){
     t.innerHTML=msg+'<span class="toast-undo">Annuler &#x21A9;</span>';
