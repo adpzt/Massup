@@ -145,13 +145,14 @@ function buildWidget(input) {
   const MOOD = { PUSH: "push", PULL: "pull", LEGS: "legs" };
   const NAME = { PUSH: "Push", PULL: "Pull", LEGS: "Legs" };
   const MUSCLES = { PUSH: "Pecs · épaules · triceps", PULL: "Dos · biceps", LEGS: "Quadris · fessiers" };
+  const SHORT = { PUSH: "Pecs · épaules", PULL: "Dos · biceps", LEGS: "Quadris" }; // petit format
   const left = steps.v != null ? Math.max(0, STEP_GOAL - steps.v) : null;
   // Compteurs (barre seulement quand le chiffre a du sens : pas, séances de la semaine — décision d'Adrien du 15/12)
   const weekStat = { val: String(weekDone), of: "/" + weekGoal, u: "séances" };
   const weekBar = weekDone / weekGoal;
-  const stepStat = steps.v != null ? { val: fmtInt(steps.v), of: "", u: "sur " + fmtInt(STEP_GOAL) + " pas" } : null;
+  const stepStat = steps.v != null ? { val: fmtInt(steps.v), of: "/" + fmtInt(STEP_GOAL), u: "pas" } : null;
   const stepBar = steps.v != null ? steps.v / STEP_GOAL : null;
-  const sessFoot = (n) => (runToday ? { ic: "run", t: "+ cardio 25 min", ts: "+ cardio 25 min" } : { ic: "dumb", t: MUSCLES[n], ts: MUSCLES[n].split(" · ")[0] });
+  const sessFoot = (n) => (runToday ? { ic: "dumb", t: "+ cardio 25 min", ts: "+ cardio 25 min" } : { ic: "dumb", t: MUSCLES[n], ts: SHORT[n] });
 
   // ① Le moment : change selon l'heure. Titres directs (« Viens te peser », pas de jeu de mots), 2 lignes.
   let m;
@@ -166,28 +167,29 @@ function buildWidget(input) {
     m = { key: "night", mood: "som", title: ["Note", "ta nuit"], foot: { ic: "moon", t: "10 secondes dans MASSUP", ts: "10 s dans MASSUP" } };
   } else if (doneToday && phase !== "coucher" && phase !== "nuit") {
     const n = sessionOf(todayLog);
-    m = { key: "done", mood: "gold", title: [n ? NAME[n] : "Séance", "validé" + (n ? "" : "e")], stat: weekStat, bar: weekBar, foot: { ic: "trophy", t: "Bien joué. Mange bien ce soir", ts: "Bien joué" } };
+    m = { key: "done", mood: "gold", title: [n ? NAME[n] : "Séance", "validé" + (n ? "" : "e")], stat: weekStat, bar: weekBar, seg: weekGoal, foot: { ic: "trophy", t: "Bien joué. Mange bien ce soir", ts: "Bien joué" } };
   } else if (phase === "matin" || (phase === "journee" && planned && c.minute < 12 * 60)) {
     m = planned
-      ? { key: "today", mood: MOOD[nextName], title: [NAME[nextName], "ce soir"], stat: weekStat, bar: weekBar, foot: sessFoot(nextName) }
+      ? { key: "today", mood: MOOD[nextName], title: [NAME[nextName], "ce soir"], stat: weekStat, bar: weekBar, seg: weekGoal, foot: sessFoot(nextName) }
       : { key: "rest", mood: "run", title: ["Jour", "off"], foot: { ic: "walk", t: "Vise " + fmtInt(STEP_GOAL) + " pas" } };
   } else if (phase === "journee") {
-    m = { key: "water", mood: "sig", title: ["Bois", "un verre"], stat: stepStat, bar: stepBar,
+    m = { key: "water", mood: "sig", title: ["Bois", "un verre"], // pas de compteur : une barre bleue sous « Bois un verre » se lirait comme une jauge d'eau
       foot: planned ? { ic: "dumb", t: NAME[nextName] + " ce soir" } : { ic: "drop", t: "Et marche un peu" } };
   } else if (phase === "seance") {
-    if (planned) m = { key: "go", mood: MOOD[nextName], title: ["Va faire", "ton " + NAME[nextName]], stat: weekStat, bar: weekBar, foot: sessFoot(nextName) };
-    else if (left != null && left > 0) m = { key: "walk", mood: "run", title: ["Va", "marcher"], stat: stepStat, bar: stepBar, foot: { ic: "steps", t: "Encore " + fmtInt(left) + " pas" } };
+    if (planned) m = { key: "go", mood: MOOD[nextName], title: ["Va faire", "ton " + NAME[nextName]], stat: weekStat, bar: weekBar, seg: weekGoal, foot: sessFoot(nextName) };
+    else if (left != null && left > 0) m = { key: "walk", mood: "run", title: ["Va", "marcher"], stat: stepStat, bar: stepBar, foot: { ic: "steps", t: "Environ " + Math.max(5, Math.round(left / 500) * 5) + " min" } };
     else m = { key: "rest", mood: "run", title: ["Jour", "off"], stat: stepStat, bar: stepBar, foot: { ic: "leaf", t: "Récup en cours" } };
   } else if (phase === "coucher") {
     m = { key: "melato", mood: "som", title: ["Prends", "ta mélato"], foot: { ic: "moon", t: "Au lit à 23 h 30" } };
   } else {
-    m = { key: "bed", mood: "deep", title: ["Va", "dormir"], foot: { ic: "cal", t: plannedTomorrow ? "Demain : séance" : "Demain : repos" } };
+    m = { key: "bed", mood: "deep", title: ["Va", "dormir"], foot: { ic: "moon", t: plannedTomorrow ? "Demain : séance" : "Demain : repos" } };
   }
 
   // ② Pas : le compteur du jour (remplace Macadam)
   const pas = steps.v == null
-    ? { key: "pas", mood: "run", title: ["Pas", "à jour ?"], foot: { ic: "ref", t: "Touche pour synchroniser", ts: "Touche pour synchro" } }
+    ? { key: "pas", mood: "run", title: ["Tes pas", "à jour ?"], foot: { ic: "ref", t: "Touche pour synchroniser", ts: "Touche pour synchro" } }
     : { key: "pas", mood: "run", title: left > 0 ? ["Encore", fmtInt(left) + " pas"] : ["Objectif", "atteint"], stat: stepStat, bar: stepBar,
+      hero: { val: fmtInt(steps.v), sub: left > 0 ? "sur " + fmtInt(STEP_GOAL) + " pas" : "pas, objectif atteint", at: steps.at },
       foot: { ic: "steps", t: steps.at ? "Mis à jour à " + steps.at : "Aujourd'hui" } };
 
   // ③ Semaine : prochaine séance + séances de la semaine
@@ -197,8 +199,8 @@ function buildWidget(input) {
   const when = nextDay === 0 ? "ce soir" : nextDay === 1 ? "demain" : nextDay != null ? DAYS[new Date(addDays(today, nextDay) + "T12:00:00Z").getUTCDay()] : null;
   const upcoming = doneToday ? (sessionOf(todayLog) === "PUSH" ? "PULL" : "PUSH") : nextName;
   const semaine = doneToday
-    ? { key: "semaine", mood: "gold", title: [(sessionOf(todayLog) ? NAME[sessionOf(todayLog)] : "Séance") + " fait", when ? "· " + NAME[upcoming] + " " + when : ""].filter(Boolean), stat: weekStat, bar: weekBar, foot: { ic: "trophy", t: weekDone + " sur " + weekGoal + " cette semaine" } }
-    : { key: "semaine", mood: MOOD[upcoming], title: when ? [NAME[upcoming], when] : ["Pas de", "séance prévue"], stat: weekStat, bar: weekBar, foot: { ic: "dumb", t: MUSCLES[upcoming], ts: MUSCLES[upcoming].split(" · ")[0] } };
+    ? { key: "semaine", mood: when ? MOOD[upcoming] : "gold", title: [(sessionOf(todayLog) ? NAME[sessionOf(todayLog)] : "Séance") + " fait", when ? "· " + NAME[upcoming] + " " + when : ""].filter(Boolean), stat: weekStat, bar: weekBar, seg: weekGoal, foot: { ic: when ? "dumb" : "trophy", t: sessionOf(todayLog) ? NAME[sessionOf(todayLog)] + " fait" : "Séance faite" } }
+    : { key: "semaine", mood: MOOD[upcoming], title: when ? [NAME[upcoming], when] : ["Pas de", "séance prévue"], stat: weekStat, bar: weekBar, seg: weekGoal, foot: { ic: "dumb", t: MUSCLES[upcoming], ts: SHORT[upcoming] } };
   if (doneToday && when) semaine.title = [NAME[upcoming], when];
 
   return {
@@ -242,6 +244,11 @@ module.exports = async function handler(req, res) {
       // « moment simple » : sans le compteur de pas, quand le widget Pas est aussi sur l'écran (pas de doublon) ;
       // le compteur de séances reste (décision du 15/12 : écran = Moment en moyen + Pas en petit)
       if (req.query.simple === "1" && card.stat && /pas/.test(card.stat.u)) card = Object.assign({}, card, { stat: null, bar: null });
+      // Widget moyen en couches (script v4) : fond + textes séparés, voir _widget_render.js
+      if (req.query.layers === "1") {
+        const layers = await require("./_widget_render").renderLayers(card, req.query.x);
+        return res.status(200).json(Object.assign({ ok: true, next: out.next, tap: out.tap, title: out.title }, layers));
+      }
       const size = req.query.size === "s" ? "s" : "m";
       const png = await require("./_widget_render").renderPng(card, size, req.query.x);
       res.setHeader("Content-Type", "image/png");
