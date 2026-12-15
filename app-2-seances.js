@@ -763,7 +763,9 @@ function renderGymGreet(){
   else if(count<GOAL) sub='Plus que <strong>'+fmtSeances(GOAL-count)+'</strong> pour valider ta semaine &#x1F3AF;';
   else if(count>=GOLD) sub='Semaine gold&#x202F;! &#x1F947;';
   else sub='Valid&#xE9;e &#x2705; &#xB7; encore <strong>'+fmtSeances(GOLD-count)+'</strong> pour le gold&#xA0;&#x1F947;';
-  el.innerHTML='<div class="gym-greet-count"><span class="ggc-num">'+fmtSeances(count)+'</span><span class="ggc-goal">/ '+GOLD+'</span>'
+  // DA « Courant » (16/12) : en-tête « Séances » + compteur « 1/4 » (objectif, pas le gold) — caché hors Courant (dac-only)
+  el.innerHTML='<div class="dac-only dac-hc"><span class="dac-h1">S&#xE9;ances</span><b class="dac-cnt">'+fmtSeances(count)+'<small>/'+GOAL+'</small></b></div>'
+    +'<div class="gym-greet-count"><span class="ggc-num">'+fmtSeances(count)+'</span><span class="ggc-goal">/ '+GOLD+'</span>'
     +'<span class="ggc-cap">séance'+(count>1?'s':'')+'<br>cette semaine</span></div>'
     +'<div class="gym-greet-sub">'+sub+'</div>'
     // 04/08 (demande Adrien) : ＋ = LiveUp (l'entrée principale), 🧘 = espace Détente.
@@ -772,6 +774,7 @@ function renderGymGreet(){
     +'<button class="gg-btn gg-live" onclick="asOpen()" title="LiveUp &#x2014; nouvelle s&#xE9;ance">&#xFF0B;</button>'
     +'<button class="gg-btn" onclick="dzOpen()" title="D&#xE9;tente &#x2014; posture &amp; &#xE9;tirements">&#x1F9D8;</button>'
     +'</div>';
+  dacTilesRefresh();
 }
 
 // Objectifs & repères — barre 1er poids → cible, avec marqueur du niveau moyen attendu
@@ -1328,12 +1331,14 @@ function buildSeances(){
     var mainExos=visExos.filter(function(e){return !e.bonus;});
     var bonusExos=visExos.filter(function(e){return e.bonus;});
     // Card v2 (02/08) : icône + nom + sous-titre, point — le numéro et le compte d'exos n'apportaient rien
-    card.innerHTML='<span class="sc-ico">'+s.icon+'</span><div class="sc-name">'+s.name+'</div><div class="sc-sub">'+s.sub+'</div>';
+    card.innerHTML='<span class="sc-ico">'+s.icon+'</span><div class="sc-name">'+s.name+'</div><div class="sc-sub">'+s.sub+'</div>'
+      +'<div class="dac-only dac-tl" data-dactl="'+s.id+'"></div>'; // DA Courant : dernière fois + nombre d'exos (dacTilesRefresh)
     grid.appendChild(card);
 
     var total=0; mainExos.forEach(function(e){var m=e.serie.match(/^(\d+)/);if(m)total+=parseInt(m[1]);});
 
     function buildExo(e,ei,dispNum){
+      var C=dacOn(); // DA « Courant » : libellés propres (la page est reconstruite à chaque bascule de DA)
       var w=getCurrentWeight(e.key);
       var inc=e.inc||0.5;
       var isKg=/kg/.test(e.unite);
@@ -1364,9 +1369,9 @@ function buildSeances(){
       var impTag=e.imp?'<span class="ex-imp-tag" title="Exercice clé pour ton profil">Clé</span>':'';
       return '<div class="ex'+(e.bonus?' ex-bonus':'')+impCls+'" id="ex-'+s.id+'-'+ei+'">'
         +'<button class="exbtn" onclick="toggleEx(\''+s.id+'\','+ei+')">'
-        +'<div class="exnum">'+dispNum+'</div>'
+        +'<div class="exnum">'+(C?String(dispNum).replace(/^0/,''):dispNum)+'</div>'
         +'<div class="exinf"><div class="exname">'+e.name+impTag+'</div>'
-        +'<div class="exmeta"><span class="chip cw" id="chip-w-'+e.key+'">&#x2696;&#xFE0F; '+w+' '+e.unite+'</span><span class="chip cs" id="chip-s-'+e.key+'">&#x1F4CA; '+serieLabel+'</span>'+prChip+staleChip+'</div></div>'
+        +'<div class="exmeta"><span class="chip cw" id="chip-w-'+e.key+'">'+chipWHtml(w,e.unite)+'</span><span class="chip cs" id="chip-s-'+e.key+'">&#x1F4CA; '+serieLabel+'</span>'+prChip+staleChip+'</div></div>'
         +'<div class="exarr">▾</div></button>'
         +'<div class="exbody"><div class="exinner'+(hasImg?'':' no-demo')+'">'
         +(hasImg?'<div class="demo"><img src="'+IMGS[e.img]+'" alt="'+e.name+'" style="width:100%;height:100%;object-fit:contain;"/><div class="demo-lbl">Démonstration</div></div>':'')
@@ -1377,26 +1382,27 @@ function buildSeances(){
           return '<div class="wst-row">'
             +stp(actLbl.replace('Poids actuel','Charge')+' <span>'+e.unite+'</span>',
               '<button class="wbtn minus" aria-label="Baisser la charge" onclick="changeWeight(\''+e.key+'\',-'+inc+',\''+s.id+'\','+ei+',\''+e.unite+'\')">−</button>',
-              '<input class="wst-in" id="wval-'+e.key+'" type="number" step="'+inc+'" min="0" inputmode="decimal" aria-label="Charge" value="'+w+'" oninput="previewWeight(this,\''+e.key+'\',\''+e.unite+'\')" onblur="setWeightDirect(this,\''+e.key+'\',\''+s.id+'\','+ei+',\''+e.unite+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/>',
+              '<input class="wst-in" id="wval-'+e.key+'" type="number" step="'+inc+'" min="0" inputmode="decimal" aria-label="Charge" value="'+w+'" oninput="previewWeight(this,\''+e.key+'\',\''+e.unite+'\')" onblur="setWeightDirect(this,\''+e.key+'\',\''+s.id+'\','+ei+',\''+e.unite+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/><span class="dac-only wst-u">'+String(e.unite).split('/')[0]+'</span>',
               '<button class="wbtn plus" aria-label="Monter la charge" onclick="changeWeight(\''+e.key+'\','+inc+',\''+s.id+'\','+ei+',\''+e.unite+'\')">+</button>')
             +(rg?stp('Reps <span>par s&#xE9;rie</span>',
               '<button class="wbtn minus" aria-label="Une rep de moins" onclick="changeRepGoal(\''+e.key+'\',-1)">−</button>',
-              '<input class="wst-in reps" id="rval-'+e.key+'" type="number" step="1" min="1" inputmode="numeric" aria-label="Reps par s&#xE9;rie" value="'+rg.r+'" onblur="setRepGoalDirect(this,\''+e.key+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/>',
+              '<input class="wst-in reps" id="rval-'+e.key+'" type="number" step="1" min="1" inputmode="numeric" aria-label="Reps par s&#xE9;rie" value="'+rg.r+'" onblur="setRepGoalDirect(this,\''+e.key+'\')" onkeydown="if(event.key===\'Enter\')this.blur()"/><span class="dac-only wst-u">reps</span>',
               '<button class="wbtn plus" aria-label="Une rep de plus" onclick="changeRepGoal(\''+e.key+'\',1)">+</button>'):'')
             +'</div>';
         })()
         +'<div class="weight-date wst-date"><span id="wdate-'+e.key+'">Dernière modif. : '+formatDateFr(DB.weightSetDate[e.key])+'</span>'+(repGoalShown(e.key)?' &#xB7; <span id="rhint-'+e.key+'">'+repGoalHint(e.key,e)+'</span>':'')+'</div>'
         +staleHtml+'</div>'
         +'<div class="rec-top" data-rectop="'+e.key+'">'+recTopHtml(e.key)+'</div>'
+        +(C?'<div class="dac-only dac-rec" data-dacrec="'+e.key+'">'+dacRecHtml(e.key)+'</div>':'')
         +'<div><div class="seclbl">Séries — clique pour cocher</div><div class="srow" id="srow-'+s.id+'-'+ei+'">'+sets+'</div></div>'
         +'<div class="rest-timer" id="timer-'+s.id+'-'+ei+'">'
         +'<div class="rt-circle" id="rtc-'+s.id+'-'+ei+'"><svg width="44" height="44" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/><circle class="fg" cx="22" cy="22" r="18" fill="none" stroke="#71FFB4" stroke-width="3" stroke-dasharray="113" stroke-dashoffset="0" stroke-linecap="round"/></svg></div>'
         +'<div class="rt-info"><div class="rt-label">Repos</div><div class="rt-time" id="rtt-'+s.id+'-'+ei+'">'+formatTime(e.rest)+'</div><div class="rt-msg" id="rtm-'+s.id+'-'+ei+'">Série terminée !</div></div>'
         +'<button class="rt-stop" onclick="stopTimer(\''+s.id+'\','+ei+')">✕</button>'
         +'</div>'
-        +'<div class="cue"><div class="cuelbl">&#x27A1; Cue principal</div><div class="cuetxt">'+e.cue+'</div>'+(e.bless?'<div class="cue-bless">&#x1FA79; '+e.bless+'</div>':'')+'</div>'
-        +'<div><div class="seclbl">Conseils</div><div class="tips">'+tips+'</div></div>'
-        +'<div class="errs"><div class="errlbl">⚠ Erreurs à éviter</div>'+errs+'</div>'
+        +'<div class="cue"><div class="cuelbl">'+(C?'Consigne principale':'&#x27A1; Cue principal')+'</div><div class="cuetxt">'+e.cue+'</div>'+(e.bless?'<div class="cue-bless">&#x1FA79; '+e.bless+'</div>':'')+'</div>'
+        +'<div><div class="seclbl">'+(C?'<span class="dac-ddh">&#xC0; faire</span>':'Conseils')+'</div><div class="tips">'+tips+'</div></div>'
+        +'<div class="errs"><div class="errlbl">'+(C?'<span class="dac-ddh">&#xC0; &#xE9;viter</span>':'⚠ Erreurs à éviter')+'</div>'+errs+'</div>'
         +'</div></div></div></div>';
     }
 
@@ -1420,7 +1426,7 @@ function buildSeances(){
     var bonusBlock='';
     if(bonusExos.length){
       bonusBlock='<button class="bonus-btn" id="bonusbtn-'+s.id+'" onclick="toggleBonus(\''+s.id+'\')">'
-        +'&#x2B50; Exercices bonus <span class="bb-ct">+'+bonusExos.length+'</span><span class="wb-arr">&#x25BE;</span></button>'
+        +(dacOn()?'<span class="dac-bt">Exercices bonus<small>au choix, si tu as le temps</small></span>':'&#x2B50; Exercices bonus ')+'<span class="bb-ct">+'+bonusExos.length+'</span><span class="wb-arr">&#x25BE;</span></button>'
         +'<div class="bonus-body" id="bonusbody-'+s.id+'">'+bonusHtml+'</div>';
     }
 
@@ -1433,6 +1439,66 @@ function buildSeances(){
     panelsDiv.appendChild(panel);
   });
 }
+
+// ══════════════════════════════════════════════════
+// DA « COURANT » — page Séances + fiche d'exo (16/12/2026)
+// Tout ce qui suit ne se voit qu'en Courant (éléments dac-only, styles courant-seances.css).
+// ══════════════════════════════════════════════════
+function dacOn(){ return document.documentElement.classList.contains('da-courant'); }
+// Pastille de charge : en Courant, l'unité dans son propre span (en petit) ; en Actuel, le texte d'origine
+function chipWHtml(w,unite){ return '&#x2696;&#xFE0F; '+w+' '+(dacOn()?'<span class="cw-u">'+unite+'</span>':unite); }
+// Tuiles : « Aujourd'hui » / « hier » / « il y a n j » + nombre d'exos (hors bonus et masqués)
+function dacTilesRefresh(){
+  var els=document.querySelectorAll('[data-dactl]'); if(!els.length) return;
+  var today=todayStr();
+  els.forEach(function(el){
+    var sid=el.getAttribute('data-dactl'), s=DATA.find(function(x){ return x.id===sid; }); if(!s) return;
+    var n=s.exos.filter(function(e){ return !e.hidden&&!e.bonus; }).length;
+    var last=null;
+    (DB.logs||[]).forEach(function(l){ if(l&&l.date&&l.date<=today&&(l.sessions||[]).indexOf(sid)>=0&&(!last||l.date>last)) last=l.date; });
+    var d=last?Math.round((new Date(today+'T12:00:00')-new Date(last+'T12:00:00'))/864e5):null;
+    var when=d===null?'':(d===0?'<span class="dac-today">Aujourd&#x2019;hui</span>':(d===1?'hier':'il y a '+d+'&#xA0;j'));
+    el.innerHTML='<span>'+when+'</span><span>'+n+'&#xA0;exo'+(n>1?'s':'')+'</span>';
+  });
+}
+// Boîte « Meilleure perf » : la 1re du classement (même juge que recTop) — charge + reps de chaque série teintées du ressenti
+function dacRecHtml(key){
+  try{
+    var top=recTop(key,1)[0], d=asExoDef(key); if(!top||!d) return '';
+    var e=d.e, unite=e.unite||'kg', isKg=/kg/.test(unite)&&!e.repTarget;
+    var ws=top.sets.map(function(s){ return s.w!=null?s.w:top.w; }).filter(function(w){ return w!=null; });
+    var big='';
+    if(isKg&&ws.length){ var mn=Math.min.apply(null,ws), mx=Math.max.apply(null,ws);
+      big='<b>'+String(mn===mx?mx:mn+'&#x2192;'+mx).replace(/\./g,',')+'<small>'+unite.split('/')[0]+'</small></b>'; }
+    var HARD={facile:0,ok:1,dur:2,echec:3};
+    var tags=top.sets.map(function(s){
+      var f=s.feel; if(s.feelG&&s.feelD) f=(HARD[s.feelG]||0)>=(HARD[s.feelD]||0)?s.feelG:s.feelD;
+      var F=AS_FEELS.find(function(x){ return x.v===f; });
+      var lbl=F?F.lbl:''; // entités HTML : valables telles quelles dans l'attribut title
+      return '<span class="dac-ft" data-f="'+(F?f:'ok')+'"'+(lbl?' title="'+lbl+'"':'')+'>'+(isKg?s.reps:cntShort(e,s.reps))+'</span>';
+    }).join('');
+    var dt=new Date(top.date+'T12:00:00'), months=['janv.','f&#xE9;vr.','mars','avr.','mai','juin','juil.','ao&#xFB;t','sept.','oct.','nov.','d&#xE9;c.'];
+    var when=dt.getDate()+'&#xA0;'+months[dt.getMonth()]+(top.date.slice(0,4)!==todayStr().slice(0,4)?' '+top.date.slice(0,4):'');
+    return '<div class="dac-rec-h"><span class="dac-rec-ic" aria-hidden="true"></span><span>Meilleure perf</span><em>'+when+'</em></div>'
+      +'<div class="dac-rec-v">'+big+'<div class="dac-tags">'+tags+'</div></div>';
+  }catch(err){ console.warn('dacRecHtml',err); return ''; }
+}
+// Icônes à la place des emoji sur la page Séances (courant.js). À chaque bascule de DA, la page est reconstruite :
+// libellés de la bonne DA, et en Actuel plus aucune icône posée par courant.js.
+(function(){
+  function hook(){
+    if(window.dacAddIcons) dacAddIcons({'🧘':['lotus','#71FFB4'],'🩹':['bandage','#FF9F5A']},{
+      lotus:'<circle cx="12" cy="4.5" r="2"/><path d="M12 7.5v6"/><path d="M5 9.5c2.5 1.5 4.5 2 7 2s4.5-.5 7-2"/><path d="M4 19c2.5-2.5 5-3.5 8-3.5s5.5 1 8 3.5"/><path d="M8 20h8"/>',
+      bandage:'<rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="M10.5 10.5h.01M13.5 13.5h.01M13.5 10.5h.01M10.5 13.5h.01"/>'});
+    if(window.dacAddRoots) dacAddRoots('#view-seances');
+    try{
+      var was=dacOn();
+      new MutationObserver(function(){ var now=dacOn(); if(was!==now){ try{ buildSeances(); renderGymGreet(); }catch(e){ console.warn('Séances (bascule DA)',e); } } was=now; })
+        .observe(document.documentElement,{attributes:true,attributeFilter:['class']});
+    }catch(e){ console.warn('Séances observer',e); }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',hook); else hook();
+})();
 
 function toggleStretch(id){
   var g=document.getElementById('stgrp-'+id);
@@ -1462,6 +1528,7 @@ function toggleEx(sid,idx){
     card.classList.add('open');
     var rt=card.querySelector('[data-rectop]'); if(rt) rt.innerHTML=recTopHtml(rt.getAttribute('data-rectop')); // perfs à jour (séance du jour comprise)
     var lcw=card.querySelector('[data-lc]'); if(lcw) lcw.innerHTML=loadCountHtml(lcw.getAttribute('data-lc'));
+    if(dacOn()){ var dr=card.querySelector('[data-dacrec]'); if(dr) dr.innerHTML=dacRecHtml(dr.getAttribute('data-dacrec')); } // DA Courant
   }
 }
 
@@ -1482,7 +1549,7 @@ function changeWeight(key, delta, sid, ei, unite){
   var wval=document.getElementById('wval-'+key);
   if(wval){ if(wval.tagName==='INPUT') wval.value=nw; else wval.textContent=nw; }
   var chip=document.getElementById('chip-w-'+key);
-  if(chip) chip.innerHTML='&#x2696;&#xFE0F; '+nw+' '+unite;
+  if(chip) chip.innerHTML=chipWHtml(nw,unite);
   var wdate=document.getElementById('wdate-'+key);
   if(wdate) wdate.textContent='Dernière modif. : '+formatDateFr(today);
   var nudge=document.getElementById('nudge-'+key);
@@ -1528,7 +1595,7 @@ function setWeightDirect(input, key, sid, ei, unite){
   else{arr.push({date:today,val:nw});}
   DB.weights[key]=arr; DB.weightSetDate[key]=today; saveDB();
   var chip=document.getElementById('chip-w-'+key);
-  if(chip) chip.innerHTML='&#x2696;&#xFE0F; '+nw+' '+unite;
+  if(chip) chip.innerHTML=chipWHtml(nw,unite);
   var wdate=document.getElementById('wdate-'+key);
   if(wdate) wdate.textContent='Dernière modif. : '+formatDateFr(today);
   var nudge=document.getElementById('nudge-'+key);
@@ -1544,7 +1611,7 @@ function previewWeight(input, key, unite) {
   var v = parseFloat(input.value);
   if (isNaN(v) || v < 0) return;
   var chip = document.getElementById('chip-w-' + key);
-  if (chip) chip.innerHTML = '&#x2696;&#xFE0F; ' + Math.round(v * 2) / 2 + ' ' + unite;
+  if (chip) chip.innerHTML = chipWHtml(Math.round(v * 2) / 2, unite);
 }
 
 function isPR(key,nw,arr){
@@ -2402,7 +2469,7 @@ function editWeightEntry(key, date, input){
   var wval=document.getElementById('wval-'+key);
   if(wval){ if(wval.tagName==='INPUT') wval.value=newCur; else wval.textContent=newCur; }
   var chip=document.getElementById('chip-w-'+key);
-  if(chip){ var ex=findExoIndex(key); if(ex) chip.innerHTML='&#x2696;&#xFE0F; '+newCur+' '+ex.exo.unite; }
+  if(chip){ var ex=findExoIndex(key); if(ex) chip.innerHTML=chipWHtml(newCur,ex.exo.unite); }
   renderWeightChart();
   try{ renderProgressionTable(); renderObjectifs(); }catch(e){}
   showToast('&#x2705; '+formatDateFr(date)+' corrigé : '+nw+' kg');
@@ -2709,7 +2776,7 @@ function switchView(name, btn){
   updateHeaderCtx(name);
   if(name==='accueil'){ renderDashboard(); }
   if(name==='nutrition'){ renderNutrition(); }
-  if(name==='seances'){ renderGymGreet(); }
+  if(name==='seances'){ renderGymGreet(); if(window.dacEnter) dacEnter(newView); } // dacEnter : fondu d'arrivée, Courant seulement
   if(name==='progression'){
     renderHisto();
     try{ renderFreqChart(); }catch(e){ console.warn('[MASSUP] renderFreqChart error:',e); }

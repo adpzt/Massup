@@ -487,7 +487,11 @@ function buildWarmup(sid,t){
       +"<div class=\"ws-time\">"+s.time+"</div></div></div>";
   }).join("");
   return "<button class=\"warmup-btn\" id=\"wubtn-"+sid+"\" onclick=\"toggleWarmup('"+sid+"')\">"
-    +"&#x1F525; Echauffement <span class=\"wb-arr\">&#x25BE;</span></button>"
+    // DA « Courant » (16/12) : « Échauffement » + « 5 min · 4 mouvements » ; Actuel inchangé (page reconstruite à chaque bascule)
+    +((typeof dacOn==='function'&&dacOn())?"<span class=\"dac-bt\">&#xC9;chauffement<small>"
+      +((w.sub.match(/(\d+)\s*min/)||[])[1]?(w.sub.match(/(\d+)\s*min/)[1]+"&#xA0;min &#xB7; "):"")+w.steps.length+" mouvements</small></span>"
+      :"&#x1F525; Echauffement ")
+    +"<span class=\"wb-arr\">&#x25BE;</span></button>"
     +"<div class=\"warmup-body\" id=\"wubody-"+sid+"\">"
     +"<div class=\"warmup-hdr\"><div class=\"warmup-hdr-title\">"+w.title+"</div>"
     +"<div class=\"warmup-hdr-sub\">"+w.sub+"</div></div>"
