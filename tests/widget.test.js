@@ -68,7 +68,7 @@ test("16 h on a planned day announces the session, then celebrates once done", (
 test("rest day evening counts the missing steps", () => {
   const w = buildWidget(base({ now: at("2026-12-16T18:00:00"), health: [{ d: "2026-12-16", k: "steps", v: 5600, updated_at: fresh }] }));
   assert.equal(w.state, "walk");
-  assert.match(w.sub, /2 400/);
+  assert.equal(w.sub, "Environ 25 min"); // 2 400 pas à ~100 pas/min
   assert.equal(w.cards.moment.bar, 0.7);
   assert.deepEqual(w.cards.pas.title, ["Encore", "2 400 pas"]);
   assert.equal(w.steps.v, 5600);
@@ -104,4 +104,18 @@ test("renders each card as a 3x PNG", async () => {
     assert.equal(png.slice(1, 4).toString(), "PNG");
     assert.equal(png.readUInt32BE(16), width);
   }
+});
+
+test("medium widget comes as layers: every text tile stays small enough to be sharp in Scriptable", async () => {
+  const { renderLayers, TILE_MAX } = require("../api/_widget_render");
+  const w = buildWidget(base({ now: at("2026-12-15T17:30:00") }, weighedNoted));
+  const L = await renderLayers(w.cards.moment, 3);
+  assert.equal(Buffer.from(L.bg, "base64").readUInt16BE(0), 0xffd8); // fond JPEG plein cadre
+  const tiles = L.rows.flatMap((r) => (r.c || []).filter((n) => n.k === "img"));
+  assert.ok(tiles.length >= 6);
+  for (const t of tiles) {
+    assert.ok(t.w <= TILE_MAX + 8, "pièce trop large : " + t.w);
+    assert.equal(Buffer.from(t.d, "base64").readUInt32BE(16), Math.round(t.w * 3)); // 1 px image = 1 px écran
+  }
+  for (const r of L.rows) if (r.c) assert.ok(r.c.reduce((s, n) => s + (n.w || n.n || 0), 0) <= 338 - L.pad[1] - L.pad[3], "ligne trop large");
 });
