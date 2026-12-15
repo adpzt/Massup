@@ -312,11 +312,11 @@ var BILAN=(function(){
   }
   // Contenu du shaker (26/11) : chaque élément compte ses jours de la semaine (sur 7). Un « + Shaker » les monte tous ;
   // ici on en monte un seul (ex. un kiwi sans shaker). 27/11 : lait Alpro et collagène « désactivés » jusqu'à « Reçu ».
-  function shakerSubHtml(mon){
+  function shakerSubHtml(mon,only,skip){
     var t=today();
-    var items=[['lait','🥛','Lait Alpro','calcium'],['kiwi','🥝','Kiwi','vitamine C'],['colla','🦴','Collagène','']].map(function(x){
+    var items=[['lait','🥛','Lait Alpro','calcium'],['kiwi','🥝','Kiwi','vitamine C'],['colla','🦴','Collagène','']].filter(function(x){ return (!only||x[0]===only)&&x[0]!==skip; }).map(function(x){
       var on=x[0]==='kiwi'||supplOn(x[0],t); return x.concat([on?nutWeekCount(x[0],mon):null]); });
-    return '<div class="bl-shk" id="blShk">'+items.map(function(x){
+    return '<div class="bl-shk'+(only?' bl-shk--solo':'')+'"'+(only?'':' id="blShk"')+'>'+items.map(function(x){
       var k=x[0], v=x[4], off=v==null, later=off&&supplGot(k)&&supplStartOf(k)>t;
       var lbl=x[2]+(later?' <span class="bl-shk__h">· dès '+supplStartOf(k).slice(8,10)+'/'+supplStartOf(k).slice(5,7)+'</span>':off?' <span class="bl-shk__h">· off</span>':x[3]?' <span class="bl-shk__h">· '+x[3]+'</span>':'');
       var val=off?'':v>0?'<button type="button" class="bl-num bl-shk__v bl-obj__vb'+(v>=supplOkAt(k,7)&&SUPPL_OK5[k]?' is-done':'')+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+x[2]+' : '+v+' sur 7. Toucher pour retirer 1">'+v+u('/7')+'</button>':'<span class="bl-num bl-shk__v is-zero">0'+u('/7')+'</span>';
@@ -374,7 +374,7 @@ var BILAN=(function(){
     if(DAC){
       var by={}; rows.forEach(function(r){ by[r[0]]=r; });
       var kids=function(h){ return '<div class="bl-kids">'+h+'</div>'; };
-      list=one(by.maison)+kids(one(by.vitd)+one(by.zinc))+one(by.shaker)+kids(creaRow(mon)+shakerSubHtml(mon))
+      list=one(by.maison)+kids(one(by.vitd)+one(by.zinc))+one(by.shaker)+kids(creaRow(mon)+shakerSubHtml(mon,null,'kiwi'))+shakerSubHtml(mon,'kiwi')
         +rows.filter(function(r){ return ['maison','zinc','vitd','shaker'].indexOf(r[0])<0; }).map(one).join('');
     } else list=creaRow(mon)+rows.map(one).join('');
     return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'<div id="blObj">'+creaHtml()+list+'</div></section>';

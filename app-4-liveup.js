@@ -980,7 +980,7 @@ function asRenderRestC(x,inter){
   h+='<div class="as-ring dac-ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="54"/>'
     +'<circle id="as-ring-fg" class="fg" cx="60" cy="60" r="54" stroke-dasharray="'+C.toFixed(1)+'" stroke-dashoffset="'+(AS.restTotal?(C*(1-rem/AS.restTotal)).toFixed(1):0)+'" transform="rotate(-90 60 60)"/></svg>'
     +'<div class="dac-ring-in"><b class="as-ring-time" id="as-rest-time">'+formatTime(rem)+'</b><span>'+sub+'</span></div></div>';
-  h+='<div class="dac-acts"><button onclick="asAddRest(30)">+30&#x202F;s</button>'+(inter?'<button onclick="asOneMoreSet()">S&#xE9;ries bonus</button>':'')+'</div>';
+  if(inter) h+='<div class="dac-acts"><button onclick="asOneMoreSet()">S&#xE9;ries bonus</button></div>'; // 16/12 (Adrien) : « +30 s » inutile, retiré en Courant
   var tot=0, done=0;
   AS.exos.forEach(function(e){ var k=(e.sets||[]).length; done+=k; tot+=e.status==='skipped'?k:Math.max(e.n||0,k); });
   if(inter&&nxt){
@@ -2015,6 +2015,12 @@ function asRenderExo(){
     :AS.phase==='rest'?asHeader('Repos',x.name,true)
     :AS.phase==='exorest'?asHeader('Exo termin&#xE9;',_es,true)
     :asHeader(x.name,_es+' &#xB7; '+asElapsedMin()+'&#x202F;min',true);
+  // 16/12 (Adrien) : en Courant, le cardio affiche son mode en haut (Cardio · Mode sèche · Course · Marche)
+  if(asDAC()&&exoIsCardio(x.key)&&(AS.phase==='intro'||AS.phase==='work'||AS.phase==='ask')){
+    var _cm=x.cdc&&x.cdc.m, _pl=x.cardio&&x.cardio.plan;
+    h=asHeader(_cm==='seche'?'Mode s&#xE8;che':_cm==='course'?'Course':_cm==='marche'?'Marche':'Cardio',
+      _cm==='seche'&&_pl&&typeof RUN_PLAN!=='undefined'?'s&#xE9;ance '+_pl.n+' sur '+RUN_PLAN.length:'',false);
+  }
   // Écrans série + timer : tout tient SANS scroll (retour Adrien 02/08)
   var fit=(AS.phase==='work'||AS.phase==='rest'||AS.phase==='exorest');
   // Cardio (19/10, cardio.js) : un seul panneau type de machine + paliers remplace intro, chrono et saisie

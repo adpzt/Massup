@@ -184,3 +184,10 @@ html.da-courant .dac-enter.bl-page>*:nth-child(n+5),html.da-courant .dac-enter>.
 .da-pick{display:flex;gap:4px;padding:3px;border-radius:99px;background:var(--x-track);border:1px solid var(--gb)}
 .da-pick button{flex:1;min-height:40px;border:0;border-radius:99px;background:transparent;color:var(--mut);font:600 14px 'Manrope',system-ui,sans-serif;cursor:pointer}
 .da-pick button.on{background:var(--txt);color:var(--bg)}
+
+/* 16/12 : le kiwi, sorti du Shaker, se présente comme une ligne d'objectif */
+html.da-courant .bl-shk--solo{margin:0;padding:0;border:0;background:none}
+html.da-courant .bl-shk--solo .bl-shk__r{grid-template-columns:30px minmax(0,1fr) 66px 44px;gap:12px;min-height:62px}
+html.da-courant .bl-shk--solo .bl-shk__r>.dai-host{width:30px;height:30px;border-radius:10px}
+html.da-courant .bl-shk--solo .bl-shk__r>.dai-host .dai{width:17px;height:17px}
+html.da-courant .bl-shk--solo .bl-shk__n{font-size:15px}
