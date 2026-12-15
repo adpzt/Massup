@@ -92,16 +92,17 @@ var INTAKE=(function(){
     MF={date:d}; MAN.forEach(function(k){ MF[k]=src&&e[k]>0?e[k]:null; });
     renderManual(true);
   }
-  function manualClose(){ MF=null; var L=$('inManual'); if(L) L.remove(); }
+  function manualClose(){ MF=null; if(dac()) return DACD.unsheet('inManual'); var L=$('inManual'); if(L) L.remove(); }
   // Changer la date : si ce jour a déjà une saisie, on la charge ; sinon on garde les chiffres tapés
   function manualDate(v){ if(!MF||!/^\d{4}-\d{2}-\d{2}$/.test(v||'')||v>today()) return; var e=cache.days[v]||{}; MF.date=v; if(e._m) MAN.forEach(function(k){ MF[k]=e[k]>0?e[k]:null; }); renderManual(false); }
-  function manualSet(k,v){ if(!MF||MAN.indexOf(k)<0) return; var x=parseFloat(String(v).replace(',','.')); MF[k]=x>0?x:null; var h=document.querySelector('#inManual .in-man__calc'); if(h) h.innerHTML=calcTxt(); }
+  function manualSet(k,v){ if(!MF||MAN.indexOf(k)<0) return; var x=parseFloat(String(v).replace(',','.')); MF[k]=x>0?x:null; var h=document.querySelector('#inManual .in-man__calc,#inManual .dcd-calc'); if(h) h.innerHTML=calcTxt(); }
   function calcTxt(){
     if(!(MF.glu>0||MF.prot>0||MF.lip>0)) return 'Les calories peuvent dépasser G · P · L (alcool).';
     var c=Math.round((MF.glu||0)*4+(MF.prot||0)*4+(MF.lip||0)*9);
     return 'G · P · L = <b class="bl-num">'+fmt(c)+'</b> kcal'+(MF.kcal>c+50?' · le reste vient de l’alcool':'');
   }
   function renderManual(fresh){
+    if(dac()) return dcdManual();
     var ov=ensureOv(), L=$('inManual');
     if(!L){ L=document.createElement('div'); L.id='inManual'; L.className='bl-layer'; ov.appendChild(L); }
     var had=!!(cache.days[MF.date]||{})._m;
@@ -251,9 +252,9 @@ var INTAKE=(function(){
     IN.mode='week'; IN.anchor=date||last7().end; IN.selected=null; IN.pickDate=date||null;
     try{ if(typeof closeDayModal==='function') closeDayModal(); }catch(e){}
     var ov=ensureOv(), fresh=!ov.classList.contains('open');
-    ov.classList.add('open'); document.body.style.overflow='hidden'; render(fresh); if(fresh) ov.scrollTop=0; if(fresh&&dac()) DACD.enter(ov); pull(true);
+    ov.classList.add('open'); document.body.style.overflow='hidden'; if(fresh&&dac()&&$('inBody')) $('inBody').innerHTML=''; render(fresh); if(fresh) ov.scrollTop=0; if(fresh&&dac()) DACD.enter(ov); pull(true);
   }
-  function close(){ var ov=$('inOverlay'); if(ov) ov.classList.remove('open'); document.body.style.overflow=''; try{ A.onChange(); }catch(e){} }
+  function close(){ if(dac()&&$('inManual')){ MF=null; $('inManual').remove(); } var ov=$('inOverlay'); if(ov) ov.classList.remove('open'); document.body.style.overflow=''; try{ A.onChange(); }catch(e){} }
   function isOpen(){ var ov=$('inOverlay'); return !!(ov&&ov.classList.contains('open')); }
   function rerender(){ if(isOpen()) render(); }
   function periodData(){
@@ -355,30 +356,76 @@ var INTAKE=(function(){
   // le jour touché, 3 stats en verre. Mêmes données et mêmes gestes (mesure, Semaine | Mois | An, ‹ › et balayage, jour).
   function dac(){ return typeof DACD!=='undefined'&&DACD.on(); }
   var DCD_G={kcal:['#FFB86B','#FF7A3D'],glu:['#9CC8FF','#4D9DFF'],prot:['#7EEBB5','#2FB774'],lip:['#FFCB8A','#E08A2E']};
+  var DCD_C={kcal:'#FF9F5A',glu:'#6FAEF0',prot:'#4CC88A',lip:'#E89A4A'};
+  var DCD_PG={wrap:function(){ return document.querySelector('#inBody .dcd-chart'); },go:function(d){ if(d>0&&periodData().end>=today()) return false; page(d); return true; },peek:dcdPeek};
+  function dfr(d,o){ return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',o).replace(/^./,function(c){ return c.toUpperCase(); }); }
+  function sgn(n){ return (n>=0?'+':'−')+nb(Math.abs(n)); }
+  function dcdChart(){
+    var D=DACD, n=BY[IN.metric], pts=periodData().pts, yr=IN.mode==='year', t=today(), ref=refOf(n), si=!yr&&IN.selected!=null&&pts[IN.selected]?IN.selected:-1;
+    var topv=Math.max(ref*1.15,Math.max.apply(null,[0].concat(pts.map(function(p){ return p.fut||p.v==null?0:p.v; }))));
+    var B=pts.map(function(p,i){ return {h:p.fut||p.v==null?0:Math.max(3,p.v/topv*100),bad:stateOf(n,p.v)==='bad',sel:i===si,now:p.start<=t&&p.end>=t,na:!p.fut&&p.v==null,s:p.start,e:p.end,
+      on:!yr&&!p.fut?'INTAKE._select('+i+')':null,lbl:p.detail+(p.v==null?' · non noté':' · '+fmt(p.v)+' '+n.u)}; });
+    return D.slide(B,pts.map(function(p){ return p.l; }),{goal:ref/topv*100,goalLab:nb(ref),sel:si,selLab:IN.mode==='month'&&si>=0?String(si+1):null});
+  }
+  function dcdPeek(dir){
+    if(dir>0&&periodData().end>=today()) return null;
+    var k={a:IN.anchor,s:IN.selected,p:IN.pickDate}, h;
+    IN.anchor=IN.mode==='week'?addD(monOf(IN.anchor),dir*7):monthStart(IN.anchor,IN.mode==='month'?dir:dir*12); IN.selected=null; IN.pickDate=null;
+    try{ h=dcdChart(); } finally { IN.anchor=k.a; IN.selected=k.s; IN.pickDate=k.p; }
+    return h;
+  }
+  // Panneau commun au jour choisi et aux 15 derniers jours : la mesure en grand, sa jauge, puis les 3 autres
+  function dcdPanel(o){
+    var n=o.n, v=o.get(n.k), tg=v!=null?tagOf(n,v):null, g=DCD_G[n.k]||DCD_G.kcal;
+    var cell=function(k){ var x=BY[k], a=o.get(k), pc=a==null?null:Math.round(a/x.goal*100), over=stateOf(x,a)==='bad'&&x.kind!=='min', ok=stateOf(x,a)==='ok';
+      return '<div class="dcd-mac" style="--c:'+(over?'#FFA94D':DCD_C[k]||DCD_C.kcal)+'"><span>'+x.lbl+'</span><b>'+DACD.num(a==null?'—':nb(a),a==null?null:Math.round(a),'int',o.key+k)+'<small>/'+nb(x.goal)+(x.u==='kcal'?'':NB+x.u)+'</small></b>'
+        +'<div class="dcd-trk"><i style="width:'+(a==null?0:Math.min(100,a/refOf(x)*100)).toFixed(0)+'%"></i></div><em'+(over?' class="over"':'')+'>'+(pc==null?'non noté':pc+NB+'%'+(ok?' ✓':''))+'</em></div>'; };
+    return '<div class="dcd-card dcd-nut" data-dcd-b="'+o.key+'" style="--g1:'+g[0]+';--g2:'+g[1]+'"><div class="dcd-ch"><h3 data-dcd-t="'+o.key+'t">'+o.title+'</h3><small>'+o.meta+'</small>'+(o.close?'<button type="button" class="dcd-ib dcd-ib--sm" onclick="INTAKE._select(-1)" aria-label="Revenir à la moyenne">'+DACD.ico('x')+'</button>':'')+'</div>'
+      +(n.k==='kcal'?'':'<span class="dcd-lab">'+n.lbl+'</span>')
+      +'<div class="dcd-nut__v"><b>'+DACD.num(v==null?'—':nb(v),v==null?null:Math.round(v),'int',o.key+'v')+'<small>/ '+nb(n.goal)+' '+n.u+'</small></b>'+(tg?'<span class="dcd-delta '+(tg[1]==='bl-pos'?'up':tg[1]==='bl-warn'?'dn':'lab')+'">'+tg[0]+'</span>':'')+'</div>'
+      +'<div class="dcd-trk dcd-trk--g"><i style="width:'+(v==null?0:Math.min(100,v/refOf(n)*100)).toFixed(0)+'%"></i></div>'
+      +'<div class="dcd-macs">'+['kcal','glu','prot','lip'].filter(function(k){ return k!==n.k; }).slice(0,3).map(cell).join('')+'</div></div>';
+  }
+  // Le jour touché : tout ce qui est sous le graphique parle de CE jour (Adrien, 16/12)
+  function dcdDay(d,a,pts){
+    var D=DACD, e=day(d), n=BY[IN.metric], now=d===today(), v=e&&e[n.k]>0?e[n.k]:null;
+    var edit=D.list([{lead:'<span class="dcd-chip" style="--c:#A3AAB8">'+D.ico('pencil')+'</span>',n:e&&e._m?'Modifier la saisie':'Saisir ce jour à la main',sub:e&&e._m?'saisi à la main':'remplace Yazio pour ce jour',on:"INTAKE.manual('"+d+"')",ic:'chev'}],'','man');
+    var ttl=dfr(d,{weekday:'long',day:'numeric',month:'long'});
+    if(!e) return '<div class="dcd-card dcd-nut" data-dcd-b="day"><div class="dcd-ch"><h3 data-dcd-t="dayt">'+ttl+'</h3><button type="button" class="dcd-ib dcd-ib--sm" onclick="INTAKE._select(-1)" aria-label="Revenir à la moyenne">'+D.ico('x')+'</button></div><p class="dcd-sub">Rien de noté ce jour-là.</p></div>'+edit;
+    var dv=v!=null&&a.v!=null?Math.round(v-a.v):null, P=e.prot>0?e.prot/bwAt(d):null, rk=pts.filter(function(p){ return !p.fut&&p.v!=null; }), r=rk.filter(function(p){ return p.v>v; }).length+1;
+    return dcdPanel({key:'day',n:n,title:ttl,meta:now?'en cours':e._m?'à la main':'',close:1,get:function(k){ return e[k]>0?e[k]:null; }})
+      +D.stats([['Vs moyenne',dv==null?'—':sgn(dv),dv==null||n.u==='kcal'?'':n.u,dv,'sg'],['Protéines',P==null?'—':String(Math.round(P*10)/10).replace('.',','),P==null?'':'g/kg',P==null?null:Math.round(P*10)/10,'d1'],['Rang',v==null?'—':String(r),v==null?'':'/ '+rk.length,v==null?null:r,'int']])+edit;
+  }
   function dcdHistory(){
     var D=DACD, n=BY[IN.metric], P=periodData(), pts=P.pts, wk=IN.mode==='week', yr=IN.mode==='year', t=today(), g=DCD_G[n.k]||DCD_G.kcal;
-    var title=wk?dshort(P.start)+' → '+dshort(P.end):IN.mode==='month'?new Date(P.start+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }):P.start.slice(0,4);
-    var pick='<label class="bl-pick dcd-pick"><span>'+(n.pick||n.lbl)+'</span><span aria-hidden="true">▾</span>'
+    var title=wk?dshort(P.start)+' – '+dshort(P.end):IN.mode==='month'?dfr(P.start,{month:'long',year:'numeric'}):P.start.slice(0,4);
+    var pick='<label class="dcd-pick" style="--c:'+(DCD_C[n.k]||DCD_C.kcal)+'"><i aria-hidden="true"></i><span>'+(n.pick||n.lbl)+'</span>'+D.ico('down')
       +'<select aria-label="Mesure affichée" onchange="INTAKE._metric(this.value)">'+NUT.map(function(x){ return '<option value="'+x.k+'"'+(x.k===IN.metric?' selected':'')+'>'+(x.pick||x.lbl)+'</option>'; }).join('')+'</select></label>';
     var ctl='<div class="dcd-ctl">'+pick+D.seg([['week','Semaine',wk,"INTAKE._mode('week')"],['month','Mois',IN.mode==='month',"INTAKE._mode('month')"],['year','An',yr,"INTAKE._mode('year')"]],'sm')+'</div>';
-    var a=avg(P.start,P.end<t?P.end:t,n.k), tg=a.v!=null?tagOf(n,a.v):null, ref=refOf(n);
-    var vals=pts.filter(function(p){ return !p.fut&&p.v!=null; });
-    var topv=Math.max(ref*1.15,Math.max.apply(null,[0].concat(vals.map(function(p){ return p.v; }))));
-    var B=pts.map(function(p,i){ return {h:p.fut||p.v==null?0:Math.max(2,p.v/topv*100),bad:stateOf(n,p.v)==='bad',sel:!yr&&i===IN.selected,na:!p.fut&&p.v==null,
-      on:!yr&&!p.fut?'INTAKE._select('+i+')':null,lbl:p.detail+(p.v==null?' · non noté':' · '+fmt(p.v)+' '+n.u)}; });
-    var L=pts.map(function(p,i){ return IN.mode==='month'&&i===IN.selected?String(Number(p.start.slice(8,10))):p.l; });
-    var hero='<div class="dcd-card dcd-hero" style="--g1:'+g[0]+';--g2:'+g[1]+'">'
-      +'<div class="dcd-hero__h"><span class="dcd-lab">Moyenne · '+(wk?'semaine':yr?'année':'mois')+(n.k==='kcal'?'':' · '+n.lbl.toLowerCase())+'</span></div>'
+    var a=avg(P.start,P.end<t?P.end:t,n.k), tg=a.v!=null?tagOf(n,a.v):null, vals=pts.filter(function(p){ return !p.fut&&p.v!=null; });
+    var out=ctl+D.hero('<div class="dcd-hero__h"><span class="dcd-lab">Moyenne · '+(wk?'semaine':yr?'année':'mois')+(n.k==='kcal'?'':' · '+n.lbl.toLowerCase())+'</span></div>'
       +'<div class="dcd-hero__v">'+D.big(a.v==null?'—':nb(a.v),a.v==null?null:Math.round(a.v),'int',a.v==null?'':n.u)
-      +(tg?'<span class="dcd-delta '+(tg[1]==='bl-pos'?'up':tg[1]==='bl-warn'?'dn':'lab')+'">'+tg[0]+' <small>'+(n.kind==='min'?'de ':n.kind==='max'?'max ':'cible ')+nb(n.goal)+'</small></span>':'')+'</div>'
-      +'<div class="in-swipe dcd-chart"><div class="dcd-slide">'+D.bars(B,{goal:ref/topv*100,goalLab:(n.kind==='min'?'':'max ')+nb(ref)})+D.axis(L,yr?-1:IN.selected)+'</div></div>'
-      +D.nav(title,'INTAKE._page(-1)','INTAKE._page(1)',P.end<t)+'</div>';
-    var sel=!yr&&IN.selected!=null&&pts[IN.selected]?'<div class="dcd-card dcd-day">'+dayHtml(pts[IN.selected].start)+'</div>':'';
+      +(tg?'<span class="dcd-delta '+(tg[1]==='bl-pos'?'up':tg[1]==='bl-warn'?'dn':'lab')+'" data-dcd-t="dl">'+tg[0]+' <small>'+(n.kind==='min'?'de ':n.kind==='max'?'max ':'cible ')+nb(n.goal)+'</small></span>':'')+'</div>'
+      +D.chart(dcdChart(),'in-swipe')+D.nav(title,'INTAKE._page(-1)','INTAKE._page(1)',P.end<t),'--g1:'+g[0]+';--g2:'+g[1]);
+    if(!yr&&IN.selected!=null&&pts[IN.selected]) return out+dcdDay(pts[IN.selected].start,a,pts);
     var past=pts.filter(function(p){ return !p.fut&&p.start<=t; }).length, ok=vals.filter(function(p){ return stateOf(n,p.v)==='ok'; }).length;
-    var hi=vals.length?Math.max.apply(null,vals.map(function(p){ return p.v; })):null;
-    var st=D.stats([[yr?'Mois notés':'Jours notés',String(vals.length),'/ '+past],[n.kind==='min'?'Objectif tenu':n.kind==='max'?'Sous le max':'Dans la cible',String(ok),'/ '+vals.length],
-      [yr?'Meilleur mois':'Plus haut',hi==null?'—':nb(hi),hi==null||n.u==='kcal'?'':n.u]]);
-    return ctl+hero+sel+st;
+    var hi=vals.length?Math.max.apply(null,vals.map(function(p){ return p.v; })):null, w=last15(), c15=avg(w.start,w.end,'kcal');
+    out+=D.stats([[yr?'Mois notés':'Jours notés',String(vals.length),'/ '+past,vals.length,'int'],[n.kind==='min'?'Objectif tenu':n.kind==='max'?'Sous le max':'Dans la cible',String(ok),'/ '+vals.length,ok,'int'],
+      [yr?'Meilleur mois':'Plus haut',hi==null?'—':nb(hi),hi==null||n.u==='kcal'?'':n.u,hi==null?null:Math.round(hi),'int']]);
+    out+=dcdPanel({key:'d15',n:BY.kcal,title:'15 derniers jours',meta:c15.n+'/15 notés',get:function(k){ return avg(w.start,w.end,k).v; }});
+    if(_status==='err') out+='<div class="bl-errbar dcd-err" data-dcd-b="err">La synchro Yazio a échoué · réessaie avec ↻ sur le Bilan</div>';
+    return out+D.list([{lead:'<span class="dcd-chip" style="--c:#A3AAB8">'+D.ico('pencil')+'</span>',n:'Saisir une journée à la main',sub:'si Yazio n’a rien envoyé',on:'INTAKE.manual()',ic:'chev'},
+      {lead:'<span class="dcd-chip" style="--c:#FF9F5A">'+D.ico('pot')+'</span>',n:'Cuisine',sub:'plats de la semaine',on:'INTAKE.close();nutriAOpen()',ic:'chev'}],'','liens');
+  }
+  // Feuille « Saisie à la main » (mêmes champs, mêmes contrôles que la version actuelle)
+  function dcdManual(){
+    var D=DACD, t=today(), had=!!(cache.days[MF.date]||{})._m, d=MF.date;
+    var f=function(k,l,u){ return D.field({lbl:l,unit:u,val:MF[k]>0?String(MF[k]).replace('.',','):'',on:"INTAKE._manSet('"+k+"',this.value)",c:DCD_C[k],ph:'0',big:k==='kcal'}); };
+    D.sheet(ensureOv(),'inManual','Saisie à la main',D.dayNav(d===t?'Aujourd’hui':d===addD(t,-1)?'Hier · '+new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'}):dfr(d,{weekday:'long',day:'numeric',month:'long'}),"INTAKE._manDate('"+addD(d,-1)+"')",d<t?"INTAKE._manDate('"+addD(d,1)+"')":'',{val:d,max:t,on:'INTAKE._manDate(this.value)'})
+      +f('kcal','Calories','kcal')+'<div class="dcd-fields">'+f('glu','Glucides','g')+f('prot','Protéines','g')+f('lip','Lipides','g')+'</div>'
+      +'<p class="dcd-sub dcd-sheet__p dcd-calc" aria-live="polite">'+calcTxt()+'</p><p class="dcd-sub dcd-sheet__p">Remplace Yazio pour ce jour-là, partout dans l’app.</p>'
+      +'<button type="button" class="dcd-cta" onclick="INTAKE._manSave()">Enregistrer</button>'
+      +(had?'<button type="button" class="dcd-cta dcd-cta--gh" onclick="INTAKE._manClear()">Revenir aux données Yazio</button>':''),'INTAKE._manClose()');
   }
   function dshort(s){ return new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); }
   function topBar(){
@@ -392,11 +439,9 @@ var INTAKE=(function(){
     if(!Object.keys(cache.days).length){
       h+='<section class="bl-sec"><div class="bl-empty"><span class="bl-empty__t">Rien reçu de Yazio</span><span>Touche ↻ en haut du Bilan.</span></div></section>';
     } else {
-      if(dac()){ // DA Courant (16/12) : gabarit des détails du Bilan — mêmes blocs, liens en liste
-        h+='<section class="in-history dcd-h">'+historyHtml()+'</section>'+fifteenHtml();
-        if(_status==='err') h+='<div class="bl-errbar dcd-err">La synchro Yazio a échoué · réessaie avec ↻ sur le Bilan</div>';
-        h+=DACD.list([{lead:'<span class="dcd-chip" style="--c:#A3AAB8">'+DACD.ico('pencil')+'</span>',n:'Saisir une journée à la main',sub:'si Yazio n’a rien envoyé',on:'INTAKE.manual()',ic:'chev'},
-          {lead:'<span class="dcd-chip" style="--c:#FF9F5A">'+DACD.ico('pot')+'</span>',n:'Cuisine',sub:'plats de la semaine',on:'INTAKE.close();nutriAOpen()',ic:'chev'}]);
+      if(dac()){ // DA Courant (16/12) : gabarit des détails du Bilan ; page déjà là → on n'anime que la différence
+        var hist=body.querySelector('.in-history.dcd-h'); if(hist&&!fresh){ DACD.swap(hist,dcdHistory()); bindSwipe(); return; }
+        h+='<section class="in-history dcd-h">'+dcdHistory()+'</section>';
         body.className='bl-page dcd-page'+(fresh?' bl-screen-in':''); body.innerHTML=h; bindSwipe(); return;
       }
       h+='<section class="bl-sec in-history">'+historyHtml()+'</section>'+fifteenHtml();
@@ -410,9 +455,10 @@ var INTAKE=(function(){
   }
   function updateHistory(){
     var el=document.querySelector('#inBody .in-history'); if(!el) return render();
-    el.innerHTML=historyHtml(); bindSwipe();
+    if(dac()) DACD.swap(el,dcdHistory()); else el.innerHTML=historyHtml(); bindSwipe();
   }
   function bindSwipe(){
+    if(dac()) return DACD.pager(DCD_PG);
     var wrap=document.querySelector('#inBody .in-swipe'); if(!wrap) return;
     wrap.addEventListener('pointerdown',function(e){ IN.touchX=e.clientX; IN.touchY=e.clientY; });
     wrap.addEventListener('pointerup',function(e){
@@ -431,6 +477,7 @@ var INTAKE=(function(){
   }
   function setMode(m){
     if(['week','month','year'].indexOf(m)<0) return;
+    if(dac()&&IN.selected!=null&&IN.mode!=='year'){ var sp=periodData().pts[IN.selected]; if(sp) IN.anchor=sp.start; } // Courant : la période garde le jour choisi
     IN.mode=m; IN.selected=null; updateHistory();
   }
   function setMetric(k,scroll){
@@ -473,5 +520,5 @@ var INTAKE=(function(){
   return {capOf:capOf,capVal:capVal,PROT_CAP_GKG:PROT_CAP_GKG,init:init,ready:function(){ return _status==='ok'; },syncAt:function(){ return cache.syncAt||0; },complete:complete,renderCard:renderCard,open:open,close:close,refresh:refresh,pull:pull,day:day,val:val,avg:avg,last7:last7,last15:last15,NUT:NUT,syncGoals:syncGoals,
     dayCardHtml:dayCardHtml,days:function(){ return cache.days; },
     manual:manualOpen,saveManual:saveManual,_manSet:manualSet,_manDate:manualDate,_manSave:manualSave,_manClear:manualClear,_manClose:manualClose,
-    _metric:setMetric,_mode:setMode,_select:select,_page:page};
+    _metric:setMetric,_mode:setMode,_select:select,_page:function(d){ if(dac()) DACD.turn(DCD_PG,d); else page(d); }};
 })();

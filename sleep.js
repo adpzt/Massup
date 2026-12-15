@@ -117,13 +117,14 @@ var SLEEP=(function(){
     el.innerHTML=cardHtml();
   }
   function open(){
-    range=7;selectedDate=currentNight();endKey=null;
+    range=7;selectedDate=currentNight();endKey=null;picked=false;
     var ov=$('sleepOverlay');
     if(!ov){ov=document.createElement('div');ov.id='sleepOverlay';ov.className='as-overlay st-overlay st-overlay-adrien slp-overlay';ov.innerHTML='<div class="as-frame" aria-hidden="true"></div><div class="as-body" id="sleepBody"></div>';document.body.appendChild(ov);}
+    if(dac()&&$('sleepBody')) $('sleepBody').innerHTML='';
     ov.classList.add('open');document.body.style.overflow='hidden';renderOpen();
     if(dac()) DACD.enter(ov); // Courant : barres qui poussent, chiffres qui montent (une fois, à l'ouverture)
   }
-  function close(){var ov=$('sleepOverlay');if(ov)ov.classList.remove('open');document.body.style.overflow='';}
+  function close(){if($('slpDcdSheet'))$('slpDcdSheet').remove();var ov=$('sleepOverlay');if(ov)ov.classList.remove('open');document.body.style.overflow='';}
   function historyHtml(){
     if(dac()) return dcdHistory();
     var end=endKey||currentNight(), items=history(range,end),s=summary(items),idx=items.findIndex(function(x){return x.date===selectedDate;});
@@ -167,7 +168,10 @@ var SLEEP=(function(){
   function renderOpen(){
     var ov=$('sleepOverlay'),body=$('sleepBody');if(!ov||!ov.classList.contains('open')||!body)return;
     var sel=record(selectedDate||currentNight());
-    if(dac()){ body.innerHTML=dcdPage(sel); bindSwipe(); return; }
+    if(dac()){ // Courant : page déjà là → on ne remplace que le contenu, en animant la différence
+      var hist=body.querySelector('.slp-history.dcd-h'); if(hist) DACD.swap(hist,dcdHistory()); else body.innerHTML=dcdPage();
+      bindSwipe(); return;
+    }
     body.innerHTML='<div class="as-hdr st-header"><div class="as-hdr-left"><button class="as-exit st-exit" onclick="SLEEP.close()" title="Fermer" aria-label="Fermer">&#x2715;</button></div>'
       +'<div class="as-hdr-mid"><div class="as-hdr-title">&#x1F319; Sommeil</div><div class="as-hdr-sub">objectif : 7 &#xE0; 9 h par nuit</div></div><div class="as-hdr-right"></div></div>'
       +'<div class="as-scroll st-scroll st-scroll-modern"><div class="wn-card st-history slp-history">'+historyHtml()+'</div>'+adviceHtml()
@@ -183,62 +187,84 @@ var SLEEP=(function(){
   // Moyenne en dégradé violet + barres (ligne des 7 h en pointillés), 3 stats en verre, horaires des 7 dernières nuits
   // sur 23 h → 11 h, liste des nuits. Mêmes données, mêmes gestes (barre touchée, 7 | 30 nuits, ‹ › et balayage, saisie).
   function dac(){ return typeof DACD!=='undefined'&&DACD.on(); }
+  var picked=false; // Courant : une nuit est choisie (sinon tout montre la moyenne de la période)
+  var DCD_PG={wrap:function(){ var b=$('sleepBody'); return b&&b.querySelector('.dcd-chart'); },go:page,peek:dcdPeek};
+  function dcdChart(end){
+    var D=DACD, items=history(range,end), si=picked?items.findIndex(function(x){return x.date===selectedDate;}):-1, cn=currentNight();
+    var maxM=Math.max(600,Math.max.apply(null,[0].concat(items.map(function(x){return x.minutes||0;}))));
+    var B=items.map(function(x,i){ return {h:x.minutes==null?0:x.minutes/maxM*100,bad:x.minutes!=null&&x.minutes<420,sel:i===si,now:x.date===cn,na:x.minutes==null,s:x.date,e:x.date,
+      on:"SLEEP._select('"+x.date+"')",lbl:nightLabel(x.date,{weekday:'long',day:'numeric',month:'long'})+' : '+(x.minutes==null?'non renseignée':fmtDuration(x.minutes))}; });
+    var L=items.map(function(x,i){ return items.length<=7?fmtDate(x.date,{weekday:'short'}).replace('.',''):((items.length-1-i)%7===0?fmtDate(x.date,{day:'numeric'}):''); });
+    return D.slide(B,L,{goal:420/maxM*100,goalLab:'7 h',sel:si,selLab:range>7&&si>=0?fmtDate(items[si].date,{day:'numeric'}):null});
+  }
+  function dcdPeek(dir){
+    if(!canPage(dir)) return null;
+    var nx=addDays(endKey||currentNight(),dir*range), k=picked, h; if(nx>currentNight()) nx=currentNight();
+    picked=false; try{ h=dcdChart(nx); } finally { picked=k; }
+    return h;
+  }
   function dcdHistory(){
     var D=DACD, end=endKey||currentNight(), items=history(range,end), s=summary(items), idx=items.findIndex(function(x){return x.date===selectedDate;});
-    if(idx<0){idx=items.length-1;selectedDate=items[idx].date;}
-    var selected=items[idx], valid=items.filter(function(x){return x.minutes!=null;});
+    if(idx<0){ idx=items.length-1; selectedDate=items[idx].date; picked=false; }
+    var sel=picked?items[idx]:null, valid=items.filter(function(x){return x.minutes!=null;});
     var beds=valid.map(function(x){return rel(x.data.bed);}).filter(function(v){return v!=null;});
     var bedAvg=beds.length?beds.reduce(function(a,v){return a+v;},0)/beds.length:null;
     var wakeAvg=valid.length?valid.reduce(function(a,x){return a+rel(x.data.bed)+x.minutes;},0)/valid.length:null;
     var spread=beds.length>1?Math.round(Math.sqrt(beds.reduce(function(a,v){return a+(v-bedAvg)*(v-bedAvg);},0)/beds.length)):null;
     var inZone=items.filter(function(x){ return durCls(x.minutes)==='good'; }).length;
     var prev=summary(history(range,addDays(end,-range))), dl=s.avg!=null&&prev.avg!=null?Math.round(s.avg-prev.avg):null;
-    var maxM=Math.max(600,Math.max.apply(null,[0].concat(valid.map(function(x){return x.minutes;}))));
-    var B=items.map(function(x,i){ return {h:x.minutes==null?0:x.minutes/maxM*100,bad:x.minutes!=null&&x.minutes<420,sel:i===idx,na:x.minutes==null,
-      on:"SLEEP._select('"+x.date+"')",lbl:nightLabel(x.date,{weekday:'long',day:'numeric',month:'long'})+' : '+(x.minutes==null?'non renseignée':fmtDuration(x.minutes))}; });
-    var L=items.map(function(x,i){ return items.length<=7?fmtDate(x.date,{weekday:'short'}).replace('.',''):((items.length-1-i)%7===0?fmtDate(x.date,{day:'numeric'}):''); });
-    var sb=rel(selected.data.bed), sc=durCls(selected.minutes);
-    var hero='<div class="dcd-card dcd-hero">'
-      +'<div class="dcd-hero__h"><span class="dcd-lab">Moyenne · '+range+' nuits</span>'+D.seg([[7,'7 nuits',range===7,'SLEEP._range(7)'],[30,'30 nuits',range===30,'SLEEP._range(30)']],'sm')+'</div>'
+    var wd={weekday:'short',day:'numeric'}, row='', st;
+    if(sel){ // « Nuit du … au … », ses heures à droite ; les 3 bulles deviennent celles de cette nuit
+      var sb=rel(sel.data.bed), sc=durCls(sel.minutes), has=sel.minutes!=null&&sb!=null, dv=has&&s.avg!=null?sel.minutes-s.avg:null;
+      row='<div class="dcd-sel" data-dcd-b="sel"><span class="dcd-sel__n"><span data-dcd-t="seln">'+nightLabel(sel.date,wd)+'</span><small class="slp-v '+sc+'">'+(has?DUR_LBL[sc]:'Nuit non renseignée')+'</small></span>'
+        +(has?'<b class="dcd-sel__v">'+D.num(D.fmt(sel.minutes,'hm'),sel.minutes,'hm','sel')+'</b>':'<button type="button" class="dcd-pill" onclick="SLEEP._dcdEdit(\''+sel.date+'\')">Noter</button>')+'</div>';
+      st=D.stats([['Coucher',has?hhmm(sb):'—','',has?sb:null,'clk'],['Lever',has?hhmm(sb+sel.minutes):'—','',has?sb+sel.minutes:null,'clk'],
+        ['Vs moyenne',dv==null?'—':(dv>=0?'+':'−')+Math.abs(dv),dv==null?'':'min',dv,'sg']]);
+    } else st=D.stats([['Coucher moyen',bedAvg==null?'—':hhmm(bedAvg),'',bedAvg==null?null:Math.round(bedAvg),'clk'],['Lever moyen',wakeAvg==null?'—':hhmm(wakeAvg),'',wakeAvg==null?null:Math.round(wakeAvg),'clk'],['Zone 7-9 h',String(inZone),'/ '+items.length,inZone,'int']]);
+    var hero=D.hero('<div class="dcd-hero__h"><span class="dcd-lab">Moyenne · '+range+' nuits</span>'+D.seg([[7,'7 nuits',range===7,'SLEEP._range(7)'],[30,'30 nuits',range===30,'SLEEP._range(30)']],'sm')+'</div>'
       +'<div class="dcd-hero__v">'+D.big(s.avg==null?'—':D.fmt(s.avg,'hm'),s.avg,'hm')
-      +(dl!=null?'<span class="dcd-delta '+(dl>=0?'up':'dn')+'">'+(dl>=0?'+':'−')+Math.abs(dl)+' min <small>vs '+(range===7?'sem.':'mois')+' préc.</small></span>':'')+'</div>'
-      +'<div class="dcd-chart dcd-slide">'+D.bars(B,{goal:420/maxM*100,goalLab:'7 h'})+D.axis(L,idx)+'</div>'
-      +D.nav(fmtDate(items[0].date)+' – '+fmtDate(addDays(end,1)),'SLEEP._pageBtn(-1)','SLEEP._pageBtn(1)',end<currentNight())
-      +'<div class="dcd-sel"><span class="dcd-sel__n">'+nightLabel(selected.date,{weekday:'short',day:'numeric',month:'short'})
-      +'<small>'+(selected.minutes!=null&&sb!=null?hhmm(sb)+' → '+hhmm(sb+selected.minutes)+' · '+DUR_LBL[sc]:'Nuit non renseignée')+'</small></span>'
-      +'<b class="dcd-sel__v slp-v '+sc+'">'+(selected.minutes==null?'—':D.fmt(selected.minutes,'hm'))+'</b></div></div>';
-    var st=D.stats([['Coucher',bedAvg==null?'—':hhmm(bedAvg)],['Lever',wakeAvg==null?'—':hhmm(wakeAvg)],['Dans la zone',String(inZone),'/ '+items.length]]);
-    // Horaires : les 7 dernières nuits de la fenêtre, de 23 h (rel 300) à 11 h (rel 1020)
-    var H0=300, SPAN=720, last=items.slice(-7);
-    var hr='<div class="dcd-card dcd-hrs"><div class="dcd-ch"><span class="dcd-chip">'+D.ico('moon')+'</span><h3>Horaires</h3><small>'+(spread==null?'7 dernières nuits':'coucher ± '+spread+' min')+'</small></div>'
-      +last.map(function(x,i){ var b=rel(x.data.bed), bar='';
-        if(x.minutes!=null&&b!=null){ var a=Math.max(0,Math.min(1,(b-H0)/SPAN)), z=Math.max(a,Math.min(1,(b+x.minutes-H0)/SPAN));
-          bar='<i class="'+(x.minutes<420?'bad':'')+'" style="left:'+(a*100).toFixed(1)+'%;width:'+((z-a)*100).toFixed(1)+'%;--i:'+i+'"></i>'; }
-        return '<div class="dcd-hr"><span>'+fmtDate(x.date,{weekday:'short'})+'</span><span class="dcd-hr__t">'+bar+'</span></div>'; }).join('')
-      +'<div class="dcd-hax" aria-hidden="true"><span>23 h</span><span>1 h</span><span>3 h</span><span>5 h</span><span>7 h</span><span>9 h</span><span>11 h</span></div></div>';
+      +(dl!=null?'<span class="dcd-delta '+(dl>=0?'up':'dn')+'" data-dcd-t="dl">'+(dl>=0?'+':'−')+Math.abs(dl)+' min <small>vs '+(range===7?'sem.':'mois')+' préc.</small></span>':'')+'</div>'
+      +D.chart(dcdChart(end))+D.nav(fmtDate(items[0].date)+' – '+fmtDate(addDays(end,1)),'SLEEP._pageBtn(-1)','SLEEP._pageBtn(1)',end<currentNight())+row);
+    // Horaires : 7 nuits de la fenêtre (celles autour de la nuit choisie), de 23 h (rel 300) à 11 h (rel 1020).
+    // Une ligne touchée = la nuit choisie : sa barre grossit et porte ses heures de coucher et de lever.
+    var H0=300, SPAN=720, i0=Math.max(0,Math.min(items.length-7,sel?idx-3:items.length-7)); if(sel&&idx>=items.length-7) i0=items.length-7;
+    var hr='<div class="dcd-card dcd-hrs'+(sel?' has-sel':'')+'" data-dcd-b="hrs"><div class="dcd-ch"><span class="dcd-chip">'+D.ico('moon')+'</span><h3>Horaires</h3><small>'+(spread==null?'7 nuits':'coucher ± '+spread+' min')+'</small></div><div class="dcd-hrs__g">'
+      +items.slice(i0,i0+7).map(function(x,i){ var b=rel(x.data.bed), bar='', on=sel&&x.date===sel.date;
+        if(x.minutes!=null&&b!=null){ var a=Math.max(0,Math.min(1,(b-H0)/SPAN)), z=Math.max(a,Math.min(1,(b+x.minutes-H0)/SPAN)), tx='<em>'+hhmm(b)+'</em><em>'+hhmm(b+x.minutes)+'</em>', thin=z-a<.3;
+          bar='<i class="'+(x.minutes<420?'bad':'')+'" style="left:'+(a*100).toFixed(1)+'%;width:'+((z-a)*100).toFixed(1)+'%;--i:'+i+'">'+(on&&!thin?tx:'')+'</i>'
+            +(on&&thin?'<span class="dcd-hr__o" style="'+(z<.6?'left:calc('+(z*100).toFixed(1)+'% + 6px)':'right:calc('+((1-a)*100).toFixed(1)+'% + 6px)')+'">'+hhmm(b)+' → '+hhmm(b+x.minutes)+'</span>':''); }
+        return '<button type="button" class="dcd-hr'+(on?' sel':'')+'" onclick="SLEEP._select(\''+x.date+'\')" aria-pressed="'+(!!on)+'" aria-label="'+nightLabel(x.date,{weekday:'long',day:'numeric'})+(x.minutes!=null&&b!=null?' : '+hhmm(b)+' à '+hhmm(b+x.minutes):' : non renseignée')+'"><span>'+fmtDate(x.date,{weekday:'short'})+'</span><span class="dcd-hr__t">'+bar+'</span></button>'; }).join('')
+      +'</div><div class="dcd-hax" aria-hidden="true"><span>23 h</span><span>1 h</span><span>3 h</span><span>5 h</span><span>7 h</span><span>9 h</span><span>11 h</span></div></div>';
     var rows=items.slice().reverse().map(function(x){ var b=rel(x.data.bed), n=x.date===currentNight()?'Cette nuit':fmtDate(x.date,{weekday:'long',day:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); });
-      return {n:n,sub:x.minutes!=null&&b!=null?hhmm(b)+' → '+hhmm(b+x.minutes):'non renseignée',v:x.minutes==null?'—':D.fmt(x.minutes,'hm'),bad:x.minutes!=null&&x.minutes<420,
+      return {n:n,sub:x.minutes!=null&&b!=null?hhmm(b)+' → '+hhmm(b+x.minutes):'non renseignée',v:x.minutes==null?'—':D.fmt(x.minutes,'hm'),bad:x.minutes!=null&&x.minutes<420,sel:!!(sel&&x.date===sel.date),
         on:"SLEEP._dcdEdit('"+x.date+"')",ic:'pencil'}; });
-    return hero+st+hr+D.list(rows);
+    return hero+st+hr+D.list(rows,'','nuits')+adviceHtml();
   }
-  function dcdPage(sel){
-    return DACD.top('Sommeil',{close:'SLEEP.close()',sub:'objectif : 7 à 9 h par nuit',plus:"SLEEP._dcdEdit('"+currentNight()+"')",plusLbl:'Noter une nuit'})
-      +'<div class="as-scroll st-scroll dcd-scroll"><div class="slp-history dcd-h">'+dcdHistory()+'</div>'+adviceHtml()
-      +'<details class="dcd-card dcd-fold slp-manual" id="slpDcdEdit"><summary>Modifier une nuit <small>('+fmtDate(sel.date,{weekday:'short',day:'numeric',month:'short'})+')</small></summary>'
-      +'<p class="dcd-sub">Touche une barre ou une nuit pour la choisir. Heures saisies à la main : une estimation, pas une mesure.</p>'
-      +'<div class="slp-times"><label>Couché<input id="slp-edit-bed" type="time" value="'+validTime(sel.data.bed)+'"></label>'
-      +'<label>Levé<input id="slp-edit-wake" type="time" value="'+validTime(sel.data.wake)+'"></label>'
-      +'<button type="button" class="slp-save" onclick="SLEEP._saveSelected()">OK</button></div></details>'
-      +'</div>';
+  function dcdPage(){
+    return DACD.top('Sommeil',{close:'SLEEP.close()',sub:'objectif : 7 à 9 h par nuit',plus:'SLEEP._dcdEdit()',plusLbl:'Noter une nuit'})
+      +'<div class="as-scroll st-scroll dcd-scroll"><div class="slp-history dcd-h">'+dcdHistory()+'</div></div>';
   }
-  // Une nuit de la liste (ou +) : elle devient la nuit choisie et la saisie s'ouvre
+  // Feuille « Modifier une nuit » : depuis +, une nuit de la liste ou « Noter »
+  var EK=null;
   function dcdEdit(key){
-    selectedDate=key; renderOpen();
-    var d=$('slpDcdEdit'); if(!d) return; d.open=true;
-    try{ d.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ d.scrollIntoView(); }
+    key=key||(picked?selectedDate:currentNight()); if(key>currentNight()) return;
+    EK=key; var d=record(key).data;
+    DACD.sheet($('sleepOverlay'),'slpDcdSheet',record(key).minutes==null?'Noter une nuit':'Modifier une nuit',
+      DACD.dayNav(nightLabel(key,{weekday:'short',day:'numeric'}),"SLEEP._dcdEdit('"+addDays(key,-1)+"')",key<currentNight()?"SLEEP._dcdEdit('"+addDays(key,1)+"')":'')
+      +'<div class="dcd-times">'+DACD.time({id:'slp-edit-bed',lbl:'Coucher',val:validTime(d.bed),on:'SLEEP._dcdLive()'})+DACD.time({id:'slp-edit-wake',lbl:'Lever',val:validTime(d.wake),on:'SLEEP._dcdLive()'})+'</div>'
+      +'<div class="dcd-dur" id="slpDcdDur" aria-live="polite"></div>'
+      +'<button type="button" class="dcd-cta" onclick="SLEEP._dcdSave()">Enregistrer</button>','SLEEP._dcdClose()');
+    dcdLive();
   }
-  function select(key){selectedDate=key;renderOpen();}
-  function setRange(n){if(n!==7&&n!==30)return;range=n;selectedDate=currentNight();endKey=null;renderOpen();}
+  function dcdLive(){ var b=$('slp-edit-bed'),w=$('slp-edit-wake'),o=$('slpDcdDur'); if(!b||!w||!o) return; var m=duration(b.value,w.value), c=durCls(m);
+    o.innerHTML=m==null?'<span>Touche une heure pour la régler</span>':'<b>'+DACD.fmt(m,'hm')+'</b><span class="slp-v '+c+'">'+DUR_LBL[c]+'</span>'; }
+  function dcdSave(){ var b=$('slp-edit-bed'),w=$('slp-edit-wake'); if(!b||!w||!EK) return; if(!saveNight(EK,b.value,w.value)) return; dcdClose(); if(A&&A.toast) A.toast('✓ Nuit enregistrée'); }
+  function dcdClose(){ EK=null; DACD.unsheet('slpDcdSheet'); }
+  function select(key){
+    if(dac()){ picked=!(picked&&selectedDate===key); selectedDate=key; renderOpen(); return; } // second appui = retour à la moyenne
+    selectedDate=key;renderOpen();
+  }
+  function setRange(n){if(n!==7&&n!==30)return;range=n;selectedDate=currentNight();endKey=null;picked=false;renderOpen();}
   // ── Remonter dans le temps (13/12, Adrien : « pouvoir aller à gauche comme pour les pas », avec transition) ──
   // Fenêtre glissante de 7 ou 30 nuits ; ‹ › et le balayage reculent/avancent d'une fenêtre entière.
   function canPage(dir){ return !(dir>0&&(endKey||currentNight())>=currentNight()); }
@@ -246,16 +272,16 @@ var SLEEP=(function(){
     if(!canPage(dir)) return false;
     var cur=endKey||currentNight(), nx=addDays(cur,dir*range);
     if(nx>=currentNight()) nx=currentNight();
-    endKey=nx===currentNight()?null:nx; selectedDate=nx;
+    endKey=nx===currentNight()?null:nx; selectedDate=nx; picked=false;
     var b=$('sleepBody'), el=b&&b.querySelector('.slp-history'), sc=b&&b.querySelector('.as-scroll'), top=sc?sc.scrollTop:0;
-    if(el){ el.innerHTML=historyHtml(); bindSwipe(); } else renderOpen();
+    if(el&&dac()) renderOpen(); else if(el){ el.innerHTML=historyHtml(); bindSwipe(); } else renderOpen();
     if(sc) sc.scrollTop=top;
     return true;
   }
-  function chartEl(){ var b=$('sleepBody'); return b&&b.querySelector('.slp-chart3,.dcd-slide'); } // .dcd-slide : DA Courant
-  function bindSwipe(){ if(typeof STEPS!=='undefined'&&STEPS.swipe) STEPS.swipe(chartEl(),chartEl,page,canPage); }
-  function pageBtn(dir){ if(typeof STEPS!=='undefined'&&STEPS.slideGo) STEPS.slideGo(chartEl,page,dir); else page(dir); }
+  function chartEl(){ var b=$('sleepBody'); return b&&b.querySelector('.slp-chart3'); }
+  function bindSwipe(){ if(dac()) return DACD.pager(DCD_PG); if(typeof STEPS!=='undefined'&&STEPS.swipe) STEPS.swipe(chartEl(),chartEl,page,canPage); }
+  function pageBtn(dir){ if(dac()) return DACD.turn(DCD_PG,dir); if(typeof STEPS!=='undefined'&&STEPS.slideGo) STEPS.slideGo(chartEl,page,dir); else page(dir); }
   return {init:function(adapter){A=adapter;},renderCard:renderCard,open:open,close:close,
-    _saveHome:saveHome,_saveSelected:saveSelected,_save:saveNight,_cancelEdit:cancelEdit,_select:select,_range:setRange,_page:page,_pageBtn:pageBtn,_duration:duration,_dcdEdit:dcdEdit,
+    _saveHome:saveHome,_saveSelected:saveSelected,_save:saveNight,_cancelEdit:cancelEdit,_select:select,_range:setRange,_page:page,_pageBtn:pageBtn,_duration:duration,_dcdEdit:dcdEdit,_dcdLive:dcdLive,_dcdSave:dcdSave,_dcdClose:dcdClose,
     _night:currentNight,_summary:summary};
 })();
