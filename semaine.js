@@ -491,7 +491,7 @@ var WRC=(function(){
     h+=diags(WK.nutDiag(N));
     h+='<h3 class="wrc-st">À confirmer</h3>'+(ws>=CREA.LEGACY_TO?crea(ws):'')+card('<div class="dcd-rows">'
       +(ws<CREA.LEGACY_TO?stepper('shaker','pill','#3FD9FF','Créatine','jours sur 7',7):'')
-      +(ws>=CREA.NOTE_FROM&&shakerOnWeek(ws)?stepper('shaker','cup','#71FFB4','Shaker','objectif 5 sur 7',7):'')
+      +(ws>=CREA.NOTE_FROM&&shakerOnWeek(ws)?stepper('shaker','cup','#71FFB4','Shaker','jours avec lait et collagène, objectif 5',7):'')
       +stepper('maison','pot','#FF9F5A','Plats maison','sur 14 repas, hors note',14)+'</div>','wrc-list');
     return {th:'ora',h:h};
   }
