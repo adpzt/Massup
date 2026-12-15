@@ -29,6 +29,7 @@
 <link rel="stylesheet" href="courant-seances.css">
 <link rel="stylesheet" href="courant-progres.css">
 <link rel="stylesheet" href="courant-details.css">
+<link rel="stylesheet" href="courant-semaine.css">
 <link rel="stylesheet" href="courant-liveup.css">
 <link rel="stylesheet" href="courant-cardio.css">
 <script>/* Courant = sombre seulement : en mode clair, l'app garde la DA actuelle */function applyDA(){try{document.documentElement.classList.toggle('da-courant',localStorage.getItem('massup_da')==='courant'&&matchMedia('(prefers-color-scheme: dark)').matches);}catch(e){}}applyDA();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){applyDA();try{BILAN.render()}catch(e){}});}catch(e){}</script>
