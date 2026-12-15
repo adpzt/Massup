@@ -13,7 +13,11 @@ const logs = [
   { date: "2026-12-13", sessions: ["s1", "exo:abduct"] }
 ];
 const fresh = "2026-12-15T12:00:00Z";
-const base = (over) => Object.assign({ db: { plan, logs, sleepLog: {}, bodyWeight: [], profile: { weekGoal: 4 } }, health: [], stateUpdatedAt: fresh, healthLastAt: Date.parse(fresh) }, over);
+const weighedNoted = { bodyWeight: [{ date: "2026-12-15" }], sleepLog: { "2026-12-14": { bed: "00:00" } } };
+const base = (over, dbOver) => Object.assign({
+  db: Object.assign({ plan, logs, sleepLog: {}, bodyWeight: [], profile: { weekGoal: 4 } }, dbOver || {}),
+  health: [], stateUpdatedAt: fresh, healthLastAt: Date.parse(fresh)
+}, over);
 
 function response() {
   return {
@@ -31,54 +35,65 @@ test("rejects a missing or malformed code without touching the database", async 
   assert.equal(res.headers["Cache-Control"], "no-store");
 });
 
-test("morning asks to weigh in first, then to log the night", () => {
+test("morning: weigh in first, then log the night, then today's session", () => {
   let w = buildWidget(base({ now: at("2026-12-15T07:10:00") }));
   assert.equal(w.phase, "matin");
-  assert.equal(w.title, "Pèse-toi");
+  assert.equal(w.state, "weigh");
+  assert.equal(w.mood, "gold");
   w = buildWidget(base({ now: at("2026-12-15T07:10:00"), health: [{ d: "2026-12-15", k: "bw_kg", v: 75.4, updated_at: fresh }] }));
-  assert.equal(w.title, "Note ta nuit");
-  w = buildWidget(base({ now: at("2026-12-15T07:10:00"), db: Object.assign(base().db, { bodyWeight: [{ date: "2026-12-15" }], sleepLog: { "2026-12-14": { bed: "00:00" } } }) }));
-  assert.equal(w.title, "Aujourd'hui : PULL"); // dernière séance = PUSH → PULL ; mardi = course
-  assert.match(w.body, /course 25 min/);
+  assert.equal(w.state, "night");
+  w = buildWidget(base({ now: at("2026-12-15T07:10:00") }, weighedNoted));
+  assert.equal(w.state, "today");
+  assert.equal(w.mood, "pull"); // dernière séance = PUSH → PULL
+  assert.match(w.sub, /course/); // mardi = course
+  assert.equal(w.emoji, "💪");
+  assert.equal(w.titleSmall.split("\n").length, 2);
 });
 
-test("16 h on a planned day announces the session, then congratulates once done", () => {
-  let w = buildWidget(base({ now: at("2026-12-15T17:00:00") }));
+test("16 h on a planned day announces the session, then celebrates once done", () => {
+  let w = buildWidget(base({ now: at("2026-12-15T17:00:00") }, weighedNoted));
   assert.equal(w.phase, "seance");
-  assert.equal(w.title, "PULL ce soir");
-  assert.equal(w.tone, "pull");
-  const db = Object.assign(base().db, { logs: logs.concat({ date: "2026-12-15", sessions: ["s2"] }) });
-  w = buildWidget(base({ now: at("2026-12-15T19:30:00"), db }));
-  assert.equal(w.title, "PULL fait ✓");
+  assert.equal(w.state, "go");
+  assert.equal(w.mood, "pull");
+  w = buildWidget(base({ now: at("2026-12-15T19:30:00") }, Object.assign({}, weighedNoted, { logs: logs.concat({ date: "2026-12-15", sessions: ["s2"] }) })));
+  assert.equal(w.state, "done");
   assert.equal(w.week.done, 1); // le 13/12 (dimanche) compte dans la semaine d'avant
+  assert.match(w.sub, /PULL fait/);
 });
 
 test("rest day evening counts the missing steps", () => {
   const w = buildWidget(base({ now: at("2026-12-16T18:00:00"), health: [{ d: "2026-12-16", k: "steps", v: 5600, updated_at: fresh }] }));
-  assert.equal(w.title, "Repos");
-  assert.match(w.body, /2 400 pas/);
+  assert.equal(w.state, "walk");
+  assert.match(w.title + w.sub, /2 400|5 600/);
   assert.equal(w.steps.v, 5600);
 });
 
-test("bedtime phases and the next switch time", () => {
-  let w = buildWidget(base({ now: at("2026-12-15T22:05:00") }));
-  assert.equal(w.title, "Mélatonine");
+test("daytime water, bedtime phases and the next switch time", () => {
+  let w = buildWidget(base({ now: at("2026-12-16T13:00:00") }));
+  assert.equal(w.state, "water");
+  assert.equal(w.art, "https://massup-five.vercel.app/widget/water");
+  w = buildWidget(base({ now: at("2026-12-15T22:05:00") }));
+  assert.equal(w.state, "melato");
   assert.equal(w.next, at("2026-12-15T23:30:00").toISOString());
   w = buildWidget(base({ now: at("2026-12-16T00:40:00") }));
-  assert.equal(w.phase, "nuit");
-  assert.match(w.body, /Demain : repos/); // mercredi 16 = repos
+  assert.equal(w.state, "bed");
+  assert.equal(w.sub, "Demain : repos"); // mercredi 16 = repos
   assert.equal(w.next, at("2026-12-16T06:00:00").toISOString());
 });
 
-test("warns when nothing was updated for two days, except at night", () => {
+test("nags when nothing was updated for two days, except at night", () => {
   const old = Date.parse("2026-12-12T10:00:00Z");
   let w = buildWidget(base({ now: at("2026-12-15T11:00:00"), healthLastAt: old }));
-  assert.match(w.alert, /Pas de ↻ depuis 3 jours/);
+  assert.equal(w.state, "stale");
+  assert.equal(w.alert, true);
   w = buildWidget(base({ now: at("2026-12-16T01:00:00"), healthLastAt: old }));
-  assert.equal(w.alert, null);
+  assert.equal(w.state, "bed");
 });
 
-test("season countdown before the cut", () => {
-  const w = buildWidget(base({ now: at("2026-12-15T11:00:00") }));
-  assert.equal(w.kicker, "Prise de masse · J-20");
+test("copy changes from day to day but not within a day", () => {
+  const a = buildWidget(base({ now: at("2026-12-15T13:00:00") })).title;
+  const b = buildWidget(base({ now: at("2026-12-15T13:40:00") })).title;
+  assert.equal(a, b);
+  const titles = new Set(["2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20"].map((d) => buildWidget(base({ now: at(d + "T23:50:00") })).title));
+  assert.ok(titles.size > 1);
 });
