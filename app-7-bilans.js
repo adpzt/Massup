@@ -334,7 +334,9 @@ var SUPPL_EARLY={vitd:true}; // reçue le 29/11 : se coche avant son lundi de d�
 // 13/12 (Adrien) : le zinc compte dès le lundi 14/12 (« cette semaine ça comptait pas ») ; lait Alpro et collagène (donc le
 // Shaker) ne comptent qu'à partir du lundi 04/01/2027, début de la sèche (« j'ai marqué le collagène reçu, mais pas encore
 // testé : ça compte à partir du 4 janvier comme le reste ») — même s'ils sont « Reçu » avant.
-var SUPPL_MIN={zinc:'2026-12-14',lait:'2027-01-04',colla:'2027-01-04'};
+// 15/12 (Adrien) : le collagène démarre dès la semaine du 14/12 (« j'en ai pris hier ») ; le lait Alpro reste au 04/01,
+// donc le Shaker (lait + collagène) reste hors note jusqu'au 04/01.
+var SUPPL_MIN={zinc:'2026-12-14',lait:'2027-01-04',colla:'2026-12-14'};
 // 13/12 (Adrien) : kiwi et D3 = objectif ATTEINT dès 5/7 (affichés /7) ; zinc reste à 7/7. Hors de toute note.
 var SUPPL_OK5={kiwi:true,vitd:true};
 function supplOkAt(k,g){ return SUPPL_OK5[k]?Math.min(g,Math.ceil(g*5/7)):g; }

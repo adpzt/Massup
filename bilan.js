@@ -38,7 +38,7 @@ var BILAN=(function(){
       ['🌙','Sommeil : ‹ › ou balaie le graphique pour remonter dans le temps (7 ou 30 nuits). Les Pas glissent maintenant aussi, comme le Sommeil.'],
       ['🏃','Course : compte dans la note (sur 1 point) dès cette semaine.'],
       ['🛡️','Zinc : compte dès lundi 14/12. Kiwi et D3 : objectif atteint dès 5/7 (toujours affichés sur 7).'],
-      ['🥤','Shaker et collagène : comptent à partir du lundi 4 janvier, avec la sèche.']
+      ['🥤','Shaker : compte à partir du lundi 4 janvier, avec la sèche (le collagène, lui, se suit dès le 14/12).']
     ]},
     {id:'2026-11-29c',t:'Mode duo dans le LiveUp (29 novembre)',items:[
       ['🔗','Menu ☰ → touche le nom d’un exo → « En duo avec » → choisis le 2e. L’app alterne une série chacun : 30 s pour changer de poste après le 1er, ton repos normal après le 2e.'],
@@ -358,7 +358,7 @@ var BILAN=(function(){
       var nm=k==='shaker'?'<button type="button" class="bl-obj__n bl-obj__nb" aria-expanded="'+S.shk+'" aria-controls="blShk" onclick="BILAN.toggle(\'shk\')">'+r[2]+'<span class="bl-fold__i" aria-hidden="true">›</span><span class="bl-sr"> : voir lait, kiwi, collagène</span></button>':'<div class="bl-obj__n">'+r[2]+'</div>';
       var sub=k==='shaker'&&S.shk?shakerSubHtml(mon):'';
       // 27/11 (Adrien) : Shaker désactivé tant que lait Alpro + collagène ne sont pas là — ni +, ni note ; le kiwi reste dans le dépliant
-      if(r[5]==='off') return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-obj__s">'+(supplGot('lait')&&supplGot('colla')?'compte dès lundi '+dshort(SUPPL_MIN.colla):'désactivé · en attente')+'</div></div></div>'+sub;
+      if(r[5]==='off') return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-obj__s">'+(supplGot('lait')&&supplGot('colla')?'compte dès lundi '+dshort(supplStartOf('lait')>supplStartOf('colla')?supplStartOf('lait'):supplStartOf('colla')):'désactivé · en attente')+'</div></div></div>'+sub;
       var cap=r[5]?nutTapMax(k):g;
       // 10/11 (Adrien : « à 7/7 créatine je ne peux plus revenir à 0 », coché sans faire exprès) : au plafond, le + devient ↺
       var full=r[5]&&nutWeekCount(k,mon)>=cap, manual=r[5]===true&&nutWeekCount(k,mon)>0;

@@ -12,6 +12,7 @@ function init(){
   try{ fixLongDurations(); }catch(e){ console.warn('[MASSUP] fixLongDurations:',e); }
   initWeights();
   try{ weightsSeed1213(); }catch(e){ console.warn('[MASSUP] weightsSeed1213:',e); }
+  try{ collaSeed1215(); }catch(e){ console.warn('[MASSUP] collaSeed1215:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -2070,6 +2071,16 @@ function weightsSeed1213(){
     arr.push({date:'2026-12-13',val:W[k]}); if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-13'; ch=true;
   });
   if(ch) saveDB();
+}
+// 15/12 (Adrien) : collagène pris le lundi 14/12 → noté une seule fois (drapeau local), seulement si la semaine
+// n'a encore aucun collagène et si on est encore dans cette semaine. Le suivi démarre au 14/12 s'il n'avait pas de date.
+function collaSeed1215(){
+  var flag='massup_collaSeed1215'; try{ if(localStorage.getItem(flag)) return; }catch(e){}
+  if(todayStr()>'2026-12-20'||typeof nutWeekFill!=='function') return;
+  if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
+  if(!DB.profile.suppl.colla||DB.profile.suppl.colla>'2026-12-14') DB.profile.suppl.colla='2026-12-14';
+  if(nutWeekCount('colla','2026-12-14')===0) nutWeekFill('colla','2026-12-14',1);
+  saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
 }
 function showDayModal(date){
   var logs=DB.logs.filter(function(l){return l.date===date;});
