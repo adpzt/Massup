@@ -205,3 +205,8 @@ html.da-courant .bl-kids .bl-obj__n,html.da-courant .bl-kids .bl-shk__n{font-siz
 html.da-courant .bl-kids .bl-shk__n{display:block;overflow:visible}
 html.da-courant .bl-kids .bl-shk__n .bl-trk{display:block;margin-top:8px}
 html.da-courant .bl-kids .bl-plus{font-size:18px;line-height:1}
+
+/* ══════════ 14. Aurore (courant.js, data-dmesh) ══════════ */
+html.da-courant [data-dmesh]{position:relative;overflow:hidden;isolation:isolate}
+html.da-courant .dac-cv{position:absolute;inset:0;width:100%;height:100%;z-index:-2;pointer-events:none;display:block;filter:blur(7px);transform:scale(1.14)} /* le flou efface le grain du 64 × 40 agrandi */
+html:not(.da-courant) .dac-cv{display:none}

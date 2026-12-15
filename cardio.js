@@ -499,14 +499,6 @@ function cdcFirstOpen(c){ var segs=c.segs||[]; for(var i=0;i<segs.length;i++) if
 function cdcFoot(inner){ return '<div class="cdc-foot">'+inner+'</div>'; }
 function cdcSq(on,ico,lbl){ return '<button type="button" class="cdc-sq" onclick="'+on+'" aria-label="'+lbl+'">'+cdcIco(ico)+'</button>'; }
 
-// ── 1. Choix : 3 bandes diagonales (comme le choix du programme), séparées par une ligne d'énergie qui court ──
-function cdcSeam(n,c1,c2){
-  return '<svg class="cdc-seam s'+n+'" viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="cdcSg'+n+'" x1="0" x2="1">'
-    +'<stop offset="0" stop-color="'+c1+'"/><stop offset=".5" stop-color="#fff"/><stop offset="1" stop-color="'+c2+'"/></linearGradient></defs>'
-    +'<line class="cdc-seam-glow" x1="0" y1="22" x2="100" y2="0" stroke="url(#cdcSg'+n+')" vector-effect="non-scaling-stroke"/>'
-    +'<line x1="0" y1="22" x2="100" y2="0" stroke="url(#cdcSg'+n+')" stroke-width="1.6" vector-effect="non-scaling-stroke"/>'
-    +'<line class="cdc-seam-run" x1="0" y1="22" x2="100" y2="0" pathLength="100" vector-effect="non-scaling-stroke" style="animation-delay:-'+(n*0.45).toFixed(2)+'s"/></svg>';
-}
 function cdcPickHtml(x){
   var rs=runPlanState(), P=RUN_PLAN[rs.n-1], clk=runPlanClock(P.b), tot=Math.round(clk[clk.length-1][1]);
   var B=[
@@ -516,10 +508,10 @@ function cdcPickHtml(x){
   ];
   var h='<div class="cdc cdc--pick"><div class="cdc-bands">';
   B.forEach(function(b){
-    h+='<button type="button" class="cdc-band cdc-mesh m-'+b.k+'" onclick="'+b.on+'"><span class="cdc-band-t"><span class="cdc-bn">'+b.n+'</span><span class="cdc-bm">'+b.m+'</span></span>'
+    h+='<button type="button" class="cdc-band cdc-mesh m-'+b.k+'" data-dmesh="'+b.k+'" data-col="'+{run:'#D7F25A',sig:'#2FE39B',walk:'#3FD9FF'}[b.k]+'" onclick="'+b.on+'"><span class="cdc-band-t"><span class="cdc-bn">'+b.n+'</span><span class="cdc-bm">'+b.m+'</span></span>'
       +'<span class="cdc-br">'+(b.pill?'<span class="cdc-pill">'+b.pill+'</span>':'')+(b.r?'<span>'+b.r+'</span>':'')+'</span></button>';
   });
-  h+=cdcSeam(1,'#D7F25A','#2FE39B')+cdcSeam(2,'#2FE39B','#3FD9FF')+'</div>';
+  h+='</div>'; // lignes d'énergie : dacSeams (app-4), posées après le rendu aux hauteurs réelles
   h+=cdcFoot('<button type="button" class="cdc-gh" onclick="cdcPick(\'autre\')">Autre machine</button><button type="button" class="cdc-gh" onclick="asSkipExo()">Passer le cardio</button>');
   return h+'</div>';
 }
@@ -557,7 +549,7 @@ function cdcSecheHtml(x){
   P.b.forEach(function(b){ if(b.k==='r'&&sp.indexOf(b.kmh)<0) sp.push(b.kmh); });
   var ticks=[]; for(var t=0;t<=tot;t+=5) ticks.push(t);
   var h='<div class="cdc cdc--seche"><div class="cdc-mid">';
-  h+='<div class="cdc-shero cdc-mesh m-run"><div class="cdc-shero-top"><span class="cdc-pill dk">S&#xE9;ance '+n+' sur '+RUN_PLAN.length+'</span><span class="cdc-lab">'+tot+'&#x202F;min</span></div>'
+  h+='<div class="cdc-shero cdc-mesh m-run" data-dmesh="run"><div class="cdc-shero-top"><span class="cdc-pill dk">S&#xE9;ance '+n+' sur '+RUN_PLAN.length+'</span><span class="cdc-lab">'+tot+'&#x202F;min</span></div>'
     +'<div class="cdc-shero-t">'+P.t+(/min$/.test(P.t)?' de course':'')+'</div>'
     +'<div class="cdc-shero-s">course &#xE0; '+sp.map(function(v){ return cardioFr(v,1); }).join(' &#xB7; ')+'&#x202F;km/h &#xB7; fin en marche inclin&#xE9;e</div>'
     +cdcProfSvg(P.b)

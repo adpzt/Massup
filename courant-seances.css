@@ -189,10 +189,6 @@ html.da-courant .dac-today-card{--tc:#4D9DFF;--tc2:#2BC8F5;--tc3:#4D5BFF;positio
 html.da-courant .dac-today-card[data-t="push"]{--tc:#FF7A3D;--tc2:#FF4F5E;--tc3:#FFB03D;background:#0D0705}
 html.da-courant .dac-today-card[data-t="legs"]{--tc:#B85CFF;--tc2:#FF5EC8;--tc3:#7A3DFF;background:#0A0512}
 html.da-courant .dac-today-card[data-t="done"]{--tc:#E8B23A;--tc2:#FF9F3D;--tc3:#C27A12;background:#0D0A04}
-html.da-courant .dtc-fx{position:absolute;inset:-35%;z-index:-1;pointer-events:none;will-change:transform;
-  background:radial-gradient(42% 46% at 30% 34%,color-mix(in srgb,var(--tc) 82%,transparent),transparent 72%),radial-gradient(38% 42% at 74% 62%,color-mix(in srgb,var(--tc3) 66%,transparent),transparent 72%),radial-gradient(34% 36% at 16% 82%,color-mix(in srgb,var(--tc2) 60%,transparent),transparent 72%);
-  animation:dtc-drift 15s ease-in-out infinite alternate}
-@keyframes dtc-drift{0%{transform:translate3d(-5%,-4%,0) rotate(0)}50%{transform:translate3d(6%,3%,0) rotate(9deg) scale(1.08)}100%{transform:translate3d(-2%,7%,0) rotate(-6deg) scale(1.03)}}
 html.da-courant .dac-today-card::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(5,6,8,.06),rgba(5,6,8,.4))}
 html.da-courant .dtc-top{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:26px;font-size:13px;font-weight:500;color:rgba(245,245,247,.86)}
 html.da-courant .dtc-pill{height:26px;display:inline-flex;align-items:center;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.15);font-size:12.5px;font-weight:500;color:#fff;white-space:nowrap}
@@ -203,4 +199,3 @@ html.da-courant .dtc-btn:active{transform:scale(.97)}
 html.da-courant .dtc-btn>i{width:36px;height:36px;border-radius:50%;background:#0B0B0D;position:relative;flex:none}
 html.da-courant .dtc-btn>i::before{content:"";position:absolute;inset:10px;background:#F5F5F7;-webkit-mask:var(--dtc-ar) center/contain no-repeat;mask:var(--dtc-ar) center/contain no-repeat;
   --dtc-ar:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E")}
-@media (prefers-reduced-motion:reduce){html.da-courant .dtc-fx{animation:none}}

@@ -1509,8 +1509,8 @@ function dacTodayRender(){
     sub=(s?s.sub:'')+(st.prep?' &#xB7; pr&#xE9;par&#xE9;e':mains?' &#xB7; '+mains+' exercices':'')+(dur?' &#xB7; ~'+dur+'&#xA0;min':'');
     btn='Commencer le LiveUp'; act='dacTodayGo(\''+st.sid+'\')';
   }
-  box.className='dac-today-card'; box.setAttribute('data-t',st.k==='done'?'done':t);
-  box.innerHTML='<i class="dtc-fx" aria-hidden="true"></i><div class="dtc-top"><span>'+head+'</span>'
+  box.className='dac-today-card'; box.setAttribute('data-t',st.k==='done'?'done':t); box.setAttribute('data-dmesh',st.k==='done'?'gold':t); box.removeAttribute('data-dm-on');
+  box.innerHTML='<div class="dtc-top"><span>'+head+'</span>'
     +(st.run&&st.k!=='done'&&st.k!=='live'?'<span class="dtc-pill">+ cardio 25&#xA0;min</span>':'')+'</div>'
     +'<div class="dtc-name">'+name+'</div><div class="dtc-sub">'+sub+'</div>'
     +'<button type="button" class="dtc-btn" onclick="'+act+'"><span>'+btn+'</span><i aria-hidden="true"></i></button>';

@@ -85,7 +85,11 @@ html.da-courant #asBody.as-still .dac-rise,html.da-courant #asBody.as-still .dac
 
 /* ══════════ 3. Choix du programme : bandes en diagonale droite ══════════ */
 html.da-courant #asOverlay .dac-choose{padding:4px 0 0;overflow:hidden}
-html.da-courant #asOverlay .dac-bands{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin:0 -24px}
+/* 16/12 : bandes bord à bord comme la maquette. Le conteneur (overflow:hidden) sort des 24 px de marge, ses autres enfants les gardent */
+html.da-courant #asOverlay .as-scroll.dac-choose,html.da-courant #asOverlay .as-scroll:has(>.cdc--pick){margin-left:-24px;margin-right:-24px}
+html.da-courant #asOverlay .as-scroll.dac-choose>*:not(.dac-bands),html.da-courant #asOverlay .cdc--pick>*:not(.cdc-bands){margin-left:24px;margin-right:24px}
+html.da-courant #asOverlay .dac-bands,html.da-courant #asOverlay .cdc-bands{margin-left:0;margin-right:0}
+html.da-courant #asOverlay .dac-bands{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
 html.da-courant #asOverlay .dac-band{flex:1 1 0;min-height:0;position:relative;overflow:hidden;isolation:isolate;margin:-22px 0 0;width:100%;border:0;border-radius:0;
   display:flex;align-items:center;gap:12px;padding:12px 28px 0;text-align:left;color:var(--txt);cursor:pointer;font:inherit;
   clip-path:polygon(0 22px,100% 0,100% calc(100% - 22px),0 100%);background:var(--dac-mesh);background-size:150% 150%;animation:dac-mesh 16s ease-in-out infinite alternate}
@@ -514,3 +518,11 @@ html.da-courant .as-bubble{left:calc(50% + 34px);max-width:min(212px,56vw);white
 html.da-courant .wh-entry-del{color:#FF7B72}
 html.da-courant .as-bubble-dot{background:var(--sess-c)} html.da-courant .as-bubble-time{color:var(--sess-c);font-weight:600} html.da-courant .as-bubble-time:empty{display:none}
 @media (prefers-reduced-motion:reduce){html.da-courant :is(#asOverlay,#spOverlay) .on>.ck .dac-i,html.da-courant :is(#asOverlay,#spOverlay) .dac-fold.open>.dac-fold-b{animation:none}}
+
+/* 16/12 : choix fidèle à la maquette (aurore en canvas, voile léger, badge « Prévu », Maison et Cardio en bas) */
+html.da-courant #asOverlay .dac-band{animation:none}
+html.da-courant #asOverlay .dac-band::after{background:linear-gradient(90deg,rgba(5,6,8,.55),rgba(5,6,8,.05) 70%)}
+html.da-courant #asOverlay .dac-band .bn{font-size:50px;font-weight:700}
+html.da-courant #asOverlay .dac-plan{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;background:rgba(255,255,255,.92);color:#0B0B0D;font-size:12.5px;font-weight:600}
+html.da-courant #asOverlay .dac-alt .k-maison .dac-i{color:#9B8CFF}
+html.da-courant #asOverlay .dac-alt .k-run .dac-i{color:#D7F25A}

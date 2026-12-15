@@ -102,8 +102,33 @@
     });
   }
   var queued=false;
-  function run(){ queued=false; if(!on()) return; sprite(); document.querySelectorAll(ROOTS.join(',')).forEach(swap); }
+  function run(){ queued=false; if(!on()) return; sprite(); try{ meshes(); }catch(e){ console.warn('dac mesh',e); } document.querySelectorAll(ROOTS.join(',')).forEach(swap); }
   window.dacIcons=function(){ if(!queued){ queued=true; requestAnimationFrame(run); } };
+
+  // ── 1 bis. Aurore animée (16/12, la même que la maquette validée) : <… data-dmesh="push|pull|legs|oth|maison|run|sig|walk|gold">
+  // Cinq taches de couleur qui dérivent, dessinées en 64 × 40 puis agrandies : 30 images/s, arrêtée hors écran.
+  var PAL={
+    pull:['#040812','#3D8BFF','#2BC8F5','#4D5BFF','#7A9CFF','#1F4FD8'], push:['#0D0705','#FF7A3D','#FF4F5E','#FFB03D','#C2410C','#FF6A9A'],
+    legs:['#0A0512','#B85CFF','#7A3DFF','#FF5EC8','#5B3DF0','#E08CFF'], oth:['#08090C','#8A93A5','#5B6273','#A3AAB8','#3E4452','#C8CED8'],
+    maison:['#07061A','#9B8CFF','#5B7CFF','#7A6CF0','#B4A8FF','#4D3FD8'], sig:['#05070E','#2FE39B','#1EC8F5','#3D63FF','#12B5A8','#1E9BF0'],
+    gold:['#0D0A04','#FFD36B','#E8A23A','#FF9F3D','#FFE9A0','#C27A12'], run:['#070A03','#D7F25A','#8BDB5A','#3FD68A','#B8E03D','#5BBF3A'],
+    walk:['#03090C','#3FD9FF','#2FE3C0','#1E9BF0','#5BE0FF','#12B5A8']};
+  function rgba(h,a){ var n=parseInt(h.slice(1),16); return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')'; }
+  function mesh(el,ix){
+    var k=el.getAttribute('data-dmesh'), p=PAL[k]||PAL.sig, c=document.createElement('canvas'), W=64, H=40, x=c.getContext&&c.getContext('2d'), seed=k.length+ix*3;
+    if(!x) return; c.width=W; c.height=H; c.className='dac-cv'; c.setAttribute('aria-hidden','true'); el.insertBefore(c,el.firstChild); el.setAttribute('data-dm-on','1');
+    var bl=p.slice(1).map(function(col,i){ return {col:col,r:.55+((i*37+seed)%7)/14,ax:.35+((i*13)%5)/12,ay:.3+((i*29)%5)/12,fx:.11+i*.031,fy:.083+i*.027,ph:i*1.7+seed,cx:((i*.23)+.1)%1,cy:((i*.41)+.2)%1}; });
+    var run=false,last=0,io=null,t0=performance.now()-((seed*7919)%60000);
+    function draw(now){ var t=(now-t0)/1000; x.globalCompositeOperation='source-over'; x.fillStyle=p[0]; x.fillRect(0,0,W,H); x.globalCompositeOperation='lighter';
+      bl.forEach(function(b,i){ var bx=(b.cx+Math.sin(t*b.fx+b.ph)*b.ax)*W, by=(b.cy+Math.cos(t*b.fy+b.ph*.7)*b.ay)*H, r=b.r*W*(.85+.15*Math.sin(t*.2+i)), g=x.createRadialGradient(bx,by,0,bx,by,r);
+        g.addColorStop(0,rgba(b.col,.55)); g.addColorStop(.55,rgba(b.col,.16)); g.addColorStop(1,rgba(b.col,0)); x.fillStyle=g; x.fillRect(0,0,W,H); }); }
+    function loop(now){ if(!run) return; if(!c.isConnected){ run=false; if(io) io.disconnect(); return; } if(now-last>33){ draw(now); last=now; } requestAnimationFrame(loop); }
+    draw(performance.now());
+    if(RM||typeof IntersectionObserver==='undefined') return;
+    io=new IntersectionObserver(function(e){ var v=e[e.length-1].isIntersecting; if(v&&!run){ run=true; requestAnimationFrame(loop); } else if(!v) run=false; if(!c.isConnected) io.disconnect(); });
+    io.observe(el);
+  }
+  function meshes(){ [].forEach.call(document.querySelectorAll('[data-dmesh]:not([data-dm-on])'),mesh); }
 
   // ── 2. Animations d'arrivée (une fois par navigation, pas à chaque toucher) ──
   function countUp(el){

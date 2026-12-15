@@ -798,34 +798,38 @@ function dacBackSq(){ return '<button class="dac-sq dac-back" onclick="asBack()"
 
 // ── Choix du programme : bandes en diagonale droite, séparées par une ligne d'énergie ──
 function asRenderSetupC(){
-  var h=asHeader('Quel programme&#x202F;?','',false);
+  // Rien n'est commencé ici : en haut à gauche, une croix ferme le choix (au lieu de « réduire »)
+  var h=asHeader('Quel programme&#x202F;?','',false).replace(/onclick="asMinimize\(\)"[^>]*>.*?<\/button>/,'onclick="asCancelSetup()" title="Fermer" aria-label="Fermer">'+dacI('x')+'</button>');
   h+='<div class="as-scroll dac-fit dac-choose">';
   if(DB.prepared){
     h+='<div class="dac-prep" role="button" tabindex="0" onclick="asLaunchPrepared()">'+dacI('zap')
       +'<span class="dac-prep-t"><b>'+DB.prepared.sname+'</b><small>pr&#xE9;par&#xE9;e &#xE0; l&#x2019;avance &#xB7; '+DB.prepared.count+' exercices</small></span>'
       +'<button class="dac-prep-x" onclick="event.stopPropagation();asDeletePrepared()" aria-label="Supprimer la s&#xE9;ance pr&#xE9;par&#xE9;e">'+dacI('x')+'</button></div>';
   }
-  var list=DATA.filter(function(s){ return s.exos.some(function(e){ return !e.hidden; }); });
+  var all=DATA.filter(function(s){ return s.exos.some(function(e){ return !e.hidden; }); });
+  var maison=all.find(function(s){ return dacSeanceType(s)==='maison'; }), list=all.filter(function(s){ return s!==maison; });
+  var plan=null; try{ var ts=dacTodayState(todayStr()); if(ts.k==='today') plan=ts.sid; }catch(e){} // même règle que la carte du jour
   h+='<div class="dac-bands">';
   list.forEach(function(s,i){
     var vis=s.exos.filter(function(e){ return !e.hidden; }), mains=vis.filter(function(e){ return !e.bonus; }).length, bonus=vis.length-mains;
     var ty=dacSeanceType(s), last=dacLastSeance(s.id);
-    h+='<button class="dac-band t-'+ty+(i===0?' first':'')+(i===list.length-1?' last':'')+'" data-col="'+DAC_COL[ty]+'" onclick="asChooseSeance(\''+s.id+'\')">'
+    h+='<button class="dac-band t-'+ty+(i===0?' first':'')+(i===list.length-1?' last':'')+'" data-col="'+DAC_COL[ty]+'" data-dmesh="'+ty+'" onclick="asChooseSeance(\''+s.id+'\')">'
       +'<span class="dac-band-l"><span class="bn'+(s.name.length>8?' long':'')+'">'+s.name+'</span><span class="bm">'+s.sub+'</span></span>'
-      +'<span class="br"><span>'+mains+' exos'+(bonus?' &#xB7; '+bonus+' bonus':'')+'</span>'+(last?'<span>'+last+'</span>':'')+'</span></button>';
+      +'<span class="br">'+(s.id===plan?'<span class="dac-plan">Pr&#xE9;vu</span>':'')+'<span>'+mains+' exos'+(bonus?' &#xB7; '+bonus+' bonus':'')+'</span>'+(last?'<span>'+last+'</span>':'')+'</span></button>';
   });
   h+='</div></div>';
   h+='<div class="as-foot dac-foot dac-alt">'
-    +'<button onclick="asCancelSetup()">'+dacI('x')+'Annuler</button>'
+    +(maison?'<button class="k-maison" onclick="asChooseSeance(\''+maison.id+'\')">'+dacI('home')+'Maison</button>':'')
+    +'<button class="k-run" onclick="asStartCardio()">'+dacI('run')+'Cardio</button>'
     +(DB.prepared?'':'<button onclick="asChooseCarte()">'+dacI('layers')+'&#xC0; la carte</button>')
     +'<button onclick="asOtherSport()">'+dacI('ball')+'Autre sport</button></div>';
   return h;
 }
 // Lignes d'énergie entre les bandes (posées après le rendu : il faut les hauteurs réelles)
 function dacSeams(root){
-  var box=root&&root.querySelector&&root.querySelector('.dac-bands'); if(!box) return;
+  var box=root&&root.querySelector&&root.querySelector('.dac-bands,.cdc-bands'); if(!box) return;
   var old=box.querySelector('.dac-seams'); if(old) old.parentNode.removeChild(old);
-  var bs=Array.prototype.slice.call(box.querySelectorAll('.dac-band')), W=box.clientWidth, H=box.clientHeight;
+  var bs=Array.prototype.slice.call(box.querySelectorAll('.dac-band,.cdc-band')), W=box.clientWidth, H=box.clientHeight;
   if(!W||!H||bs.length<2) return;
   var defs='<defs><filter id="dacSgl" x="-10%" y="-200%" width="120%" height="500%"><feGaussianBlur stdDeviation="2"/></filter>', body='';
   bs.slice(0,-1).forEach(function(b,i){
@@ -1462,7 +1466,7 @@ function asRender(){
   else if(AS.step==='report') html=asRenderReport();
   var _newScreen=STEPS.renderScreen(body,html,renderKey,_asDir);
   _asDir='fwd';
-  if(AS.step==='setup'&&asDAC()){ try{ dacSeams(body); }catch(e){ console.warn('dacSeams',e); } } // DA Courant : lignes d'énergie
+  if(asDAC()){ try{ dacSeams(body); }catch(e){ console.warn('dacSeams',e); } } // DA Courant : lignes d'énergie
   if(AS.step==='report'&&_newScreen) animCountUpAll(body); // chiffres qui montent sur le bilan (pas à chaque bouton)
   var ov=document.getElementById('asOverlay');
   if(ov){
