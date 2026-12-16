@@ -114,7 +114,7 @@ function asIsInverse(key){ return key==='traction_assist'||key==='dips_assist'; 
 // Constat (30 j au 27/10) : 53 % des séries principales notées « échec », 31 % des séries 1 à
 // l'échec → reps perdues ensuite, stagnation, coude/poignet chargés au pire moment.
 // Règles (28/10, précisées par Adrien le jour même) : même charge sur toutes les séries ; consigne
-// de ressenti par série — S1 vise OK (2-3 en réserve), séries intermédiaires DUR (1), dernière
+// de ressenti par série — S1 vise OK (3 en réserve), séries intermédiaires DUR (1 ou 2), dernière
 // ÉCHEC (max de reps). Double progression : la charge monte d'un cran quand TOUTES les séries
 // atteignent le HAUT de la fourchette (ex. 10-10-10-11 en 8-10 ; 8-8-8-11 ne suffit pas) et
 // qu'il n'y a pas d'échec en série 1 ni en série 2 (« échec en S1 ou S2 = pas prêt de monter »).
@@ -151,7 +151,8 @@ function fsGoal(x,setNo){
   return setNo===1?'ok':'dur';
 }
 var FS_GOAL_LBL={ok:'OK',dur:'DUR',echec:'&#xC9;CHEC'};
-var FS_GOAL_HINT={ok:'2-3 reps en r&#xE9;serve',dur:'1 rep en r&#xE9;serve',echec:'max de reps, plus une seule possible'};
+// 16/12 (Adrien) : facile = 4 et +, OK = 3, dur = 2 ou 1, à l'échec = 0 (textes seulement : aucun calcul n'utilise ces nombres)
+var FS_GOAL_HINT={ok:'3 en r&#xE9;serve',dur:'1 ou 2 en r&#xE9;serve',echec:'max de reps, plus une seule possible'};
 function fsBlockFails(x,sets){ var n=x.n||3; return (sets||[]).slice(0,Math.min(2,n-1)).filter(function(s){ return s.feel==='echec'; }).length; }
 function fsRangeStr(x){ return x&&x.rHi&&x.rHi>x.reps?x.reps+'&#x2013;'+x.rHi:String(x?x.reps:''); }
 // Le cran de hausse/baisse (kg) : celui de la table, sinon l'incrément de l'exo.
@@ -732,9 +733,27 @@ var DAC_IC={
   link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   skip:'<path d="m5 5 8 7-8 7V5ZM13 5l8 7-8 7"/>',
   timer:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+  minus:'<path d="M5 12h14"/>',
   arrup:'<path d="M12 19V5M6 11l6-6 6 6"/>',
   arrdn:'<path d="M12 5v14M6 13l6 6 6-6"/>'
 };
+// 16/12 (Adrien) : UN SEUL réglage − valeur + dans tout le LiveUp Premium (charge, reps visées, saisie, suggestions).
+// Deux boutons de 36 px, une case de largeur fixe, la valeur au centre exact : tout s'aligne d'une ligne à l'autre.
+// o : dn/up = onclick · v = valeur (HTML) · u = unité · ldn/lup = libellés accessibles · cls = 'lg' (grand chiffre de la saisie)
+function dacStep(o){
+  return '<div class="dac-stp'+(o.cls?' '+o.cls:'')+'"><button type="button" class="as-wbtn" onclick="'+o.dn+'" aria-label="'+(o.ldn||'Moins')+'">'+dacI('minus')+'</button>'
+    +'<span class="v">'+o.v+(o.u?'<small>'+o.u+'</small>':'')+'</span>'
+    +'<button type="button" class="as-wbtn plus" onclick="'+o.up+'" aria-label="'+(o.lup||'Plus')+'">'+dacI('plus')+'</button></div>';
+}
+// Le champ prend la largeur de son nombre : nombre + unité restent centrés ensemble
+function dacInW(v){ v=String(v==null?'':v); return 'width:'+(Math.max(1,v.replace(/[.,]/g,'').length)+(/[.,]/.test(v)?.45:0)+.15).toFixed(2)+'ch'; }
+function dacInFit(el){ if(el&&asDAC()) el.style.cssText=dacInW(el.value); }
+// « 8–10 » : tiret plus petit et espacé · « 10+ » : plus discret · un nombre seul : tel quel
+function dacV(v){
+  v=String(v); var m=/^(\d+)(?:&#x2013;|\u2013|-)(\d+)$/.exec(v);
+  if(m) return '<span class="rg">'+m[1]+'<i>&#x2013;</i>'+m[2]+'</span>';
+  return v.replace(/^(\d+)\+$/,'$1<i class="pl">+</i>');
+}
 function dacI(k,cls){ return '<svg class="dac-i'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(DAC_IC[k]||'')+'</svg>'; }
 // Ressentis : étiquettes colorées sans emoji (« à l'échec » = allé au bout, pas un raté)
 var DAC_FEEL={facile:'Facile',ok:'OK',dur:'Dur',echec:'&#xC0; l&#x2019;&#xE9;chec'};
@@ -790,6 +809,8 @@ function dacHeader(title,sub,showList){
     +'<div class="as-hdr-mid"><div class="as-hdr-title">'+dacCap(title)+'</div>'+(sub?'<div class="as-hdr-sub">'+sub+'</div>':'')+'</div>'
     +'<div class="as-hdr-right">'
     +(showList?'<button class="as-hbtn dac-ib" onclick="asToggleSheet(true)" title="Liste des exercices" aria-label="Liste des exercices">'+dacI('menu')+'</button>':'')
+    // 16/12 (Adrien) : abandonner à toute étape — en séance c'est dans la liste des exos, ailleurs (composer, prêt, brief, échauffement, cardio, questions) ici
+    +(!showList&&['setup','report'].indexOf(AS.step)<0?'<button class="as-hbtn dac-ib" onclick="asAbort()" title="Abandonner la s&#xE9;ance" aria-label="Abandonner la s&#xE9;ance">'+dacI('x')+'</button>':'')
     +'<button class="as-hbtn dac-ib" onclick="asToggleSound()" title="Sons" aria-label="'+(AS.sound===false?'Activer les sons':'Couper les sons')+'">'+dacI(AS.sound===false?'mute':'vol')+'</button>'
     +'</div></div>';
 }
@@ -851,7 +872,7 @@ function asRenderReadyC(){
   AS.exos.forEach(function(x,i){
     var reps=x.rHi?fsRangeStr(x):cntShort(x,x.reps);
     h+='<div class="as-orow dac-lu dac-rise" style="animation-delay:'+(80+i*50)+'ms"><span class="k">'+(i+1)+'</span>'
-      +'<span class="n">'+x.name+(x.main===false?' <em>bonus</em>':'')+'<small>'+(x.repT&&cntU(x)===x.unite?'':x.weight+'&#x202F;'+x.unite+' &#xB7; ')+x.n+' &#xD7; '+reps+'</small></span>'
+      +'<span class="n">'+dacN(x)+(x.main===false?' <em>bonus</em>':'')+'<small>'+(x.repT&&cntU(x)===x.unite?'':x.weight+'&#x202F;'+x.unite+' &#xB7; ')+x.n+' &#xD7; '+reps+'</small></span>'
       +'<span class="as-drag g" onpointerdown="asDragStart(event,'+i+',\'.as-orow\')" title="Glisser pour r&#xE9;ordonner" aria-label="R&#xE9;ordonner">'+dacI('grip')+'</span></div>';
   });
   h+='</div></div>';
@@ -868,29 +889,31 @@ function dacRecBox(x,rb){
     +'<div class="dac-rec-v">'+(isKg?'<b>'+recWRange(rb,'<small>'+x.unite+'</small>')+'</b>':'<b class="nokg">'+cntFmt(x,'').trim()+'</b>')+'<span class="dac-tags">'+tags+'</span></div></div>';
 }
 function asRenderIntroC(x){
-  var h='<div class="as-intro dac-intro">';
+  var h='<div class="as-intro dac-intro'+(AS.introIdx>0?' dac-tips':'')+'">'; // dac-tips : conseils un peu plus bas (Adrien, 16/12)
   if(AS.introIdx===0){
     var hasImg=x.img&&IMGS[x.img], ip=asDuoPartner(x);
-    h+='<div class="dac-name dac-rise">'+x.name+'</div>';
+    var nm2=dacNm(x);
+    h+='<div class="dac-name dac-rise">'+nm2[0]+(nm2[1]?'<small>'+nm2[1]+'</small>':'')+'</div>';
     h+='<div class="dac-chips dac-rise"><span>'+x.n+' s&#xE9;rie'+(x.n>1?'s':'')+'</span><span>'+(x.rHi?fsRangeStr(x)+' reps':cntFmt(x,x.reps))+(x.uni?' /c&#xF4;t&#xE9;':'')+'</span>'
-      +(x.rest>0?'<span>repos '+dacRest(x.rest)+'</span>':'')+(ip>=0?'<span class="duo">'+dacI('link')+'duo &#xB7; '+AS.exos[ip].name+'</span>':'')+'</div>';
+      +(x.rest>0?'<span>repos '+dacRest(x.rest)+'</span>':'')+(ip>=0?'<span class="duo">'+dacI('link')+'duo &#xB7; '+dacN(AS.exos[ip])+'</span>':'')+'</div>';
     if(x.focus) h+='<div class="as-focus dac-focus" role="note"><b>'+x.focus[0]+'</b><span>'+x.focus[1]+'</span></div>';
     h+=hasImg?'<div class="dac-demo"><img src="'+IMGS[x.img]+'" alt="'+x.name+'"/></div>':'<div class="dac-gap"></div>';
     var rb=dacBestRec(x);
     h+=rb?dacRecBox(x,rb):'<div class="dac-rec first dac-rise"><div class="dac-rec-h">'+dacI('trophy')+'<span>Premi&#xE8;re fois : la perf du jour pose le record.</span></div></div>';
     try{ var nt=asTodayTargets(x); if(nt) h+='<div class="dac-obj">'+dacI('target')+'<span>Objectif du jour <b>'+nxFmt(nt.reps)+'</b></span><em>'+(nt.mine?'ton choix':nt.floor?'tout dans la fourchette':'+'+nt.add+' vs '+formatDateShort(nt.date))+'</em></div>'; }catch(e){}
-    h+='<div class="dac-chg"><div class="dac-row"><span class="lab">Charge<em>r&#xE9;f. '+x.w0+'&#x202F;'+x.unite+'</em></span>'+asWeightRow(x,true)+'</div>'+asRepsRow(x)+'</div>';
+    var wl=x.repT?(cntU(x)==='s'?'Dur&#xE9;e vis&#xE9;e':'Reps vis&#xE9;es'):asIsInverse(x.key)?'Assistance':'Charge';
+    h+='<div class="dac-chg"><div class="dac-row"><span class="lab">'+wl+'<em>'+(x.unite==='reps'?'':x.unite+' &#xB7; ')+'r&#xE9;f. '+x.w0+'</em></span>'+asWeightRow(x,true,true)+'</div>'+asRepsRow(x)+'</div>';
     h+=lcLiveHtml(x);
     if(x.evo) h+='<div class="as-evo-chip">'+dacI('zap')+'&#xC9;volution en cours : '+x.evo.from+'&#x2192;'+x.evo.to+' '+x.unite+' &#xB7; aujourd\'hui '+asEvoPlanStr(x)+'</div>';
   } else if(AS.introIdx===1){
     // « Pas de conseil sur l'intro, il y a déjà l'écran conseils » (Adrien, 15/12) : la consigne passe ici
-    h+='<div class="as-exo-kicker">'+x.name+'</div><div class="dac-name">&#xC0; faire</div>';
+    h+='<div class="as-exo-kicker">'+dacN(x)+'</div><div class="dac-name">&#xC0; faire</div>';
     if(x.cue) h+='<div class="dac-cue">'+x.cue+(x.bless?'<div class="cue-bless">'+x.bless+'</div>':'')+'</div>';
     h+='<div class="as-intro-list">';
     x.tips.forEach(function(t,i){ h+='<div class="as-do big" style="animation-delay:'+(i*0.08)+'s">'+t+'</div>'; });
     h+='</div>';
   } else {
-    h+='<div class="as-exo-kicker">'+x.name+'</div><div class="dac-name err">&#xC0; &#xE9;viter</div>';
+    h+='<div class="as-exo-kicker">'+dacN(x)+'</div><div class="dac-name err">&#xC0; &#xE9;viter</div>';
     h+='<div class="as-intro-list">';
     x.errs.forEach(function(t,i){ h+='<div class="as-dont big" style="animation-delay:'+(i*0.08)+'s">'+t+'</div>'; });
     h+='</div>';
@@ -902,7 +925,7 @@ function asRenderIntroC(x){
 function asRenderWorkC(x){
   var n=x.n||0, si=AS.setIdx, t=dacTarget(x,si), g=x.bonusMode?null:fsGoal(x,si), wp=asDuoPartner(x);
   var h='<div class="as-work dac-work">';
-  if(wp>=0) h+='<div class="dac-duo">'+dacI('link')+'Duo avec '+AS.exos[wp].name+'</div>';
+  if(wp>=0) h+='<div class="dac-duo">'+dacI('link')+'Duo avec '+dacN(AS.exos[wp])+'</div>';
   if(x.bonusMode){
     var bn=x.sets.length-(x.bonusFrom!=null?x.bonusFrom:x.n)+1;
     h+='<div class="dac-sethead"><span>S&#xE9;rie bonus '+Math.max(1,bn)+'</span></div>';
@@ -912,8 +935,8 @@ function asRenderWorkC(x){
     h+='</div>';
   }
   if(x.evo&&!x.bonusMode) h+='<div class="as-evo-chip">'+dacI('zap')+'&#xC9;volution '+x.evo.from+'&#x2192;'+x.evo.to+' '+x.unite+' &#xB7; plan '+asEvoPlanStr(x)+'</div>';
-  var big=x.repT?'<span class="as-target-reps">'+cntFmt(x,x.reps)+'</span>':t.v;
-  h+='<div class="dac-repwrap"><div class="dac-big dac-rise'+(String(t.v).length>3||x.repT?' long':'')+'">'+big+(x.repT?'':'<small>'+t.u+'</small>')+'</div>';
+  var big=x.repT?'<span class="as-target-reps">'+cntFmt(x,x.reps)+'</span>':dacV(t.v);
+  h+='<div class="dac-repwrap"><div class="dac-big dac-rise'+(x.repT||String(t.v).length>3&&!/^\d+(&#x2013;|\u2013|-)\d+$/.test(t.v)?' long':'')+'">'+big+(x.repT?'':'<small>'+t.u+'</small>')+'</div>';
   if(x.bonusMode) h+='<span class="dac-goal f-ok">Volume gratuit</span>';
   else if(g==='echec') h+='<span class="dac-goal f-echec">'+dacI('flame')+'Vise l&#x2019;&#xE9;chec</span>';
   else if(g) h+='<span class="dac-goal f-'+g+'">Vise '+(g==='dur'?'dur':'OK')+' &#xB7; '+FS_GOAL_HINT[g]+'</span>';
@@ -938,32 +961,24 @@ function asRenderAskC(x){
   var h='<div class="dac-ask">';
   h+='<div class="as-mini-timer dac-mini'+(AS.restEnd?'':' off')+'">'+dacI('timer')+'<span id="as-mini-rest">'+formatTime(asRestRemain())+'</span> repos</div>';
   var lbl=p.setNo>x.n?'S&#xE9;rie bonus':'S&#xE9;rie '+p.setNo+' sur '+x.n;
-  h+='<div class="dac-ask-t">'+(p.editIdx!=null?'Corriger la s&#xE9;rie '+p.setNo+' sur '+x.n:lbl+' &#x2014; alors&#x202F;?')+'</div>';
-  h+='<div class="dac-card">';
-  h+='<div class="dac-lab">'+cntAsk(x)+(x.uni?' <em>par c&#xF4;t&#xE9;</em>':'')+'</div>';
-  var st=cntStep(x), goal=fsGoal(x,p.setNo);
-  h+='<div class="as-reps-row"><button class="as-wbtn" onclick="asPendReps(-'+st+')" aria-label="Moins">&#x2212;</button>'
-    +'<span class="as-reps-val" id="asPendReps">'+cntShort(x,p.reps)+'</span>'
-    +'<button class="as-wbtn plus" onclick="asPendReps('+st+')" aria-label="Plus">+</button></div>';
-  if(p.editIdx!=null&&cntU(x)!==x.unite){
+  h+='<div class="dac-ask-t">'+(p.editIdx!=null?'Corriger la s&#xE9;rie '+p.setNo+' sur '+x.n:lbl)+'</div>';
+  var st=cntStep(x), goal=fsGoal(x,p.setNo), kg=p.editIdx!=null&&cntU(x)!==x.unite;
+  h+='<div class="dac-lab">'+cntAsk(x)+(x.uni?' <em>par c&#xF4;t&#xE9;</em>':'')+'</div>'
+    +dacStep({cls:'lg',dn:'asPendReps(-'+st+')',up:'asPendReps('+st+')',v:'<b id="asPendReps">'+cntShort(x,p.reps)+'</b>'});
+  if(kg){
     var wst=x.repT?x.inc:1;
-    h+='<div class="dac-lab">Poids de cette s&#xE9;rie</div>';
-    h+='<div class="as-reps-row"><button class="as-wbtn" onclick="asPendW(-'+wst+')" aria-label="Moins">&#x2212;</button>'
-      +'<span class="as-reps-val" id="asPendW">'+(p.w!=null?p.w:x.weight)+'<small> '+x.unite+'</small></span>'
-      +'<button class="as-wbtn plus" onclick="asPendW('+wst+')" aria-label="Plus">+</button></div>';
+    h+='<div class="dac-lab">Poids de cette s&#xE9;rie</div>'
+      +dacStep({dn:'asPendW(-'+wst+')',up:'asPendW('+wst+')',v:'<b id="asPendW">'+(p.w!=null?p.w:x.weight)+'</b>',u:x.unite});
   }
-  var row=function(cur,side){ return '<div class="as-feel-row dac-feels">'+AS_FEELS.map(function(f){
-    return '<button class="as-feel dac-feel f-'+f.v+(cur===f.v?' on':'')+(f.v===goal?' goal':'')+'" onclick="asPendFeel(\''+f.v+'\''+(side?',\''+side+'\'':'')+')">'+f.lbl+'</button>'; }).join('')+'</div>'; };
+  // Ressenti : une seule barre, du vert au rouge ; le choix devient une pastille pleine (le point = ce que la série vise)
+  var row=function(cur,side){ return '<div class="dac-feels'+(cur?' has':'')+'" role="group">'+AS_FEELS.map(function(f){
+    return '<button type="button" class="dac-feel f-'+f.v+(cur===f.v?' on':'')+(f.v===goal?' goal':'')+'" aria-pressed="'+(cur===f.v)+'" onclick="asPendFeel(\''+f.v+'\''+(side?',\''+side+'\'':'')+')">'+DAC_FEEL[f.v]+'</button>'; }).join('')+'</div>'; };
   if(x.uni){
-    h+='<div class="dac-lab">C&#xF4;t&#xE9; gauche</div>'+row(p.feelG,'g');
-    h+='<div class="dac-lab">C&#xF4;t&#xE9; droit</div>'+row(p.feelD,'d');
-  } else {
-    h+='<div class="dac-lab">C&#x2019;&#xE9;tait comment&#x202F;?</div>'+row(p.feel,null);
-  }
-  if(goal) h+='<div class="as-fs-defs dac-defs">Facile = 4+ reps en r&#xE9;serve &#xB7; OK = 2-3 &#xB7; Dur = 1 &#xB7; &#xC0; l&#x2019;&#xE9;chec = 0</div>';
+    h+='<div class="dac-lab dac-lf">C&#xF4;t&#xE9; gauche</div>'+row(p.feelG,'g');
+    h+='<div class="dac-lab dac-lf">C&#xF4;t&#xE9; droit</div>'+row(p.feelD,'d');
+  } else h+='<div class="dac-lab dac-lf">C&#x2019;&#xE9;tait comment&#x202F;?</div>'+row(p.feel,null);
   h+='<div class="as-ask-hint" id="as-ask-hint">'+(AS.restOver?'Repos termin&#xE9; &#x2014; valide et encha&#xEE;ne&#x202F;!':'')+'</div>';
-  h+='</div></div>';
-  return h;
+  return h+'</div>';
 }
 
 // ── Repos : anneau, +30 s, carte « Série suivante : objectif vs record », avancée exo / séance ──
@@ -971,7 +986,7 @@ function asRenderRestC(x,inter){
   var rem=asRestRemain(), C=2*Math.PI*54;
   var nxtIdx=inter?asPendingAfter():-1, nxt=nxtIdx>=0?AS.exos[nxtIdx]:null;
   var ls=x.sets.length?x.sets[x.sets.length-1]:null, sub;
-  if(inter) sub=nxt?'ensuite&#x202F;: '+nxt.name:'dernier exo boucl&#xE9;';
+  if(inter) sub=nxt?'ensuite&#x202F;: '+dacN(nxt):'dernier exo boucl&#xE9;';
   else if(ls&&!x.duo) sub='s&#xE9;rie '+x.sets.length+' faite &#xB7; '+cntFmt(x,ls.reps);
   else sub='prochaine s&#xE9;rie';
   var h='<div class="dac-rest'+(inter?' inter':'')+'">';
@@ -988,7 +1003,7 @@ function asRenderRestC(x,inter){
   if(inter&&nxt){
     var nb=dacBestRec(nxt);
     h+='<div class="dac-nx dac-rise"><div class="dac-nx-h"><span>Exercice suivant</span><span>S&#xE9;ance <b>'+done+'/'+tot+'</b></span></div>'
-      +'<div class="dac-nx-name">'+nxt.name+'</div>'
+      +'<div class="dac-nx-name">'+dacN(nxt)+'</div>'
       +'<div class="dac-nx-meta">'+nxt.n+' &#xD7; '+(nxt.rHi?fsRangeStr(nxt)+' reps':cntFmt(nxt,nxt.reps))+(nxt.repT&&cntU(nxt)===nxt.unite?'':' &#xB7; '+nxt.weight+'&#x202F;'+nxt.unite)+'</div>'
       +(nb?'<div class="dac-nx-rec">'+dacI('trophy')+'<span>Record</span>'+recWRange(nb,nxt.unite)+'<span class="dac-tags">'+(nb.sets||[]).map(function(s){ return dacFt(s.feel,s.reps,'sm'); }).join('')+'</span></div>':'')
       +'</div>';
@@ -996,8 +1011,8 @@ function asRenderRestC(x,inter){
     var si=AS.setIdx, t=dacTarget(x,si), rb=x.bonusMode?null:dacBestRec(x), rs=rb&&(rb.sets||[])[si-1], rw=rs?(rs.w!=null?rs.w:rb.w):null;
     var exDone=(x.sets||[]).length+(x.skippedSets||0), dots='';
     for(var i=0;i<(x.n||0)&&i<12;i++) dots+='<i class="'+(i<exDone?'d':'')+'"></i>';
-    h+='<div class="dac-nx dac-rise"><div class="dac-nx-h"><b>'+(x.bonusMode?'S&#xE9;rie bonus':'S&#xE9;rie '+si+' / '+x.n)+'</b><span>'+(x.duo?dacI('link')+x.name+' &#xB7; ':'')+x.weight+'&#x202F;'+x.unite+'</span></div>'
-      +'<div class="dac-nx-c"><div><span class="lab">'+dacI('target')+'Objectif</span><div class="big">'+t.v+'<small>'+(cntU(x)==='reps'?'reps':t.u)+'</small></div></div><div class="vs">vs</div>'
+    h+='<div class="dac-nx dac-rise"><div class="dac-nx-h"><b>'+(x.bonusMode?'S&#xE9;rie bonus':'S&#xE9;rie '+si+' / '+x.n)+'</b><span>'+(x.duo?dacI('link')+dacN(x)+' &#xB7; ':'')+x.weight+'&#x202F;'+x.unite+'</span></div>'
+      +'<div class="dac-nx-c"><div><span class="lab">'+dacI('target')+'Objectif</span><div class="big">'+dacV(t.v)+'<small>'+(cntU(x)==='reps'?'reps':t.u)+'</small></div></div><div class="vs">vs</div>'
       +'<div><span class="lab gold">'+dacI('trophy')+'Record'+(rw!=null&&rw!==x.weight&&/kg/.test(x.unite||'')?' &#xB7; '+rw+'&#x202F;'+x.unite:'')+'</span>'
       +(rs?'<div class="big">'+dacFt(rs.feel,DAC_FEEL[DAC_FEEL[rs.feel]?rs.feel:'ok'],'sm')+rs.reps+'<small>'+(cntU(x)==='reps'?'reps':'')+'</small></div>':'<div class="big none">&#x2014;</div>')+'</div></div>'
       +'<div class="dac-nx-f"><span>Exercice</span><div class="dac-dots">'+dots+'</div><span>S&#xE9;ance <b>'+done+'/'+tot+'</b></span></div></div>';
@@ -1019,7 +1034,7 @@ function asExoFootC(x){
   if(AS.phase==='work') return '<div class="as-foot dac-foot">'+back+'<button class="dac-cta" onclick="asSetDone()"><span class="dac-cta-t">'+dacI('check')+'S&#xE9;rie termin&#xE9;e</span></button></div>';
   if(AS.phase==='ask'){
     var p=AS.pend||{}, ok=x.uni?(p.feelG&&p.feelD):!!p.feel;
-    return '<div class="as-foot dac-foot">'+back+'<button class="dac-cta" '+(ok?'':'disabled ')+'onclick="asValidateSet()"><span class="dac-cta-t">'+dacI('check')+'Valider</span></button></div>';
+    return '<div class="as-foot dac-foot">'+back+'<button class="dac-cta why" '+(ok?'':'disabled ')+'onclick="asValidateSet()"><span class="dac-cta-t">'+dacI('check')+'Valider</span></button></div>';
   }
   if(AS.phase==='rest'||AS.phase==='exorest') return '<div class="as-foot dac-foot">'+back+'<button class="dac-cta" onclick="asSkipRest()"><span class="dac-cta-t">Passer le repos</span></button></div>';
   return '';
@@ -1041,7 +1056,7 @@ function asRenderReportC0(g,gi,doneCt,skipCt,eng,side){
       var val=function(s){ return isKg?recE1RM(s,n):(s.sets||[]).slice(0,n).reduce(function(a,q){ return a+(q.reps||0); },0); };
       var pct=null; if(prev&&!asIsInverse(x.key)){ var a=val(prev), b=val(R.today); if(a>0) pct=(b/a-1)*100; }
       if(pct!=null){ sum+=pct; cnt++; }
-      rows.push({n:x.name||getExoName(x.key),pct:pct,top:R.rank===1&&R.sess.length>1});
+      rows.push({n:dacN(x),pct:pct,top:R.rank===1&&R.sess.length>1});
     });
   }catch(e){}
   if(rows.length){
@@ -1125,7 +1140,25 @@ function dacFoldHtml(id,title,sub,body){
 function dacSec(title,right,body,id){ return '<section class="dac-sec"'+(id?' id="'+id+'"':'')+'><div class="dac-sec-h"><b>'+title+'</b>'+(right||'')+'</div>'+body+'</section>'; }
 function dacKey(e){ return e&&e.imp&&!e.cat?'<span class="key" title="Exo cl&#xE9;">'+dacI('key')+'</span>':''; }
 // « Développé Militaire Haltères (assis) » → nom court + précision dans la ligne du dessous
-function dacNm(e){ var m=/^(.*?)\s*\(([^)]*)\)\s*$/.exec(e.name||getExoName(e.key)); return m?[m[1],m[2]]:[e.name||getExoName(e.key),'']; }
+// 16/12 (Adrien : « des noms très longs qui n'ont pas besoin de l'être ») : AFFICHAGE seul, aucun nom stocké ne change
+var DAC_SHORT={
+  'Extension triceps au-dessus de la tête (1 haltère)':['Extension triceps 1 haltère','au-dessus de la tête'],
+  'Relevés de jambes au sol (bassin enroulé)':['Relevés de jambes','au sol, bassin enroulé'],
+  'Soulevé de terre roumain haltères':['Soulevé roumain','haltères'],
+  'Mollets debout sur une marche (haltères en main)':['Mollets debout','sur une marche, haltères'],
+  'Rowing haltère un bras (appui canapé)':['Rowing un bras','haltère, appui canapé'],
+  'Extension Triceps Poulie (barre)':['Triceps Poulie Barre',''],
+  'Développé Militaire Haltères (assis)':['Développé Militaire','haltères'],
+  'Curl Incliné Haltères (banc)':['Curl Incliné','haltères, banc'],
+  'Crunch Banc Décliné Lesté':['Crunch Décliné Lesté',''], 'Crunch Banc Décliné':['Crunch Décliné',''],
+  'Écarté Poulie Vis-à-vis':['Écarté Poulie','vis-à-vis'],
+  'Abducteurs Machine':['Abducteurs','machine'], 'Adducteurs Machine':['Adducteurs','machine'], 'Mollets Machine':['Mollets','machine'], 'Pulldown Machine':['Pulldown','machine'],
+  'Rowing Unilatéral Poulie':['Rowing Unilatéral','poulie'],
+  'Rameur Intervalles 30/30':['Rameur 30/30','intervalles']
+};
+// [nom court, précision] — sans entrée dans la table : la parenthèse finale devient la précision
+function dacNm(e){ var n=e.name||getExoName(e.key), m=DAC_SHORT[n]; if(m) return m; m=/^(.*?)\s*\(([^)]*)\)\s*$/.exec(n); return m?[m[1],m[2].charAt(0).toLowerCase()+m[2].slice(1)]:[n,'']; }
+function dacN(e){ return dacNm(e)[0]; }
 function dacMeta(e){ var p=dacNm(e)[1]; return e.cat==='cardio'?(p||'hors note'):(e.cat?dacSerie(e):rankGroupOf(e.key)||dacSerie(e))+(p&&!e.cat?' &#xB7; '+p:''); }
 // z = d'où vient l'état coché (ex : exos de la séance · leg : exo jambes du jour · xt : ajoutés) ; add = bouton « + » (en pleine séance)
 function dacTile(e,z,js,meta,on){
@@ -1205,7 +1238,7 @@ function dacNoteHtml(){
   if(!keys.length) return '<div class="dac-empty">Choisis d&#x2019;abord tes exercices.</div>';
   return '<div class="dac-nrows">'+exoPillSortKeys(keys,s?s.t:null).map(function(k){
     var m=asSetupEffMain(k), lock=asSetupMainLocked(k);
-    return '<button type="button" class="dac-nrow'+(m?' on':'')+'" data-k="'+k+'" onclick="asToggleCarteMain(\''+k+'\')"'+(lock?' aria-disabled="true"':'')+'><span class="n">'+getExoName(k)+'</span><span class="st">'+(m?'Principal':'Bonus')+'</span>'+(lock?'':dacI('swap'))+'</button>';
+    return '<button type="button" class="dac-nrow'+(m?' on':'')+'" data-k="'+k+'" onclick="asToggleCarteMain(\''+k+'\')"'+(lock?' aria-disabled="true"':'')+'><span class="n">'+dacN({key:k})+'</span><span class="st">'+(m?'Principal':'Bonus')+'</span>'+(lock?'':dacI('swap'))+'</button>';
   }).join('')+'</div>';
 }
 function dacNoteSub(){
@@ -1228,7 +1261,7 @@ function dacCtMain(){
 }
 function dacMoreSub(){
   var ks=dacSetupOpts().map(function(o){ return o.e; }).filter(function(e){ return dacPicked('xt',e.key); });
-  return ks.length?ks.map(function(e){ return e.name; }).join(', '):'prendre dans une autre s&#xE9;ance';
+  return ks.length?ks.map(dacN).join(', '):'prendre dans une autre s&#xE9;ance';
 }
 function dacVolHtml(){ return muscleVolumeBarsHtml(muscleVolume(rankMonday(todayStr()),todayStr()),asSelectionVol(),true); }
 function asRenderSetup2C(){
@@ -1242,7 +1275,7 @@ function asRenderSetup2C(){
     var vis=s.exos.filter(function(e){ return !e.hidden; }), main=vis.filter(function(e){ return !e.bonus; }), bon=vis.filter(function(e){ return e.bonus; });
     h+=dacSec('Principaux','<span id="dacCtMain">'+dacCtMain()+'</span>','<div class="dac-xrows">'+exoPillSort(main,null,st).map(function(e){
       var on=dacPicked('ex',e.key);
-      return '<button type="button" class="dac-xr'+(on?' on':'')+'" data-z="ex" data-k="'+e.key+'" aria-pressed="'+on+'" onclick="asToggleExo(\''+e.key+'\',this)"><span class="ck">'+dacI('check')+'</span><span class="n">'+e.name+dacKey(e)+'</span><span class="m">'+dacSerie(e)+'</span></button>';
+      return '<button type="button" class="dac-xr'+(on?' on':'')+'" data-z="ex" data-k="'+e.key+'" aria-pressed="'+on+'" onclick="asToggleExo(\''+e.key+'\',this)"><span class="ck">'+dacI('check')+'</span><span class="n">'+dacNm(e)[0]+dacKey(e)+(dacNm(e)[1]?'<small>'+dacNm(e)[1]+'</small>':'')+'</span><span class="m">'+dacSerie(e)+'</span></button>';
     }).join('')+'</div>');
     if(bon.length) h+=dacSec('Bonus','<span>si tu as le temps</span>',dacTiles(exoPillSort(bon,null,st).map(function(e){ return dacTile(e,'ex','asToggleExo(\''+e.key+'\',this)',dacMeta(e),dacPicked('ex',e.key)); }).join('')));
     if(isPP) h+='<section class="dac-sec" id="dacLegs" data-run="'+asLegsDayAdvice().run+'">'+dacLegsHtml()+'</section>';
@@ -1287,7 +1320,7 @@ function asRenderBriefC(sug,vol){
     h+='<div class="dac-sec-h"><b>En plus, &#xE0; la fin</b><span>bonus, hors note</span></div><div class="dac-list box">';
     sug.forEach(function(r){
       var on=AS.exos.some(function(x){ return x.key===r[0]; }), n=Math.round(vol[r[1]]||0);
-      h+='<div class="dac-li"><div><b>'+getExoName(r[0])+'</b><small>'+r[1]+' &#xB7; '+n+' s&#xE9;rie'+(n>1?'s':'')+' cette semaine</small></div>'
+      h+='<div class="dac-li"><div><b>'+dacN({key:r[0]})+'</b><small>'+r[1]+' &#xB7; '+n+' s&#xE9;rie'+(n>1?'s':'')+' cette semaine</small></div>'
         +(on?'<span class="dac-done">'+dacI('check')+'ajout&#xE9;</span>':'<button class="dac-rnd" onclick="asAddKey(\''+r[0]+'\')" aria-label="Ajouter '+getExoName(r[0])+'">'+dacI('plus')+'</button>')+'</div>';
     });
     h+='</div>';
@@ -1300,13 +1333,13 @@ function asRenderBriefC(sug,vol){
 function dacStLbl(sec,again){ return dacI(again?'redo':'timer')+(again?'Relancer ':'Chrono ')+formatTime(sec); }
 function asRenderWarmupC(items,first){
   var l=items.map(function(it){ return [it.name,it.dur,it.cue]; });
-  if(first) l.push(['1 s&#xE9;rie &#xE0; vide','12-15 reps',first.name+', le geste exact, tr&#xE8;s l&#xE9;ger.']);
+  if(first) l.push(['1 s&#xE9;rie &#xE0; vide','12-15 reps',dacN(first)+', le geste exact, tr&#xE8;s l&#xE9;ger.']);
   var h=asHeader('&#xC9;chauffement','',false);
   h+='<div class="as-scroll dac-fit dac-warm"><div class="dac-name dac-rise">5 minutes pour chauffer</div><div class="dac-lineup dac-wl">';
   l.forEach(function(r,i){ h+='<div class="dac-lu dac-rise" style="animation-delay:'+(80+i*50)+'ms"><span class="k">'+(i+1)+'</span><span class="n">'+r[0]+'<small>'+r[2]+'</small></span><span class="d">'+String(r[1]).replace(/(\d)s$/,'$1&#x202F;s')+'</span></div>'; });
   h+='</div><button class="dac-chrono" id="as-st-btn" onclick="asStretchStart(300,\'\')">'+dacStLbl(300)+'</button></div>';
   h+='<div class="as-foot dac-foot"><button class="dac-sq txt" onclick="asWarmupGo(false)">Passer</button>'
-    +'<button class="dac-cta" onclick="asWarmupGo(true)"><span class="dac-cta-t">Je suis chaud</span><small>'+(first?first.name:'')+'</small></button></div>';
+    +'<button class="dac-cta" onclick="asWarmupGo(true)"><span class="dac-cta-t">Je suis chaud</span><small>'+(first?dacN(first):'')+'</small></button></div>';
   return h;
 }
 
@@ -1321,14 +1354,14 @@ function asShMenuHtmlC(x,i){
   if(asExoDeletable(x)) b+=bt('x','Retirer','_asShMenu=null;asDeleteAt('+i+')','neg');
   if(x.status==='pending'&&!exoIsCardio(x.key)&&asDuoPartner(x)<0){
     var cand=AS.exos.map(function(e,k){ return k; }).filter(function(k){ var e=AS.exos[k]; return k!==i&&e.status==='pending'&&!exoIsCardio(e.key)&&asDuoPartner(e)<0; });
-    if(cand.length) b+='<div class="duo"><span>'+dacI('link')+'En duo avec</span>'+cand.map(function(k){ return '<button onclick="asDuoLink('+i+','+k+')">'+AS.exos[k].name+'</button>'; }).join('')+'</div>';
+    if(cand.length) b+='<div class="duo"><span>'+dacI('link')+'En duo avec</span>'+cand.map(function(k){ return '<button onclick="asDuoLink('+i+','+k+')">'+dacN(AS.exos[k])+'</button>'; }).join('')+'</div>';
   }
   return b?'<div class="dac-mn">'+b+'</div>':'';
 }
 function asShNameC(x,i,sub){
-  var pi=asDuoPartner(x), cd=exoIsCardio(x.key), t=x.name, bar='';
+  var pi=asDuoPartner(x), cd=exoIsCardio(x.key), t=dacN(x), bar='';
   if(cd&&sub==null&&typeof RUN_PLAN!=='undefined'){ var c=null; try{ c=asShCardioParts(x); }catch(e){} if(c){ t=c.title; sub=c.meta; bar=c.bar; } }
-  return '<button type="button" class="as-b2-nm nm" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')"><b>'+t+'</b>'+(pi>=0?'<em>'+dacI('link')+'duo avec '+AS.exos[pi].name+'</em>':'')+bar
+  return '<button type="button" class="as-b2-nm nm" aria-expanded="'+(_asShMenu===i)+'" onclick="asShMenu('+i+')"><b>'+t+'</b>'+(pi>=0?'<em>'+dacI('link')+'duo avec '+dacN(AS.exos[pi])+'</em>':'')+bar
     +'<small>'+(sub!=null?sub:(cd?'hors note':(liveExoSide(x)?'bonus &#xB7; ':'')+asShMeta(x)))+'</small></button>';
 }
 function asSheetC(){
@@ -1396,7 +1429,7 @@ function asRenderEndC(){
   h+='</div>'+dacQ('Note','<span>facultatif</span>')+'<textarea class="as-note dac-in" id="asPainNote" rows="1" placeholder="Machine prise, ce qui a bien march&#xE9;&#x2026;">'+(e.painNote||'')+'</textarea>';
   var rows='';
   AS.exos.filter(function(x){ return liveExoCounted(x); }).forEach(function(x){ var lc=loadCount(x.key,x); if(!lc) return;
-    rows+='<div class="dac-ex"><span class="n">'+x.name+'<small>'+lc.lbl+'</small></span><span class="v'+(lc.ratio>=0.75?' hot':'')+'">'+lc.doneTxt+'<small> / '+lc.target+'</small></span></div>'; });
+    rows+='<div class="dac-ex"><span class="n">'+dacN(x)+'<small>'+lc.lbl+'</small></span><span class="v'+(lc.ratio>=0.75?' hot':'')+'">'+lc.doneTxt+'<small> / '+lc.target+'</small></span></div>'; });
   if(rows) h+='<div class="dac-folds">'+dacFoldHtml('exec','S&#xE9;ries &#xE0; ta charge actuelle','aujourd&#x2019;hui inclus',rows)+'</div>';
   h+='</div>';
   var why=!e.energy?'il manque ton &#xE9;nergie':!e.feeling?'il manque ton ressenti':!asPainAnswered(e)?(e.painAny===true?'pr&#xE9;cise la douleur':'une douleur&#x202F;? oui ou non'):'';
@@ -1411,7 +1444,7 @@ function dacRepNotesHtml(disp){
   AS.reportExos.forEach(function(r,i){
     var x=disp[i]; if(!x) return;
     var side=liveExoSide(x), tried=side&&!liveExoCounted(x), sc=asScoreExo(x), ls=(r.lines||[]).map(dacNoEmo).filter(Boolean);
-    h+='<div class="dac-re as-rep-exo compact"'+(ls.length?' role="button" tabindex="0" onclick="this.classList.toggle(\'open\')"':'')+'><div class="tp"><span class="n">'+r.name+(side?'<em>bonus</em>':'')+'</span>'
+    h+='<div class="dac-re as-rep-exo compact"'+(ls.length?' role="button" tabindex="0" onclick="this.classList.toggle(\'open\')"':'')+'><div class="tp"><span class="n">'+dacN(r)+(side?'<em>bonus</em>':'')+'</span>'
       +(tried?'<span class="dac-nt dim">tent&#xE9;</span>':'<span class="dac-nt s-'+(sc>=4?'good':sc>=2.5?'mid':'bad')+'">'+String(sc).replace('.',',')+'<small>/5</small></span>')+'</div>'
       +'<div class="bt">'+((x.sets||[]).length?dacSets(x):'<span class="dac-sets"><span class="w">aucune s&#xE9;rie</span></span>')+(ls.length?dacI('chev'):'')+'</div>'
       +(ls.length?'<div class="ls">'+ls.map(function(l){ return '<p>'+l+'</p>'; }).join('')+'</div>':'')+'</div>';
@@ -1424,7 +1457,7 @@ function dacRecordsHtml(){
   h+='<div class="dac-grp dac-rn">';
   R.forEach(function(r){
     var x=r.x, n=r.sess.length, best=r.rank===1, first=n===1, pod=!best&&r.rank<=3&&n>r.rank;
-    h+='<div class="dac-re"><div class="tp"><span class="n">'+x.name+'</span><span class="rk'+(first?'':best?' gold':pod?(r.rank===2?' silver':' bronze'):'')+'">'+(first?'1re fois':best?dacI('trophy')+'record':r.rank+'<small>e sur '+n+'</small>')+'</span></div>'
+    h+='<div class="dac-re"><div class="tp"><span class="n">'+dacN(x)+'</span><span class="rk'+(first?'':best?' gold':pod?(r.rank===2?' silver':' bronze'):'')+'">'+(first?'1re fois':best?dacI('trophy')+'record':r.rank+'<small>e sur '+n+'</small>')+'</span></div>'
       +'<div class="bt">'+dacSets(x,r.today.sets)+'</div>'
       +(!best?'<div class="bt rec"><span class="l">'+dacI('trophy')+'</span>'+dacSets({w:r.sess[0].w,unite:x.unite,cnt:x.cnt||null,key:x.key},r.sess[0].sets)+'</div>':'')+'</div>';
   });
@@ -1432,6 +1465,16 @@ function dacRecordsHtml(){
 }
 // Une carte de la slide « La prochaine fois » : t = exo, tag = pourquoi, up = sens (flèche), body = réglage ou phrase
 function dacNextCard(t,tag,up,body){ return '<div class="dac-nxt dac-rise"><div class="tp"><span class="n">'+t+'</span></div><div class="tg'+(up===true?' up':up===false?' dn':'')+'">'+(up==null?dacI('check'):dacI(up?'arrup':'arrdn'))+tag+'</div>'+body+'</div>'; }
+// Dernière slide du bilan : supprimer la séance (deleteLog : tombstone + « Annuler » dans le message)
+function dacDelSeance(){ return AS.savedLogId?'<button type="button" class="dac-later neg dac-del" onclick="asDeleteReport()">Supprimer cette s&#xE9;ance</button>':''; }
+function asDeleteReport(){
+  var id=AS&&AS.savedLogId; if(!id) return;
+  var moved=Object.keys(AS.autoRef||{}).length||(AS.applied||[]).length;
+  if(!confirm('Supprimer cette séance ? Elle disparaît du calendrier et de tes stats.'+(moved?' Les charges déjà ajustées ne changent pas.':''))) return;
+  asDiscard();
+  deleteLog(id);
+  try{ renderGymGreet(); }catch(e){}
+}
 function dacRepFoot(i,n){
   var nx=FEATURE_FULL_BILAN?['exo par exo','les classements','la prochaine fois'][i]:'la prochaine fois';
   return '<div class="as-foot dac-foot">'+(i>0?'<button class="dac-sq" onclick="asRepNav(-1)" aria-label="Retour">'+dacI('back')+'</button>':'')
@@ -2308,6 +2351,7 @@ function asGo(){
 function asGoReal(){
   asAudio();
   // Séance lancée depuis la préparation → la séance préparée est consommée
+  AS.undo={prep:AS.fromPrep?DB.prepared:null,ws:(DB.reminders&&DB.reminders.workoutStartedDate)||'',day:todayStr()}; // de quoi tout remettre si la séance est abandonnée (asAbort)
   if(AS.fromPrep){ DB.prepared=null; saveDB(); AS.fromPrep=false; }
   initReminders();
   DB.reminders.workoutStartedDate=todayStr();
@@ -2406,9 +2450,9 @@ function asRenderExo(){
   var _es='exercice '+(AS.cur+1)+' sur '+AS.exos.length;
   var h=!dac?asHeader(AS.sname,sub,true)
     :AS.phase==='intro'?asHeader(AS.sname,_es,true)
-    :AS.phase==='rest'?asHeader('Repos',x.name,true)
+    :AS.phase==='rest'?asHeader('Repos',dacN(x),true)
     :AS.phase==='exorest'?asHeader('Exo termin&#xE9;',_es,true)
-    :asHeader(x.name,_es+' &#xB7; '+asElapsedMin()+'&#x202F;min',true);
+    :asHeader(dacN(x),_es+' &#xB7; '+asElapsedMin()+'&#x202F;min',true);
   // 16/12 (Adrien) : en Courant, le cardio affiche son mode en haut (Cardio · Mode sèche · Course · Marche)
   if(asDAC()&&exoIsCardio(x.key)&&(AS.phase==='intro'||AS.phase==='work'||AS.phase==='ask')){
     var _cm=x.cdc&&x.cdc.m, _pl=x.cardio&&x.cardio.plan;
@@ -2452,7 +2496,9 @@ function asIntroNav(d){
   asSave(); asRender();
 }
 function asIntroGoto(i){ _asDir=i<AS.introIdx?'back':'fwd'; AS.introIdx=i; asSave(); asRender(); }
-function asWeightRow(x,small){
+function asWeightRow(x,small,bare){ // bare (Premium) : l'unité est déjà dans le libellé de la ligne
+  if(asDAC()) return dacStep({dn:'asChgW(-1)',up:'asChgW(1)',u:bare?'':x.unite,
+    v:'<input class="as-winput" id="asW" type="number" step="0.5" min="0" inputmode="decimal" aria-label="'+(x.repT?'Objectif':'Charge')+'" style="'+dacInW(x.weight)+'" value="'+x.weight+'" oninput="dacInFit(this)" onblur="asSetW(this);dacInFit(this)" onkeydown="if(event.key===\'Enter\')this.blur()"/>'});
   return '<div class="as-wrow'+(small?' small':'')+'">'
     +'<button class="as-wbtn" onclick="asChgW(-1)">&#x2212;</button>'
     +'<input class="as-winput" id="asW" type="number" step="0.5" min="0" value="'+x.weight+'" onblur="asSetW(this)" onkeydown="if(event.key===\'Enter\')this.blur()"/>'
@@ -2468,7 +2514,7 @@ function asChgW(dir){
   x.weight=Math.max(0,Math.round((x.weight+dir*inc)*2)/2);
   if(x.repT) x.reps=x.weight;
   asSave();
-  var inp=document.getElementById('asW'); if(inp) inp.value=x.weight;
+  var inp=document.getElementById('asW'); if(inp){ inp.value=x.weight; dacInFit(inp); }
   var chip=document.getElementById('as-wchip'); if(chip) chip.textContent=x.weight+' '+x.unite;
   var fsw=document.getElementById('as-fs-w'); if(fsw) fsw.textContent=x.weight+' '+x.unite;
   // repTarget : la valeur réglée EST l'objectif de la série — l'objectif affiché doit suivre
@@ -2493,9 +2539,8 @@ function asRepsRow(x){
   var lc=null; try{ lc=loadCount(x.key,{key:x.key,sets:[]},{w:x.weight,r:x.gR}); }catch(e){}
   if(!lc||lc.lvl==null) return '';
   if(asDAC()) return '<div id="as-reps-blk" class="dac-row"><span class="lab">Reps vis&#xE9;es<em>'+(x.gR!=null?'ton choix':'auto')+'</em></span>'
-    +'<div class="as-wrow small"><button class="as-wbtn" onclick="asChgR(-1)" aria-label="Palier de reps en dessous">&#x2212;</button>'
-    +'<input class="as-winput" id="asR" type="number" step="1" min="1" inputmode="numeric" value="'+lc.lvl+'" onblur="asSetR(this)" onkeydown="if(event.key===\'Enter\')this.blur()"/>'
-    +'<span class="as-wunit">reps</span><button class="as-wbtn plus" onclick="asChgR(1)" aria-label="Palier de reps au-dessus">+</button></div></div>';
+    +dacStep({dn:'asChgR(-1)',up:'asChgR(1)',ldn:'Palier de reps en dessous',lup:'Palier de reps au-dessus',
+      v:'<input class="as-winput" id="asR" type="number" step="1" min="1" inputmode="numeric" aria-label="Reps vis&#xE9;es" style="'+dacInW(lc.lvl)+'" value="'+lc.lvl+'" oninput="dacInFit(this)" onblur="asSetR(this);dacInFit(this)" onkeydown="if(event.key===\'Enter\')this.blur()"/>'})+'</div>';
   return '<div id="as-reps-blk"><div class="as-lbl" style="text-align:center;">Reps vis&#xE9;es <span class="as-lbl-hint">'+(x.gR!=null?'ton choix':'auto &#xB7; tes 5 derni&#xE8;res s&#xE9;ances')+' &#xB7; compteur de s&#xE9;ries</span></div>'
     +'<div class="as-wrow small">'
     +'<button class="as-wbtn" onclick="asChgR(-1)" aria-label="Palier de reps en dessous">&#x2212;</button>'
@@ -2764,7 +2809,7 @@ function asRenderAsk(x){
     });
     h+='</div>';
   }
-  if(fsGoal(x,p.setNo)) h+='<div class="as-fs-defs">Facile = 4+ reps en r&#xE9;serve &#xB7; OK = 2-3 &#xB7; Dur = 1 &#xB7; &#xC9;chec = 0</div>';
+  if(fsGoal(x,p.setNo)) h+='<div class="as-fs-defs">Facile = 4+ reps en r&#xE9;serve &#xB7; OK = 3 &#xB7; Dur = 1 ou 2 &#xB7; &#xC9;chec = 0</div>';
   var okFeel=x.uni?(p.feelG&&p.feelD):!!p.feel;
   h+='<div class="as-ask-hint" id="as-ask-hint">'+(AS.restOver?'&#x23F1; Repos termin&#xE9; &#x2014; valide et encha&#xEE;ne !':'')+'</div>';
   h+='<button class="as-cta as-cta-full" '+(okFeel?'':'disabled')+' onclick="asValidateSet()">Valider &#x2713;</button>';
@@ -2786,7 +2831,7 @@ function asPendW(d){
   AS.pend.w=Math.max(0,Math.round((cur+d)*2)/2);
   asSave();
   var el=document.getElementById('asPendW');
-  if(el) el.innerHTML=AS.pend.w+'<small> '+x.unite+'</small>';
+  if(el) el.innerHTML=asDAC()?String(AS.pend.w):AS.pend.w+'<small> '+x.unite+'</small>'; // Premium : l'unité est à côté du nombre (dacStep)
 }
 function asPendFeel(v,side){
   if(!AS.pend) return;
@@ -3406,6 +3451,13 @@ function asFinishNow(){
 }
 function asAbort(){
   if(!confirm('Abandonner la séance ? Rien ne sera enregistré.')) return;
+  // 16/12 : aucune trace — pas de notif « Repos terminé » après coup, la séance préparée revient, le rappel du jour aussi
+  updateWorkoutPushTimer(null);
+  if(AS&&AS.undo){
+    if(AS.undo.prep&&!DB.prepared) DB.prepared=AS.undo.prep;
+    if(DB.reminders&&DB.reminders.workoutStartedDate===AS.undo.day) DB.reminders.workoutStartedDate=AS.undo.ws;
+    saveDB();
+  }
   asDiscard();
 }
 
@@ -3927,8 +3979,8 @@ function fsAnalyze(out,x,c){
     out.tone='good';
     out.lines.push('&#x2705; Dans la fourchette. Pour monter&#x202F;: '+hi+'+ sur toutes les s&#xE9;ries (ex. '+Array(n).fill(hi).join('-')+'), il en manque sur '+belowTop+' s&#xE9;rie'+(belowTop>1?'s':'')+'. Grappille +1 rep par s&#xE9;rie.');
   }
-  if(s1Fail&&s1.reps>=lo) out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie 1 &#xE0; l\'&#xE9;chec&#x202F;: charge &#xE0; ta limite, pas pr&#xEA;t de monter. Elle doit finir &#xE0; OK (2-3 reps de marge). Note plafonn&#xE9;e &#xE0; 4/5.');
-  else if(n>=3&&sets[1]&&sets[1].feel==='echec') out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie 2 &#xE0; l\'&#xE9;chec&#x202F;: pas encore pr&#xEA;t de monter. Vise DUR (1 rep en r&#xE9;serve).');
+  if(s1Fail&&s1.reps>=lo) out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie 1 &#xE0; l\'&#xE9;chec&#x202F;: charge &#xE0; ta limite, pas pr&#xEA;t de monter. Elle doit finir &#xE0; OK (3 reps de marge). Note plafonn&#xE9;e &#xE0; 4/5.');
+  else if(n>=3&&sets[1]&&sets[1].feel==='echec') out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie 2 &#xE0; l\'&#xE9;chec&#x202F;: pas encore pr&#xEA;t de monter. Vise DUR (1 ou 2 reps en r&#xE9;serve).');
   if(lastS&&lastS.feel!=='echec') out.lines.push('&#x1F50B; Derni&#xE8;re s&#xE9;rie arr&#xEA;t&#xE9;e avant l\'&#xE9;chec&#x202F;: pousse-la jusqu\'au max de reps.');
   if(!sameW&&c.isKg) out.lines.push('&#x2696;&#xFE0F; Charges diff&#xE9;rentes d\'une s&#xE9;rie &#xE0; l\'autre ('+ws.join(' &#xB7; ')+') &#x2014; la r&#xE8;gle&#x202F;: la m&#xEA;me charge sur toutes les s&#xE9;ries.');
 }
