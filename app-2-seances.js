@@ -1317,6 +1317,8 @@ function updateRepTargetDisplay(key,val){
 // ══════════════════════════════════════════════════
 // BUILD SEANCES
 // ══════════════════════════════════════════════════
+// Premium (16/12, Adrien) : aucune séance ouverte en arrivant ; _dacSid = celle qu'il a ouverte (null = aucune)
+var _dacSid=null;
 function buildSeances(){
   var gridMain=document.getElementById('sgridMain');
   var gridMini=document.getElementById('sgridMini');
@@ -1329,9 +1331,9 @@ function buildSeances(){
     var mini=si>=2; // PUSH + PULL en grand, le reste (Jambes, Others) en petites bulles
     var grid=mini?gridMini:gridMain;
     var card=document.createElement('div');
-    card.className='sc'+(si===0?' active':'')+(mini?' sc-mini':'');
+    card.className='sc'+((dacOn()?s.id===_dacSid:si===0)?' active':'')+(mini?' sc-mini':'');
     card.dataset.t=s.t; card.dataset.id=s.id;
-    card.addEventListener('click',function(){ selectSeance(s.id); });
+    card.addEventListener('click',function(){ selectSeance(dacOn()&&card.classList.contains('active')?null:s.id); }); // Premium : un 2e appui referme
     var visExos=s.exos.filter(function(e){return !e.hidden;});
     var mainExos=visExos.filter(function(e){return !e.bonus;});
     var bonusExos=visExos.filter(function(e){return e.bonus;});
@@ -1437,7 +1439,7 @@ function buildSeances(){
     }
 
     var panel=document.createElement('div');
-    panel.className='panel'+(si===0?' active':'');
+    panel.className='panel'+((dacOn()?s.id===_dacSid:si===0)?' active':'');
     panel.id='panel-'+s.id; panel.dataset.t=s.t;
     panel.innerHTML='<div class="phdr"><div class="ptw"><div class="plbl">'+s.num+' \u00b7 '+s.icon+'</div><div class="ptitle">'+s.name+'</div><div class="psub">'+s.sub+'</div></div><div class="pstats"><div><div class="sv">'+mainExos.length+'</div><div class="sl">Exercices</div></div><div><div class="sv">'+total+'</div><div class="sl">S\u00e9ries</div></div></div></div>'
       +buildWarmup(s.id,s.t)+'<div class="exlist">'+mainHtml+bonusBlock+'</div>';
@@ -1595,7 +1597,7 @@ function toggleStretch(id){
 }
 
 function selectSeance(id){
-  dacWarmFold();
+  dacWarmFold(); _dacSid=id;
   document.querySelectorAll('.sc').forEach(function(c){c.classList.toggle('active',c.dataset.id===id);});
   document.querySelectorAll('.panel').forEach(function(p){p.classList.toggle('active',p.id==='panel-'+id);});
   document.querySelectorAll('.ex').forEach(function(e){e.classList.remove('open');});
@@ -2775,6 +2777,7 @@ function getExoName(key){
 
 function renderWeightChart(){
   try{ dacWeightBox(); }catch(e){ console.warn('[MASSUP] dacWeightBox:',e); } // DA Courant seulement (vide sinon)
+  if(dacOn()) try{ dacWhRender(); }catch(e){ console.warn('[MASSUP] dacWhRender:',e); } // sans Chart.js : la courbe Premium est en SVG
   if(typeof Chart==='undefined') return;
   var key=document.getElementById('chartSelect').value;
   var arr=DB.weights[key]||[];
@@ -2830,7 +2833,7 @@ function renderWeightChart(){
   }
   // Weight entry history list
   var histEl=document.getElementById('weightHistory');
-  if(histEl){
+  if(histEl&&!dacOn()){ // Premium : dacWhRender, plus haut
     var sorted=arr.slice().reverse();
     var listHtml='<div class="wh-toggle" id="whToggle" onclick="toggleWeightHistory()">'
       +'<span class="wh-toggle-arr">&#x25B8;</span> Historique ('+arr.length+' entr\u00e9e'+(arr.length>1?'s':'')+')'
@@ -2857,6 +2860,24 @@ function renderWeightChart(){
   }
 }
 
+// Historique en Premium : mêmes colonnes que les séances juste au-dessus (date · charge), sans bulles. Les champs restent
+// modifiables : la date est un champ natif invisible posé sur le texte, la charge se tape directement.
+function dacWhHtml(key,list,open){
+  var inf=findExoIndex(key), u=(inf&&inf.exo&&inf.exo.unite)||'kg', y=todayStr().slice(0,4);
+  var old=list.some(function(x){ return x.date.slice(0,4)!==y; });
+  return '<div class="wh-toggle'+(open?' open':'')+'" id="whToggle" onclick="toggleWeightHistory()"><span class="wh-toggle-arr" aria-hidden="true"></span><span>Historique<small>'+list.length+'</small></span></div>'
+    +'<div class="expand-anim'+(open?' open':'')+'" id="whListWrap"><div class="wh-list'+(old?' has-yr':'')+'" id="whList">'+list.map(function(x){
+      return '<div class="wh-entry"><label class="wh-d"><span>'+dacShortDate(x.date)+(x.date.slice(0,4)!==y?' '+x.date.slice(0,4):'')+'</span>'
+        +'<input class="wh-d-in" type="date" value="'+x.date+'" max="'+todayStr()+'" onchange="editWeightDate(\''+key+'\',\''+x.date+'\',this)" aria-label="Date de cette charge"></label>'
+        +'<label class="wh-v"><span class="wh-v-w"><i aria-hidden="true">'+String(x.val).replace('.',',')+'</i><input class="wh-v-in" type="number" inputmode="decimal" step="0.5" min="0" value="'+x.val+'" oninput="this.previousElementSibling.textContent=this.value||\'0\'" onblur="editWeightEntry(\''+key+'\',\''+x.date+'\',this)" onkeydown="if(event.key===\'Enter\')this.blur()" aria-label="Charge"></span><span>'+u+'</span></label>'
+        +'<button type="button" class="wh-x" onclick="deleteWeightEntry(\''+key+'\',\''+x.date+'\')" aria-label="Supprimer cette entr&#xE9;e">'+dacIco('x')+'</button></div>';
+    }).join('')+'</div></div>';
+}
+function dacWhRender(){
+  var el=document.getElementById('weightHistory'), key=document.getElementById('chartSelect').value, arr=DB.weights[key]||[]; if(!el) return;
+  var open=el.dataset.k===key&&!!el.querySelector('.expand-anim.open'); el.dataset.k=key; // reste déplié après une correction, replié en changeant d'exo
+  el.innerHTML=arr.length?dacWhHtml(key,arr.slice().reverse(),open):'';
+}
 function toggleWeightHistory(){
   var wrap=document.getElementById('whListWrap');
   var toggle=document.getElementById('whToggle');
@@ -3187,6 +3208,7 @@ function switchView(name, btn){
   var newView=document.getElementById('view-'+name);
   newView.classList.add('active');
   btn.classList.add('active');
+  var _dacFrom=_currentView;
   if(_currentView!==name){
     var prevIdx=VIEW_ORDER.indexOf(_currentView);
     var nextIdx=VIEW_ORDER.indexOf(name);
@@ -3199,7 +3221,7 @@ function switchView(name, btn){
   updateHeaderCtx(name);
   if(name==='accueil'){ renderDashboard(); }
   if(name==='nutrition'){ renderNutrition(); }
-  if(name==='seances'){ dacWarmFold(); if(dacOn()) document.querySelectorAll('#panels .wst-in').forEach(dacWstFit); renderGymGreet(); if(window.dacEnter) dacEnter(newView); } // dacEnter : fondu d'arrivée, Courant seulement
+  if(name==='seances'){ if(dacOn()&&_dacFrom!=='seances') selectSeance(null); dacWarmFold(); if(dacOn()) document.querySelectorAll('#panels .wst-in').forEach(dacWstFit); renderGymGreet(); if(window.dacEnter) dacEnter(newView); } // dacEnter : fondu d'arrivée, Courant seulement
   if(name==='progression'){
     renderHisto();
     try{ renderFreqChart(); }catch(e){ console.warn('[MASSUP] renderFreqChart error:',e); }

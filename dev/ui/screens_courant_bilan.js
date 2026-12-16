@@ -8,6 +8,8 @@ const LONG = "DB.bodyWeight=[];for(var i=200;i>=0;i--){if(i>30&&i%4)continue;DB.
 // Semaine de Melati en cache local (aucun réseau), puis rechargement : la carte se lit au démarrage
 const MELA = "(function(){var m=rankMonday(todayStr()),P={goal:3,_updated:new Date().toISOString(),days:{},msg:{id:'1',text:'Bonne séance mon amour, donne tout ce soir',at:new Date().toISOString()}};var S=[{s:[{t:'legs',n:'Legs',dur:50}],crea:1,mobi:[{n:'Matin'}]},{salsa:1,crea:1},{s:[{t:'push',n:'Push'}]}];S.forEach(function(x,i){P.days[rankAddDays(m,-7+i)]=x;if(rankAddDays(m,i)<=todayStr())P.days[rankAddDays(m,i)]=x;});localStorage.setItem('adrien_partner_cache',JSON.stringify(P));localStorage.setItem('massup_da','courant');localStorage.setItem('massup_nightAsk',todayStr());setTimeout(function(){location.reload()},10);})()";
 module.exports = [
+  // ↻ fait aujourd'hui, Santé répond 0 kcal : la carte le dit avec l'heure
+  ['c_bilan_nut_vide', [DA, "INTAKE.seenAt=function(){return new Date(2026,11,16,11,5).getTime();};(function(){var d0=INTAKE.day,v0=INTAKE.val,t=todayStr();INTAKE.day=function(d){return d===t?{}:d0(d);};INTAKE.val=function(d,k){return d===t?null:v0(d,k);};})();BILAN.tab('today')", SC('#bilanPage .cb-seg')]],
   ['c_bilan_15j', [DA, "BILAN.tab('15j')", SC('#bilanPage .cb-seg')]],
   ['c_bilan_nodata', ["localStorage.setItem('massup_nightAsk',todayStr())", DA, "DB.sleepLog={};DB.bodyWeight=[];BILAN.render()"], { full: true }],
   ['c_bilan_read', [DA, SC('#bilanPage .cb-chart'), "(function(){var b=document.querySelector('#bilanPage .bl-chart__hit'),r=b.getBoundingClientRect();BILAN.pick({clientX:r.left+r.width*0.6},b);})()"]],

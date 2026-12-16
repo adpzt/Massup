@@ -5,17 +5,23 @@ const WAIT = (ms) => `new Promise(function(r){ setTimeout(r,${ms}); })`;
 // Ouvre « Développé Incliné Haltères » (PUSH) avec 12 reps visées, comme a_exo_reps
 const OPEN_EXO = "selectSeance('s1');setRepGoal('dev_incline',12);var b=[].filter.call(document.querySelectorAll('.exbtn'),function(x){return /Développé Incliné Haltères/.test(x.textContent);})[0];b.click();var w=document.getElementById('rval-dev_incline');if(!w||w.value!=='12')throw new Error('reps absentes');";
 module.exports = [
-  // page Séances : en-tête « Séances 1/4 », tuiles, PUSH ouvert par défaut (panneau sous la 1re rangée)
+  // page Séances à l'arrivée : aucune séance ouverte ; PUSH ouvert : trait de couleur jusqu'au panneau
   ['c_sea_page', [DA, GO], { full: true }],
-  // PULL choisi : flèche du panneau à droite ; Others choisi : panneau sous la 2e rangée (catégories)
+  ['c_sea_push', [DA, GO, "document.querySelector('.sc[data-id=s1]').click()"], { full: true }],
+  ['c_sea_toggle', [DA, GO, `(function(){ var n=function(){ return document.querySelectorAll('.sc.active,#panels .panel.active').length; }, t=function(id){ document.querySelector('.sc[data-id='+id+']').click(); };
+    var ck=function(l,k){ if(n()!==k) throw new Error('ECHEC séance '+l+' : '+n()+' au lieu de '+k); };
+    ck('arrivée',0); t('s1'); ck('1er appui',2); t('s1'); ck('2e appui',0); t('s1'); t('s2'); ck('autre séance',2); buildSeances(); ck('page reconstruite',2);
+    if(!document.getElementById('panel-s2').classList.contains('active')) throw new Error('ECHEC PULL perdu');
+    switchView('sante',document.querySelectorAll('.bni')[0]); switchView('seances',document.querySelectorAll('.bni')[1]); ck('retour',0); t('s3'); ck('Legs',2); })()`], { full: true }],
+  // PULL choisi : trait à droite ; Others choisi : panneau sous la 2e rangée (catégories)
   ['c_sea_pull', [DA, GO, "selectSeance('s2');window.scrollTo(0,0)"], { full: true }],
   ['c_sea_others', [DA, GO, "selectSeance('sb');document.getElementById('sgridMini').scrollIntoView({block:'start'})"]],
   // échauffement + bonus dépliés (PUSH)
-  ['c_sea_warm', [DA, GO, "toggleWarmup('s1');toggleBonus('s1');document.getElementById('wubtn-s1').scrollIntoView({block:'start'});window.scrollBy(0,-80)"]],
+  ['c_sea_warm', [DA, GO, "selectSeance('s1');toggleWarmup('s1');toggleBonus('s1');document.getElementById('wubtn-s1').scrollIntoView({block:'start'});window.scrollBy(0,-80)"]],
   // échauffement : replié à chaque arrivée (onglet quitté, séance changée, LiveUp ouvert), un appui ouvre, un appui (titre ou liste) referme
   ['c_sea_warm_fold', [DA, GO, `(async function(){
     var W=function(ms){ return new Promise(function(r){ setTimeout(r,ms); }); }, op=function(){ return document.querySelectorAll('#panels .warmup-body.open,#panels .warmup-btn.open').length; };
-    var ck=function(l,n){ if(op()!==n) throw new Error('ECHEC échauffement '+l+' : '+op()+' ouvert(s), attendu '+n); }, btn=document.getElementById('wubtn-s1');
+    var ck=function(l,n){ if(op()!==n) throw new Error('ECHEC échauffement '+l+' : '+op()+' ouvert(s), attendu '+n); }, btn=document.getElementById('wubtn-s1'); selectSeance('s1');
     ck('arrivée',0); btn.click(); ck('1er appui',2); btn.click(); ck('2e appui',0);
     btn.click(); document.querySelector('#wubody-s1 .ws-title').click(); ck('appui sur la liste',0);
     btn.click(); switchView('progression',document.querySelectorAll('.bni')[2]); switchView('seances',document.querySelectorAll('.bni')[1]); ck('retour onglet',0);

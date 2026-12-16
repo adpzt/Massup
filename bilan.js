@@ -253,10 +253,15 @@ var BILAN=(function(){
       return '<button type="button" class="cb-row" onclick="'+a[3]+'"><span class="cb-lead">'+chip(m[0],m[1])+'</span><span class="cb-n">'+t+(m[2]?'<small>'+esc(s)+'</small>':'')+'</span>'+(m[2]?ci('chev','s'):'<span class="cb-act">'+esc(s.replace(/^\+ /,''))+'</span>')+'</button>';
     }).join('')+'</nav>';
   }
+  // Aujourd'hui vide : si Santé a bien répondu (0 kcal reçu), le dire avec l'heure — c'est Yazio qui n'a encore rien déposé
+  function nutEmptyToday(){
+    var u=INTAKE.seenAt?INTAKE.seenAt(today()):0; if(!u) return 'Aucun repas noté aujourd’hui';
+    var h=new Date(u); return 'Aucun repas dans Santé à '+h.getHours()+NB+'h'+NB+('0'+h.getMinutes()).slice(-2);
+  }
   function nutritionDac(BY,vals,any){
     var G='linear-gradient(90deg,#FFB86B,#FF7A3D)', d15=S.tab==='15j', C={glu:'#6FAEF0',prot:'#4CC88A',lip:'#E89A4A'}, body;
     var tab=function(k,l){ return '<button type="button" role="tab" aria-selected="'+(S.tab===k)+'" onclick="BILAN.tab(\''+k+'\')">'+l+'</button>'; };
-    if(!any||vals.kcal==null) body='<div class="cb-empty"><span>'+(!any?'Rien reçu de Yazio':S.tab==='today'?'Aucun repas noté aujourd’hui':'Aucun jour noté sur les 15 derniers jours')+'</span><button type="button" class="cb-btn gh" onclick="BILAN.refresh()">'+ci('ref','s')+'Actualiser</button></div>';
+    if(!any||vals.kcal==null) body='<div class="cb-empty"><span>'+(!any?'Rien reçu de Yazio':S.tab==='today'?nutEmptyToday():'Aucun jour noté sur les 15 derniers jours')+'</span><button type="button" class="cb-btn gh" onclick="BILAN.refresh()">'+ci('ref','s')+'Actualiser</button></div>';
     else {
       var pk=vals.kcal/BY.kcal.goal*100;
       body='<div class="cb-kv"><div class="cb-v40"'+edge(nf(vals.kcal))+'>'+nf(vals.kcal)+'<small>'+(d15?'kcal / jour':'/ '+nf(BY.kcal.goal)+' kcal')+'</small></div><span class="cb-lab">'+(d15?Math.round(pk)+NB+'%':'en cours')+'</span></div>'+cbTrk(pk,G,'cb-trk--k')

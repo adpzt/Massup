@@ -21,7 +21,20 @@ DB.rank.pauses=[{type:'vacances',start:_d(-60),end:_d(-55)},{type:'blessure',sta
 const W = "document.getElementById('chartSelect').value='tirage_vert';renderWeightChart()";
 const REM = "DB.reminders.enabled=true;SET_GEL.open=true;openSettings()";
 const END = "document.querySelector('#settingsModal .modal').scrollTop=";
+// Historique d'une charge déplié : 7 entrées (dont une décimale), puis avec des années différentes
+const HIST = (k) => "(function(){DB.weights.chestpress_v=["+k+"].map(function(x){return {date:x[0],val:x[1]};});renderWeightChart();var s=document.getElementById('chartSelect');s.value='chestpress_v';renderWeightChart();toggleWeightHistory();document.getElementById('weightHistory').scrollIntoView({block:'center'});})()";
+const H26 = "['2026-02-28',10],['2026-03-14',12],['2026-04-04',14],['2026-08-05',20],['2026-08-31',22.5],['2026-10-07',24],['2026-12-13',100]";
+const EDIT = `(function(){ var q=function(i,s){ return document.querySelectorAll('#whList .wh-entry')[i].querySelector(s); }, W=function(d){ return (DB.weights.chestpress_v.find(function(x){ return x.date===d; })||{}).val; };
+  var ok=function(l,c){ if(!c) throw new Error('ECHEC historique : '+l); };
+  var d=q(1,'.wh-d-in'); d.value='2026-10-09'; d.dispatchEvent(new Event('change')); ok('date',W('2026-10-09')===24&&W('2026-10-07')==null);
+  var v=q(1,'.wh-v-in'); v.focus(); v.value='26.5'; v.dispatchEvent(new Event('input')); v.blur(); ok('charge',W('2026-10-09')===26.5);
+  var n=DB.weights.chestpress_v.length; window.confirm=function(){ return true; }; q(2,'.wh-x').click(); ok('suppression',DB.weights.chestpress_v.length===n-1&&DB.deletedWeights.chestpress_v.indexOf('2026-08-31')>=0);
+  ok('reste déplié',document.querySelector('#whListWrap.open')); document.getElementById('weightHistory').scrollIntoView({block:'center'}); q(0,'.wh-v-in').focus(); })()`;
 module.exports = [
+  ['c_progres_hist', [DA, PROG, W, HIST(H26)]],
+  ['c_progres_hist_an', [DA, PROG, W, HIST("['2025-09-28',8],"+H26)]],
+  // corriger une date, une charge (décimale), supprimer : l'historique suit et reste déplié
+  ['c_progres_hist_edit', [DA, PROG, W, HIST(H26), EDIT]],
   ['c_progres_page', [DA, CAS, PROG, W], { full: true }],
   ['c_progres_30j', [DA, CAS, PROG, W, "mvSetRange('month');mvNav(-1)"], { full: true }],
   ['c_progres_jour_seance', [DA, CAS, PROG, "showDayModal(_d(-1))"]],

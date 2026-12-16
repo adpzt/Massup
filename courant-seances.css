@@ -55,12 +55,14 @@ html.da-courant .sc[data-t] .sc-sub{margin-top:4px;font-size:12.5px;line-height:
 html.da-courant .dac-tl{align-self:stretch;margin-top:auto;padding-top:10px;display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:12px;color:var(--c-dim);white-space:nowrap}
 html.da-courant .dac-today{font-size:11px;font-weight:600;color:var(--c);border:1px solid color-mix(in srgb,var(--c) 50%,transparent);border-radius:6px;padding:1px 6px}
 
-/* ══════════ 4. Panneau des exos : une carte de verre, une flèche vers la tuile ══════════ */
+/* ══════════ 4. Panneau des exos : une carte de verre, reliée à sa tuile ══════════ */
 html.da-courant #panels .panel.active{position:relative;margin:4px 0 10px;padding:6px 10px;border-radius:22px;background:var(--c-glass);border:1px solid var(--gb);
   box-shadow:var(--c-hi);animation:dac-rise .35s cubic-bezier(.2,.8,.2,1) both}
-html.da-courant #panels .panel.active::before{content:"";position:absolute;top:-6px;left:calc(25% - 6px);width:12px;height:12px;background:inherit;border-left:1px solid var(--gb);border-top:1px solid var(--gb);
-  transform:rotate(45deg);-webkit-clip-path:polygon(0 0,100% 0,0 100%);clip-path:polygon(0 0,100% 0,0 100%)}
-html.da-courant #view-seances:has(.sc.active:nth-child(2)) #panels .panel.active::before{left:calc(75% - 6px)}
+/* Barre de couleur entre la tuile ouverte et ses exos (16/12, à la place de la flèche) : le panneau s'ouvre toujours
+   juste sous la rangée touchée, la barre descend donc tout droit de la tuile au panneau */
+html.da-courant #panels .panel.active::before{content:"";position:absolute;left:calc(25% - 4px);bottom:100%;width:4px;height:16px;background:var(--c)}
+html.da-courant #view-seances:has(.sc.active:nth-child(2)) #panels .panel.active::before{left:75%}
+html.da-courant #panels .panel.active{border-color:color-mix(in srgb,var(--c) 50%,transparent)}
 html.da-courant .panel .phdr{display:none}
 html.da-courant .panel .exlist{gap:0}
 /* lignes : échauffement, exos, bonus — séparées par un filet */
