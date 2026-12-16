@@ -181,6 +181,7 @@ function needsHistory(state, clock) {
   if (reminders.enabled !== true) return false;
   if (reminders.workoutEnabled !== false
     && (dueAt(reminders.workoutNoonTime || "12:00", clock.minute) || dueAt(reminders.workoutEveningTime || "18:00", clock.minute))) return true;
+  if (reminders.nailEnabled === true && dueAt(reminders.nailTime || "22:00", clock.minute)) return true;
   return reminders.sleepLogEnabled !== false && dueAt(reminders.sleepLogTime || "08:30", clock.minute);
 }
 
@@ -235,6 +236,15 @@ function scheduledReminders(state, clock) {
       "Avec ton déjeuner : " + (vitC ? "fer + vitamine C" : "fer") + ", magnésium, oméga-3 et tes 3 gouttes de vitamine D.");
     if (!taken.s) addScheduledItem(groups, clock, reminders.suppEveningTime || "20:00", "supp", "Tes compléments du soir 🌙",
       "Avec ton dîner, loin du thé : fer, magnésium et oméga-3.");
+  }
+
+  // (16/12) Ongles d'Adrien : un seul rappel le soir, seulement si la journée n'a pas de réponse (« Effacer » = pas de réponse).
+  // Opt-in explicite : Melati n'a pas ce réglage. db.ongles absent de la lecture (undefined) = on ne sait pas, on se tait.
+  if (reminders.nailEnabled === true && db.ongles !== undefined) {
+    const answer = db.ongles && db.ongles[clock.date];
+    if (!answer || answer.del || answer.n == null) {
+      addScheduledItem(groups, clock, reminders.nailTime || "22:00", "nails", "Petit point du soir", "Ongles : non ou oui ? C’est tout en bas du Bilan.");
+    }
   }
 
   if (reminders.bedtimeEnabled !== false) {
@@ -399,12 +409,12 @@ module.exports = async function handler(req, res) {
     }).map((item) => item.user_id);
     if (historyIds.length) {
       const histories = await rest("user_state?" + new URLSearchParams({
-        select: "user_id,logs:data->logs,sleepLog:data->sleepLog,plan:data->plan",
+        select: "user_id,logs:data->logs,sleepLog:data->sleepLog,plan:data->plan,ongles:data->ongles",
         user_id: "in.(" + historyIds.join(",") + ")"
       }).toString(), {});
       histories.forEach((item) => {
         const state = stateByUser.get(item.user_id);
-        if (state) Object.assign(state, { logs: item.logs, sleepLog: item.sleepLog, plan: item.plan });
+        if (state) Object.assign(state, { logs: item.logs, sleepLog: item.sleepLog, plan: item.plan, ongles: item.ongles });
       });
     }
     const deliveries = await rest("push_schedule_deliveries?" + new URLSearchParams({

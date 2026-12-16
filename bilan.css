@@ -463,3 +463,29 @@
 .bl-ski .is-off b{color:var(--mut)}
 .bl-ski__sub{margin:8px 0 0;font-size:14px;color:var(--mut)}
 .bl-ski__note{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--bl-line);font-size:13.5px;line-height:1.45;color:var(--mut)}
+/* Ongles (16/12) : encadré tout en bas de la page, et feuille « progression » (semaines, jours à compléter) */
+.bl-ong{margin:20px var(--bl-g) 8px;padding:8px 16px 16px;border-radius:20px;border:1px solid var(--bl-line);background:var(--x-glass)}
+.bl-ong__t{appearance:none;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--txt);font:800 15px 'Manrope',sans-serif;text-align:left;cursor:pointer}
+.bl-ong__t small{flex:1;min-width:0;font-size:12.5px;font-weight:700;color:var(--mut)}
+.bl-ong__q{margin:6px 0 10px;font-size:14.5px;font-weight:700;line-height:1.35}
+.bl-ong__b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.bl-ong__b--3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.bl-ong__b button{appearance:none;min-width:0;min-height:46px;padding:0 6px;border-radius:14px;border:1px solid var(--bl-line);background:var(--x-track);color:var(--txt);font:800 14px 'Manrope',sans-serif;cursor:pointer}
+.bl-ong__b button:active{transform:scale(.97)}
+.bl-ong__b button[aria-pressed="true"]{background:var(--x-grad-fill);color:var(--x-on-grad);border-color:transparent}
+.bl-ong__r{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.bl-ong__l{min-width:0;font-size:14px;font-weight:700}
+.bl-ong__l--i{margin:12px 0 8px}
+.bl-ong__st{display:flex;align-items:center;gap:8px;flex:none}
+.bl-ong__h{margin:10px 0 0;font-size:13px;line-height:1.4;color:var(--mut)}
+.bl-ong__w{width:100%;margin-top:14px;border-collapse:collapse;font-size:14.5px}
+.bl-ong__w th,.bl-ong__w td{padding:11px 0;text-align:right;font-weight:800;border-bottom:1px solid var(--bl-line)}
+.bl-ong__w th:first-child{text-align:left;font-weight:700}
+.bl-ong__w thead th{font-size:12.5px;font-weight:700;color:var(--mut)}
+.bl-ong__d{border-bottom:1px solid var(--bl-line)}
+.bl-ong__d:last-child{border-bottom:0}
+.bl-ong__dr{appearance:none;display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:50px;margin:0;padding:0;border:0;background:none;color:var(--txt);font:700 14.5px 'Manrope',sans-serif;text-align:left;cursor:pointer}
+.bl-ong__dr em{font-style:normal;color:var(--mut);text-align:right}
+.bl-ong__e{padding:4px 0 16px}
+.bl-ong__x{margin-top:12px}
+.bl-ong__w small{font-size:12.5px;font-weight:600;color:var(--mut)}

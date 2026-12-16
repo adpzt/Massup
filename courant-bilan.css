@@ -346,3 +346,21 @@ html.da-courant .dac-enter .cb-trk>i{animation:dac-fillx .9s cubic-bezier(.2,.8,
 html.da-courant .dac-enter .cb-chart__h{animation:cb-halo 1.3s ease-out both}
 @keyframes cb-halo{0%,45%{opacity:0}}
 @media (prefers-reduced-motion:reduce){html.da-courant .cb-dot--last::after,html.da-courant .cb-turn{animation:none;transition:none}}
+
+/* ══════════ Ongles (16/12) : encadré du bas et feuille ══════════ */
+html.da-courant .bl-ong{margin:6px 16px 8px;padding:10px 16px 16px;border-radius:22px;border-color:var(--gb);background:var(--c-glass);box-shadow:var(--c-hi)}
+html.da-courant .bl-ong__t{font-size:15px;font-weight:500}
+html.da-courant .bl-ong__t b{font-weight:500}
+html.da-courant .bl-ong__t small{font-weight:400}
+html.da-courant .bl-ong__t>.cb-i{color:var(--c-dim)}
+html.da-courant .bl-ong__q{font-size:15px;font-weight:500}
+html.da-courant .bl-ong__b button{border:0;border-radius:99px;background:var(--c-chip);font-size:14.5px;font-weight:500}
+html.da-courant .bl-ong__b button[aria-pressed="true"]{background:var(--txt);color:#0B0B0D;font-weight:600}
+html.da-courant .bl-ong__l{font-weight:400}
+html.da-courant .bl-ong .bl-cday__b,html.da-courant .bl-ong__e .bl-cday__b{display:grid;place-items:center;width:44px;height:44px;border:0;background:var(--c-chip)}
+html.da-courant .bl-ong .bl-cday__b[disabled],html.da-courant .bl-ong__e .bl-cday__b[disabled]{background:none;color:#6E7079}
+html.da-courant .bl-ong .bl-cday__n,html.da-courant .bl-ong__e .bl-cday__n{font-size:19px;font-weight:600}
+html.da-courant .bl-ong__w th,html.da-courant .bl-ong__w td{font-weight:500}
+html.da-courant .bl-ong__w thead th{font-weight:400}
+html.da-courant .bl-ong__dr{font-size:15px;font-weight:500}
+html.da-courant .bl-ong__dr em{font-weight:400}

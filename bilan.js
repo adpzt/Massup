@@ -19,6 +19,11 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-16f',t:'Ongles (16 décembre)',items:[
+      ['✋','Tout en bas du Bilan : « Tu t’es rongé les ongles ? ». Non : un seul toucher. Oui : le nombre de doigts et l’intensité.'],
+      ['🔔','Rappel à 22 h, seulement si tu n’as pas encore répondu. Il se règle avec les autres rappels.'],
+      ['📈','Touche « Ongles » pour voir ta progression par semaine et compléter un jour oublié. Hors de la note.']
+    ]},
     {id:'2026-12-16e',t:'Élévation latérale (16 décembre)',items:[
       ['💪','Élévation latérale : 12 à 15 reps à 8 kg. L’app propose 10 kg quand tu tiens 4 × 15, sans échec sur les 2 premières séries.']
     ]},
@@ -243,6 +248,7 @@ var BILAN=(function(){
     run:'<circle cx="14.5" cy="4.5" r="1.8"/><path d="m8 21 3-6 3 2v5"/><path d="M6 11.5 9 8l4 1 2 3 3 1"/><path d="m11 15-1.5-5"/>',
     heart:'<path d="M12 20.5 4.6 13.3A4.9 4.9 0 0 1 12 6.6a4.9 4.9 0 0 1 7.4 6.7Z"/><path d="M3.5 12h4l1.5-2.5 2.5 5 1.5-2.5h7.5"/>',camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.5"/>',
     pot:'<path d="M3 10h18"/><path d="M5 10v7a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-7"/><path d="M8.5 6.5c0-1 1-1.5 1-3M12 6.5c0-1 1-1.5 1-3M15.5 6.5c0-1 1-1.5 1-3"/>',
+    hand:'<path d="M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
     pill:'<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',ref:'<path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/>'
   };
   function ci(k,c){ return '<svg class="cb-i'+(c?' '+c:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+CBI[k]+'</svg>'; }
@@ -783,14 +789,45 @@ var BILAN=(function(){
       +'<div class="bl-mel" id="bilanPartner"'+(S.mel?'':' hidden')+'></div>';
   }
 
+  /* ══════════ ONGLES (16/12, Adrien) : petit encadré tout en bas de la page + feuille « progression » ══════════
+     Données : DB.ongles (app-7-bilans.js, ongGet / ongSet). Ton neutre : ni rouge, ni série de jours à ne pas casser. */
+  function ongCtl(d){ // Non / Oui, puis doigts et intensité — même bloc dans l'encadré et dans la feuille
+    var e=ongGet(d), yes=!!(e&&e.n), b=function(on,act,t){ return '<button type="button" aria-pressed="'+!!on+'" onclick="BILAN.ong(\''+d+'\',\''+act+'\')">'+t+'</button>'; };
+    var h='<div class="bl-ong__b" role="group" aria-label="Tu t’es rongé les ongles ?">'+b(e&&!e.n,'non','Non')+b(yes,'oui','Oui')+'</div>';
+    if(!yes) return h;
+    return h+'<div class="bl-ong__r"><span class="bl-ong__l">Combien de doigts ?</span><span class="bl-ong__st"><button type="button" class="bl-cday__b" onclick="BILAN.ong(\''+d+'\',\'moins\')" aria-label="Un doigt de moins"'+(e.n<=1?' disabled':'')+'>−</button><span class="bl-cday__n" aria-live="polite">'+e.n+'</span><button type="button" class="bl-cday__b" onclick="BILAN.ong(\''+d+'\',\'plus\')" aria-label="Un doigt de plus"'+(e.n>=10?' disabled':'')+'>+</button></span></div>'
+      +'<div class="bl-ong__l bl-ong__l--i">Intensité</div><div class="bl-ong__b bl-ong__b--3" role="group" aria-label="Intensité">'+[1,2,3].map(function(i){ return b(e.i===i,'i'+i,ONG_LVL[i]); }).join('')+'</div>'
+      +'<p class="bl-ong__h">'+(['Choisis ce qui s’en rapproche le plus.','Juste le bord qui dépassait.','L’ongle est bien raccourci.','Peau touchée, ça fait mal ou ça saigne.'][e.i||0])+'</p>';
+  }
+  function onglesHtml(){
+    var d=creaNowDay(), e=ongGet(d), D=dac(), ttl=(D?chip('hand','#71FFB4'):'<span aria-hidden="true">✋</span>')+'<b>Ongles</b><small>'+(d===today()?'aujourd’hui':'hier soir')+'</small>'+(D?ci('chev','s'):'<span class="bl-fold__i" aria-hidden="true">›</span>');
+    return '<section class="bl-ong" aria-label="Ongles"><button type="button" class="bl-ong__t" onclick="BILAN.sheet(\'ongles\')">'+ttl+'<span class="bl-sr"> : voir ma progression</span></button>'
+      +'<p class="bl-ong__q">'+(e&&!e.n?'Noté : aucun doigt rongé.':'Tu t’es rongé les ongles ?')+'</p>'+(D?dacz(ongCtl(d)):ongCtl(d))+'</section>';
+  }
+  function ongSheetHtml(head){
+    var now=creaNowDay(), W=ongWeeks(8), h=dac()?head(chip('hand','#71FFB4')+'Ongles'):head('✋ Ongles');
+    if(W.length) h+='<table class="bl-ong__w"><thead><tr><th scope="col">Semaine</th><th scope="col">Soirs sans</th><th scope="col">Doigts rongés</th></tr></thead><tbody>'
+      +W.map(function(w){ return '<tr><th scope="row">'+(w.ws===rankMonday(now)?'Cette semaine':'Du '+dshort(w.ws))+'</th><td>'+w.sans+'<small> / '+w.rep+'</small>'+'</td><td>'+w.doigts+'</td></tr>'; }).join('')+'</tbody></table>'
+      +'<p class="bl-ong__h">Seuls les soirs où tu as répondu comptent.</p>';
+    else h+='<p class="bl-ong__h" style="margin-top:14px">Ta progression par semaine s’affichera ici dès ta première réponse.</p>';
+    h+='<div class="bl-lbl" style="margin-top:22px">Jour par jour</div>';
+    for(var j=0;j<14;j++){
+      var d=addD(now,-j); if(d<ONG_FROM) break;
+      var e=ongGet(d), on=S.ongD===d;
+      h+='<div class="bl-ong__d"><button type="button" class="bl-ong__dr" aria-expanded="'+on+'" onclick="BILAN.ongDay(\''+d+'\')"><span>'+(d===today()?'Aujourd’hui':dlab(d))+'</span><em>'+(!e?'pas noté':e.n?e.n+' doigt'+(e.n>1?'s':'')+(e.i?' · '+ONG_LVL[e.i].toLowerCase():''):'aucun')+'</em></button>'
+        +(on?'<div class="bl-ong__e">'+ongCtl(d)+(e?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-ong__x" onclick="BILAN.ong(\''+d+'\',\'del\')">Effacer la réponse</button>':'')+'</div>':'')+'</div>';
+    }
+    return h;
+  }
+
   function render(){
     var host=$('bilanPage'); if(!host) return;
     try{ if(typeof INTAKE!=='undefined'&&INTAKE.syncGoals) INTAKE.syncGoals(); }catch(e){}
     try{ creaFixWeek1123(); }catch(e){}
     var curWs=rankMonday(today()), B0=bilanNoteWeek(curWs);
     var wrp=typeof WRAPPED!=='undefined'?WRAPPED.bilan():'';
-    if(dac()) host.innerHTML=wrp+alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+duoHtml()+weightHtml()+'<section class="cb-sec cb-sec--l cb-rows">'+notesHtml(B0,curWs)+melatiHtml()+'</section>';
-    else host.innerHTML=wrp+alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+'<hr class="bl-hr">'+duoHtml()+'<hr class="bl-hr">'+weightHtml()+'<hr class="bl-hr">'+notesHtml(B0,curWs)+'<hr class="bl-hr">'+melatiHtml();
+    if(dac()) host.innerHTML=wrp+alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+duoHtml()+weightHtml()+'<section class="cb-sec cb-sec--l cb-rows">'+notesHtml(B0,curWs)+melatiHtml()+'</section>'+onglesHtml();
+    else host.innerHTML=wrp+alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+'<hr class="bl-hr">'+duoHtml()+'<hr class="bl-hr">'+weightHtml()+'<hr class="bl-hr">'+notesHtml(B0,curWs)+'<hr class="bl-hr">'+melatiHtml()+onglesHtml();
     S.pop=null;
     try{ if(typeof PV!=='undefined'&&S.mel) PV.render(); }catch(e){ console.warn('[MASSUP] PV:',e); }
     if(S.screen) renderScreen();
@@ -1012,6 +1049,7 @@ var BILAN=(function(){
     var head=function(t,lbl){ return '<div class="bl-sheet__grab"></div><div class="bl-sheet__h"><h2 class="bl-sheet__t">'+t+'</h2><button type="button" class="bl-ib bl-ib--fill" onclick="BILAN.close()" aria-label="Fermer">✕</button></div>'; };
     var dateField=function(){ return '<label class="bl-field" style="margin-top:18px"><span class="bl-sr">Date</span><input type="date" class="bl-field__in" value="'+F.date+'" max="'+today()+'" onchange="BILAN.set(\'date\',this.value)"><span aria-hidden="true">📅</span></label>'; };
     if(S.sheet==='skinM'||S.sheet==='skinS') return skinSheetHtml(S.sheet,head);
+    if(S.sheet==='ongles') return ongSheetHtml(head);
     if(S.sheet==='pesee'){
       var dv=last?Math.round((F.kg-parseFloat(last.weight_kg))*10)/10:null;
       return head('⚖️ Nouvelle pesée')+dateField()
@@ -1112,7 +1150,7 @@ var BILAN=(function(){
     if(!S.sheet){ if(L) L.remove(); document.removeEventListener('keydown',onKey); return; }
     var fresh=!L;
     if(fresh){ L=document.createElement('div'); L.id='blSheet'; L.className='bl-layer'; document.body.appendChild(L); document.addEventListener('keydown',onKey); }
-    var lbl={pesee:'Nouvelle pesée',mensu:'Mensurations',nuit:'Saisie de la nuit',news:'Nouveautés',crea:'Réserve de créatine',skinM:'Skincare matin',skinS:'Skincare soir'}[S.sheet];
+    var lbl={pesee:'Nouvelle pesée',mensu:'Mensurations',nuit:'Saisie de la nuit',news:'Nouveautés',crea:'Réserve de créatine',skinM:'Skincare matin',skinS:'Skincare soir',ongles:'Ongles'}[S.sheet];
     // 29/11 (Adrien) : un bouton dans la feuille ne la remonte plus en haut — on garde le défilement au re-rendu
     var keep=!fresh&&L.getAttribute('data-sheet')===S.sheet&&typeof STEPS!=='undefined'?STEPS.saveScrolls(L):[];
     L.setAttribute('data-sheet',S.sheet);
@@ -1131,6 +1169,7 @@ var BILAN=(function(){
     if(kind==='pesee') F={date:today(),kg:last?Math.round((parseFloat(last.weight_kg)+0.1)*10)/10:70};
     else if(kind==='mensu'){ var L=bodyMeasList(), lv=L.length?L[L.length-1].v:{}; F={date:today(),m:{},prev:{}}; BODY_MEAS.forEach(function(M){ F.prev[M.k]=lv[M.k]!=null?lv[M.k]:null; F.m[M.k]=lv[M.k]!=null?lv[M.k]:null; }); }
     else if(kind==='nuit') loadNight(SLEEP._night());
+    else if(kind==='ongles') S.ongD=null;
     else if(['news','crea','skinM','skinS'].indexOf(kind)<0) return;
     S.sheet=kind; renderSheet();
   }
@@ -1229,6 +1268,13 @@ var BILAN=(function(){
       DB.profile.suppl[k]=today(); if(k==='cura') DB.profile.suppl.curaB=nutWeekCount('skinS',rankMonday(today()));
       saveDB(); render();
     },
+    ong:function(d,a){
+      var e=ongGet(d), n=e?e.n:0, i=e&&e.i;
+      if(a==='non') n=0; else if(a==='oui') n=n||1; else if(a==='plus') n=Math.min(10,n+1); else if(a==='moins') n=Math.max(1,n-1);
+      else if(/^i[123]$/.test(a)) i=+a.slice(1); else if(a==='del') n=null; else return;
+      if(ongSet(d,n,i)) render();
+    },
+    ongDay:function(d){ S.ongD=S.ongD===d?null:d; renderSheet(); },
     skinDone:function(k){ close(); inc(k); showToast(OBJ_LBL[k]+' : fait'); },
     startDone:function(k){
       if(['inbody','photo'].indexOf(k)<0) return;

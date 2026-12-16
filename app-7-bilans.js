@@ -126,6 +126,29 @@ function curaState(){
   n=Math.max(0,n);
   return {n:n,stage:n<CURA_SOIRS?1:2,tonight:n>=CURA_SOIRS||n%2===0,left:Math.max(0,CURA_SOIRS-n)};
 }
+// ── Ongles (16/12, Adrien) : « Tu t'es rongé les ongles ? » Non / Oui → nombre de doigts + intensité (3 niveaux) ──
+// DB.ongles[date]={n,i,at} ; hors de toute note, aucun compteur de jours d'affilée. Un jour sans réponse reste vide :
+// il n'est jamais compté comme un « Non » ni comme un écart. Avant 5 h, « aujourd'hui » = la veille (creaNowDay).
+var ONG_FROM='2026-12-16', ONG_LVL=['','Un peu','Moyen','Fort'];
+function ongGet(d){ var e=DB.ongles&&DB.ongles[d]; return e&&!e.del&&e.n!=null?e:null; }
+function ongSet(d,n,i){ // n null = effacer la réponse du jour (tombstone datée, pour la synchro)
+  if(d<ONG_FROM||d>creaNowDay()) return false;
+  if(!DB.ongles) DB.ongles={};
+  var e={at:Date.now()};
+  if(n==null) e.del=1; else { e.n=Math.max(0,Math.min(10,Math.round(n))); if(e.n&&i>=1&&i<=3) e.i=i; }
+  DB.ongles[d]=e; saveDB(); return true;
+}
+function ongWeek(ws){
+  var o={ws:ws,rep:0,sans:0,doigts:0};
+  for(var k=0;k<7;k++){ var e=ongGet(rankAddDays(ws,k)); if(!e) continue; o.rep++; if(e.n) o.doigts+=e.n; else o.sans++; }
+  return o;
+}
+// Semaines avec au moins une réponse, la plus récente d'abord
+function ongWeeks(max){
+  var L=[], first=rankMonday(ONG_FROM);
+  for(var w=rankMonday(creaNowDay());w>=first&&L.length<max;w=rankAddDays(w,-7)){ var o=ongWeek(w); if(o.rep) L.push(o); }
+  return L;
+}
 // Draps une semaine sur deux, avec la taie (repère : semaine du 14/12/2026)
 function drapsWeek(ws){ return Math.round((new Date(ws+'T12:00:00')-new Date('2026-12-14T12:00:00'))/604800000)%2===0; }
 // 16/12 (Adrien : « un compteur shaker me sert à rien, des fois je prends la créatine et pas le collagène ») : un jour de

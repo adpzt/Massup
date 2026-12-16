@@ -843,6 +843,7 @@ function setRemindersHtml(r,perm){
   h+='<div class="set-rem">'+sw('Séance du jour',r.workoutEnabled,"setReminderFlag('workoutEnabled',this.checked)")+clk('Proposition','workoutNoonTime','12:00')+clk('Relance si pas commencée','workoutEveningTime','18:00')+'</div>';
   h+='<div class="set-rem">'+sw('Noter le sommeil',r.sleepLogEnabled,"setReminderFlag('sleepLogEnabled',this.checked)")+clk('Le matin','sleepLogTime','08:30')+'</div>';
   h+='<div class="set-rem">'+sw('Coucher',r.bedtimeEnabled,"setReminderFlag('bedtimeEnabled',this.checked)")+clk('Heure','bedtimeTime','23:30')+'</div>';
+  h+='<div class="set-rem">'+sw('Ongles',r.nailEnabled,"setReminderFlag('nailEnabled',this.checked)",'Seulement si tu n’as pas répondu')+clk('Le soir','nailTime','22:00')+'</div>';
   return h;
 }
 // ══════════════════════════════════════════════════
@@ -855,6 +856,7 @@ function defaultReminders(){ return {
   hydrationEnabled:true,hydrationTimes:['08:30','11:00','14:30','17:00','19:00','21:00'],
   workoutEnabled:true,workoutNoonTime:'12:00',workoutEveningTime:'18:00',workoutStartedDate:'',
   sleepLogEnabled:true,sleepLogTime:'08:30',bedtimeEnabled:true,bedtimeTime:'23:30',
+  nailEnabled:true,nailTime:'22:00', // 16/12 : « Ongles », seulement si la journée n'a pas de réponse (push-dispatch.js)
   days:[1,2,4,5],time:'18:30',shaker:false,inactivity:false,_lastShaker:'',_lastInact:'',_dismissed:''
 }; }
 function initReminders(){
@@ -1102,6 +1104,9 @@ function renderReminderSettings(){
     html+='<div class="rem-note">Seulement si la nuit précédente n’est pas notée.</div></div></details>';
     html+='<details class="rem-settings-group"><summary>😴 Rappel du coucher</summary><div class="rem-settings-content"><label class="rem-toggle rem-compact"><input type="checkbox" '+(r.bedtimeEnabled?'checked':'')+' onchange="setReminderFlag(\'bedtimeEnabled\',this.checked)"> Activer</label>';
     html+='<label class="rem-schedule-row"><span>Heure</span><input class="form-input rem-time" type="time" value="'+reminderTimeValue(r.bedtimeTime,'23:30')+'" onchange="setReminderClock(\'bedtimeTime\',this.value)"></label></div></details>';
+    html+='<details class="rem-settings-group"><summary>✋ Ongles</summary><div class="rem-settings-content"><label class="rem-toggle rem-compact"><input type="checkbox" '+(r.nailEnabled?'checked':'')+' onchange="setReminderFlag(\'nailEnabled\',this.checked)"> Activer</label>';
+    html+='<label class="rem-schedule-row"><span>Le soir</span><input class="form-input rem-time" type="time" value="'+reminderTimeValue(r.nailTime,'22:00')+'" onchange="setReminderClock(\'nailTime\',this.value)"></label>';
+    html+='<div class="rem-note">Seulement si la journée n’a pas de réponse.</div></div></details>';
     html+='<div class="rem-note rem-freeze-note">&#x2744; Toutes les notifications sont suspendues pendant les jours de gel.</div>';
   }
   el.innerHTML=html;
@@ -1115,7 +1120,7 @@ function toggleReminders(on){
 function setReminderFlag(flag,val){ initReminders(); DB.reminders[flag]=val; saveDB(); try{checkReminders();}catch(e){} }
 function setReminderClock(field,value){
   initReminders();
-  if(['workoutNoonTime','workoutEveningTime','sleepLogTime','bedtimeTime'].indexOf(field)<0) return;
+  if(['workoutNoonTime','workoutEveningTime','sleepLogTime','bedtimeTime','nailTime'].indexOf(field)<0) return;
   DB.reminders[field]=reminderTimeValue(value,DB.reminders[field]||'08:30');
   saveDB();
 }
@@ -1428,6 +1433,14 @@ function mergeBackupIntoDB(bk){
     Object.keys(bk.plan).forEach(function(d){
       var r=bk.plan[d], l=DB.plan[d];
       if(r&&(!l||(r.at||0)>(l.at||0))) DB.plan[d]=r;
+    });
+  }
+  // Ongles (16/12) : par jour, la réponse la plus récente gagne — un effacement ({del:1}) compris
+  if(bk.ongles){
+    if(!DB.ongles) DB.ongles={};
+    Object.keys(bk.ongles).forEach(function(d){
+      var r=bk.ongles[d], l=DB.ongles[d];
+      if(r&&(!l||(r.at||0)>(l.at||0))) DB.ongles[d]=r;
     });
   }
   if(bk.templates&&bk.templates.length&&(!DB.templates||!DB.templates.length)) DB.templates=bk.templates;
