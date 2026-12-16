@@ -1153,7 +1153,7 @@ function ensureNutriDay(date){
 function pruneNutriDay(date){
   var d=DB.nutrition[date]; if(!d) return;
   var empty=(d.kcal===null||d.kcal===undefined||d.kcal==='')&&(d.prot===null||d.prot===undefined||d.prot==='')
-    &&!d.petit_dej&&!d.dejeuner&&!d.diner&&!d.shaker&&!d.maison&&!d.run&&!d.cardio&&!d.vitd&&!d.colla&&!d.zinc&&!d.huile&&!d.lait&&!d.kiwi&&!d.skin&&!d.dents
+    &&!d.petit_dej&&!d.dejeuner&&!d.diner&&!d.shaker&&!d.maison&&!d.run&&!d.cardio&&!d.vitd&&!d.colla&&!d.zinc&&!d.huile&&!d.lait&&!d.kiwi&&!d.skin&&!d.skinM&&!d.skinS&&!d.taie&&!d.dents
     &&d.crea==null; // 26/11 : créatine en grammes — un 0 saisi exprès est gardé (il remplace le « shaker » d'avant le 26/11)
   if(empty) delete DB.nutrition[date];
 }
@@ -1377,7 +1377,9 @@ function mergeBackupIntoDB(bk){
     }
   }
   // Profil : le snapshot ne remplace que ce qui est vide localement
-  if(bk.profile){ Object.keys(bk.profile).forEach(function(k){ if(DB.profile[k]===undefined||DB.profile[k]===''||DB.profile[k]===0) DB.profile[k]=bk.profile[k]; }); }
+  if(bk.profile){ Object.keys(bk.profile).forEach(function(k){ if(DB.profile[k]===undefined||DB.profile[k]===''||DB.profile[k]===0) DB.profile[k]=bk.profile[k]; });
+    // Compléments et soins démarrés (Alpro, collagène, Curaspot) : union par clé, la date locale reste
+    if(bk.profile.suppl&&DB.profile.suppl) Object.keys(bk.profile.suppl).forEach(function(k){ if(DB.profile.suppl[k]==null) DB.profile.suppl[k]=bk.profile.suppl[k]; }); }
   if(bk.reminders&&!DB.reminders) DB.reminders=bk.reminders;
   // Rank : merge fin (pauses / déclarations hebdo / snapshots mensuels)
   if(bk.rank){

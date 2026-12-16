@@ -452,3 +452,14 @@
 .bl-shk__v.is-done{color:var(--acc)} /* 13/12 : kiwi atteint dès 5/7 */
 .bl-shk__v.is-done{color:var(--acc)} /* 13/12 : kiwi atteint dès 5/7 */
 .bl-shk__r.is-later .bl-shk__n{grid-column:2 / -1} /* 13/12 : « dès 04/01 » prend toute la place (pas de valeur ni de bouton) */
+/* Skincare matin / soir (16/12) : pastille « i », rappel sous la barre, étapes numérotées de la feuille */
+.bl-inf{flex:none;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--mut);color:var(--mut);font-size:11px;font-weight:700;line-height:1}
+.bl-obj__hint{margin-top:6px}
+.bl-ski{list-style:none;counter-reset:ski;margin:18px 0 0;padding:0;display:grid;gap:16px}
+.bl-ski li{counter-increment:ski;display:grid;grid-template-columns:30px minmax(0,1fr);gap:2px 12px}
+.bl-ski li:before{content:counter(ski);grid-row:1 / span 2;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--bl-track);color:var(--txt);font-size:14px;font-weight:700}
+.bl-ski b{font-size:16px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.bl-ski li>span{grid-column:2;font-size:14.5px;line-height:1.45;color:var(--mut)}
+.bl-ski .is-off b{color:var(--mut)}
+.bl-ski__sub{margin:8px 0 0;font-size:14px;color:var(--mut)}
+.bl-ski__note{margin:18px 0 0;padding-top:14px;border-top:1px solid var(--bl-line);font-size:13.5px;line-height:1.45;color:var(--mut)}

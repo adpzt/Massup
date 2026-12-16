@@ -23,9 +23,11 @@ require("./_app").loadApp(vm, ctx);
 const run = (c) => vm.runInContext(c, ctx);
 run("saveDB=function(){}; showToast=function(){}; renderBilanWeekNut=function(){}; DB.nutrition={}; DB.profile=DB.profile||{};");
 
-test("dents : 2 par jour, plafond 14 ; skincare : 1 par jour, plafond 7", () => {
+test("dents : 2 par jour, plafond 14 ; skincare matin / soir : 1 par jour, plafond 7 ; taie : 1 par semaine", () => {
   assert.equal(run("nutTapMax('dents')"), 14);
-  assert.equal(run("nutTapMax('skin')"), 7);
+  assert.equal(run("nutTapMax('skinM')"), 7);
+  assert.equal(run("nutTapMax('skinS')"), 7);
+  assert.equal(run("nutTapMax('taie')"), 1);
   assert.equal(run("nutTapMax('maison')"), 14);
   assert.equal(run("nutTapMax('run')"), 3);
   run("DB.nutrition={}; nutWeekFill('dents','2026-12-14',5)");
@@ -71,4 +73,36 @@ test("créatine : −3 par jour sans prise, +4 net avec 5 g", () => {
   assert.equal(run("Math.round(CREA.LOSS)"), 3);
   assert.equal(run("Math.round(creaGain(5)-CREA.LOSS)"), 4);
   assert.equal(run("Math.round(creaGain(10)-CREA.LOSS)"), 9);
+});
+
+test("jours ne contenant que skincare matin, soir ou taie : gardés", () => {
+  run("DB.nutrition={}; ['skinM','skinS','taie'].forEach(function(f,i){ var d='2026-12-1'+(4+i); ensureNutriDay(d)[f]=true; pruneNutriDay(d); })");
+  assert.equal(run("Object.keys(DB.nutrition).length"), 3);
+});
+
+test("Curaspot : rien avant « Je l'ai » ; un soir sur deux pendant 10 soirs, puis chaque soir", () => {
+  run("todayStr=function(){return '2026-12-16';}; DB.nutrition={}; DB.profile.suppl={}; nutWeekFill('skinS','2026-12-14',2)");
+  assert.equal(run("curaState()"), null);
+  run("DB.profile.suppl={cura:'2026-12-16',curaB:nutWeekCount('skinS','2026-12-14')}");
+  const st = () => JSON.parse(run("JSON.stringify(curaState())"));
+  assert.deepEqual(st(), { n: 0, stage: 1, tonight: true, left: 10 }, "les soirs d'avant l'achat ne comptent pas");
+  run("nutWeekFill('skinS','2026-12-14',3)");
+  assert.deepEqual(st(), { n: 1, stage: 1, tonight: false, left: 9 });
+  run("nutWeekFill('skinS','2026-12-14',7); todayStr=function(){return '2026-12-23';}; nutWeekFill('skinS','2026-12-21',4)");
+  assert.equal(st().stage, 1); assert.equal(st().n, 9); assert.equal(st().tonight, false);
+  run("nutWeekFill('skinS','2026-12-21',5)");
+  assert.deepEqual(st(), { n: 10, stage: 2, tonight: true, left: 0 });
+  run("nutWeekFill('skinS','2026-12-21',6)");
+  assert.equal(st().tonight, true, "étape 2 : chaque soir");
+});
+
+test("Curaspot démarré sur un autre appareil : la fusion le garde, sans écraser une date locale", () => {
+  run("DB.profile.suppl={colla:'2026-12-14'}; mergeBackupIntoDB({profile:{suppl:{colla:'2026-12-01',cura:'2026-12-18',curaB:3}}})");
+  assert.deepEqual(JSON.parse(run("JSON.stringify(DB.profile.suppl)")), { colla: "2026-12-14", cura: "2026-12-18", curaB: 3 });
+});
+
+test("draps une semaine sur deux, en comptant depuis le 14/12 (changement d'heure compris)", () => {
+  assert.equal(run("drapsWeek('2026-12-14')"), true);
+  assert.equal(run("drapsWeek('2026-12-21')"), false);
+  assert.equal(run("drapsWeek('2027-04-05')"), true);
 });

@@ -19,6 +19,11 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-16d',t:'Skincare matin et soir (16 décembre)',items:[
+      ['🧴','Objectifs › Soin : « Skincare matin » et « Skincare soir ». Touche le nom pour voir quoi mettre et dans quel ordre.'],
+      ['🌙','Curaspot : touche « Je l’ai » le jour où tu l’achètes. Les consignes changent toutes seules au bout de 10 soirs.'],
+      ['🛏️','Taie d’oreiller : 1 fois par semaine, le dimanche, avec les draps une semaine sur deux.']
+    ]},
     {id:'2026-12-16c',t:'Premium peaufiné (16 décembre)',items:[
       ['✨','LiveUp : noms d’exos plus courts, ressenti en une seule barre, boutons − et + identiques partout. Facile = 4 reps ou plus en réserve, OK = 3, dur = 1 ou 2, à l’échec = 0.'],
       ['🏃','Cardio : le retour ramène à l’écran d’avant, la croix quitte sans rien enregistrer. « Autre machine » passe au nouveau design.'],
@@ -356,7 +361,7 @@ var BILAN=(function(){
   // Feuilles et page Poids : mêmes contenus, boutons et icônes de la maquette (signes → icônes fines, pastille noire sur l'action)
   function dacz(h){
     return h.replace('Poids &amp; corps','Poids et corps').replace(/(<span class="bl-sr">)(?:🛏️|☀️) /g,'$1').replace(/>✕<\/button>/g,'>'+ci('x','s')+'</button>').replace(/>−<\/button>/g,'>'+ci('minus','s')+'</button>').replace(/>\+<\/button>/g,'>'+ci('plus','s')+'</button>').replace(/>‹<\/button>/g,'>'+ci('back','s')+'</button>')
-      .replace(/(<button[^>]*bl-btn--primary[^>]*>)(Enregistrer|C’est noté) ✓<\/button>/g,'$1$2<span class="c">'+ci('check','s')+'</span></button>')
+      .replace(/(<button[^>]*bl-btn--primary[^>]*>)(Enregistrer|C’est noté|C’est fait) ✓<\/button>/g,'$1$2<span class="c">'+ci('check','s')+'</span></button>')
       .replace(/(<button[^>]*bl-btn--primary[^>]*>)\+ ([^<]+)<\/button>/g,'$1$2<span class="c">'+ci('plus','s')+'</span></button>')
       .replace(/(<button[^>]*bl-btn--ghost[^>]*>)\+ ([^<]+)<\/button>/g,'$1'+ci('plus','s')+'$2</button>')
       .replace(/<h2 class="bl-sheet__t">(⚖️|📏|💊|✨) /,function(m,e){ return '<h2 class="bl-sheet__t">'+({'⚖️':chip('scale','#3FD9FF'),'📏':chip('ruler','#A3AAB8'),'💊':chip('pill','#3FD9FF')}[e]||''); })
@@ -468,6 +473,7 @@ var BILAN=(function(){
       +val
       +'<button type="button" class="bl-plus'+(S.pop==='crea'?' is-pop':'')+'" onclick="BILAN.crea()" aria-label="Ajouter une prise de 5 g aujourd’hui ('+pt+' aujourd’hui)"'+(full?' disabled':'')+'>+</button></div>';
   }
+  var OBJ_LBL={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir',skinM:'Skincare matin',skinS:'Skincare soir',taie:'Taie d’oreiller',dents:'Brossage de dents'};
   function objSummary(rows){
     var t=today(), p=creaAt(t), act=rows.filter(function(r){ return r[5]===true&&r[4]>0; }), ok=act.filter(function(r){ return r[3]>=supplOkAt(r[0],r[4]); }).length;
     return (p!=null?'🔋 '+Math.round(p)+NB+'% · ':'')+ok+'/'+act.length+' atteints';
@@ -494,6 +500,31 @@ var BILAN=(function(){
         :'<button type="button" class="bl-plus bl-shk__p'+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+x[2]+' ('+v+' sur 7)">+</button>';
       return '<div class="bl-shk__r'+(off?' is-off':'')+(later?' is-later':'')+'"><span aria-hidden="true">'+x[1]+'</span><span class="bl-shk__n">'+lbl+'</span>'+val+btn+'</div>';
     }).join('')+'</div>';
+  }
+  // Curaspot (16/12) : comme le lait Alpro, éteint jusqu'au jour où Adrien l'a ; ensuite il vit dans « Skincare soir »
+  function curaRow(){
+    if(curaState()) return '';
+    return '<div class="bl-shk bl-shk--solo"><div class="bl-shk__r is-off"><span aria-hidden="true">🧴</span><span class="bl-shk__n">Curaspot <span class="bl-shk__h">· à acheter</span></span><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.curaGo()" aria-label="Curaspot : je l’ai, démarrer">Je l’ai</button></div></div>';
+  }
+  function curaHint(){ var c=curaState(); if(!c) return ''; return 'prochain : '+(c.tonight?'avec':'sans')+' Curaspot'; }
+  function skinSheetHtml(k,head){
+    var c=curaState(), st=[], m=k==='skinM', note;
+    if(m){
+      st.push(['Gel moussant SVR','Sous la douche, sur le visage et le haut du dos. Masse 30 secondes, puis rince.']);
+      if(c&&c.stage===2) st.push(['Curaspot, haut du dos','Sèche un peu la zone, étale une couche fine, attends 2 à 5 minutes, puis rince bien.']);
+      st.push(['Crème solaire SPF50',c?'Sur le visage et le cou, en dernier.':'Dès que tu as le Curaspot. D’ici là, ce n’est pas urgent en hiver.']);
+      note='Sèche en tamponnant, sans frotter.';
+    } else {
+      st.push(['Gel moussant SVR','Masse 30 secondes, rince, puis sèche bien en tamponnant.']);
+      if(c) st.push(c.tonight?['Curaspot',c.stage===1?'Couche fine sur la mâchoire seulement. Attends 1 à 2 minutes, puis rince bien.':'Couche fine sur tout le bas du visage. Attends 2 à 5 minutes, puis rince bien.']:['Pas de Curaspot cette fois','Un soir sur deux pour commencer, le temps que ta peau s’habitue.',1]);
+      st.push(['Crème SVR Mat+Pores','Couche fine sur tout le visage, sur peau sèche.']);
+      note=c?'Évite les yeux, les lèvres et les narines. Serviette blanche : il décolore le tissu. Si ça brûle ou si ça pèle, saute 2 ou 3 soirs.':'Le Curaspot s’ajoutera entre les deux, dès que tu toucheras « Je l’ai ».';
+    }
+    var sub=c?(c.stage===1?'Étape 1 sur 2 · encore '+c.left+' soir'+(c.left>1?'s':'')+' avant l’étape 2':'Étape 2 sur 2 · '+c.n+' soirs faits'):'';
+    var full=nutWeekCount(k,rankMonday(today()))>=7;
+    return head((m?'☀️':'🌙')+' '+OBJ_LBL[k])+(sub?'<p class="bl-ski__sub">'+sub+'</p>':'')
+      +'<ol class="bl-ski">'+st.map(function(x){ return '<li'+(x[2]?' class="is-off"':'')+'><b>'+x[0]+'</b><span>'+x[1]+'</span></li>'; }).join('')+'</ol><p class="bl-ski__note">'+note+'</p>'
+      +(full?'':'<button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="margin-top:20px;min-height:56px;font-size:16px" onclick="BILAN.skinDone(\''+k+'\')">C’est fait ✓</button>');
   }
   function objectivesHtml(B0){
     var mon=rankMonday(today()), o=nutObjectives(mon), t=today();
@@ -526,14 +557,17 @@ var BILAN=(function(){
       if(r[5]==='early') return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0"><div class="bl-obj__n">'+r[2]+'</div><div class="bl-obj__s">compte dès lundi '+dshort(SUPPL_FROM[k])+'</div></div>'
         +valHtml(k,v,7,r[2],v===0?'is-zero':'')
         +'<button type="button" class="bl-plus'+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+r[2]+' ('+v+' cette semaine)"'+(v>=7?' disabled':'')+'>+</button></div>';
-      var nm=k==='shaker'&&!DAC?'<button type="button" class="bl-obj__n bl-obj__nb" aria-expanded="'+S.shk+'" aria-controls="blShk" onclick="BILAN.toggle(\'shk\')">'+r[2]+'<span class="bl-fold__i" aria-hidden="true">›</span><span class="bl-sr"> : voir lait, kiwi, collagène</span></button>':'<div class="bl-obj__n">'+r[2]+'</div>';
+      var nm=k==='shaker'&&!DAC?'<button type="button" class="bl-obj__n bl-obj__nb" aria-expanded="'+S.shk+'" aria-controls="blShk" onclick="BILAN.toggle(\'shk\')">'+r[2]+'<span class="bl-fold__i" aria-hidden="true">›</span><span class="bl-sr"> : voir lait, kiwi, collagène</span></button>'
+        :k==='skinM'||k==='skinS'?'<button type="button" class="bl-obj__n bl-obj__nb" onclick="BILAN.sheet(\''+k+'\')">'+r[2]+'<span class="bl-inf" aria-hidden="true">i</span><span class="bl-sr"> : quoi mettre et dans quel ordre</span></button>'
+        :'<div class="bl-obj__n">'+r[2]+'</div>';
+      var hint=k==='skinS'?curaHint():k==='taie'?(drapsWeek(mon)?'dimanche, avec les draps':'dimanche'):'';
       var sub=k==='shaker'&&S.shk&&!DAC?shakerSubHtml(mon):'';
       // 27/11 (Adrien) : Shaker désactivé tant que lait Alpro + collagène ne sont pas là — ni +, ni note ; le kiwi reste dans le dépliant
       if(r[5]==='off') return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-obj__s">'+(supplGot('lait')&&supplGot('colla')?'compte dès lundi '+dshort(supplStartOf('lait')>supplStartOf('colla')?supplStartOf('lait'):supplStartOf('colla')):'désactivé · en attente')+'</div></div></div>'+sub;
       var cap=r[5]?nutTapMax(k):g;
       // 10/11 (Adrien : « à 7/7 créatine je ne peux plus revenir à 0 », coché sans faire exprès) : au plafond, le + devient ↺
       var full=r[5]&&nutWeekCount(k,mon)>=cap, manual=r[5]===true&&nutWeekCount(k,mon)>0;
-      return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-trk"><i class="'+(done?'is-done':'')+'" style="width:'+Math.min(100,v/g*100).toFixed(0)+'%"></i></div></div>'
+      return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-trk"><i class="'+(done?'is-done':'')+'" style="width:'+Math.min(100,v/g*100).toFixed(0)+'%"></i></div>'+(hint?'<div class="bl-obj__s bl-obj__hint">'+hint+'</div>':'')+'</div>'
         +(manual?valHtml(k,v,g,r[2],cls):'<span class="bl-num bl-obj__v '+cls+'">'+String(v).replace('.',',')+u('/'+g)+'</span>')
         +(full?'<button type="button" class="bl-plus bl-plus--soft" onclick="BILAN.reset(\''+k+'\')" aria-label="Remettre à 0 · '+r[2]+' ('+v+' sur '+g+')">↺</button>'
           :r[5]?'<button type="button" class="bl-plus'+(k==='run'?' bl-plus--soft':'')+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+r[2]+' ('+v+' sur '+g+')"'+(v>=cap?' disabled':'')+'>+</button>'
@@ -547,7 +581,7 @@ var BILAN=(function(){
       var rn=function(k,e,l,n){ var r=by[k]||[k,e,l,nutWeekCount(k,mon),nutTapMax(k),true]; r=r.slice(); if(n) r[2]=n; return one(r); };
       list=grp('🥤','Shaker',creaRow(mon)+shakerSubHtml(mon,'colla')+shakerSubHtml(mon,'lait'))
         +grp('🍽️','Nourriture',rn('maison')+shakerSubHtml(mon,'kiwi')+rn('vitd','☀️','Vitamine D3','Huile (vitamine D3)'))
-        +grp('🧖','Soin',rn('skin','🧴','Skincare')+rn('dents','🪥','Brossage de dents')+rn('zinc'))
+        +grp('🧖','Soin',rn('skinM','☀️','Skincare matin')+rn('skinS','🌙','Skincare soir')+curaRow()+rn('dents','🪥','Brossage de dents')+rn('taie','🛏️','Taie d’oreiller')+rn('zinc'))
         +rows.filter(function(r){ return ['maison','zinc','vitd','shaker'].indexOf(r[0])<0; }).map(one).join('');
     } else list=creaRow(mon)+rows.map(one).join('');
     return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'<div id="blObj">'+creaHtml()+list+'</div></section>';
@@ -972,6 +1006,7 @@ var BILAN=(function(){
     var ws=weights(), last=ws[ws.length-1];
     var head=function(t,lbl){ return '<div class="bl-sheet__grab"></div><div class="bl-sheet__h"><h2 class="bl-sheet__t">'+t+'</h2><button type="button" class="bl-ib bl-ib--fill" onclick="BILAN.close()" aria-label="Fermer">✕</button></div>'; };
     var dateField=function(){ return '<label class="bl-field" style="margin-top:18px"><span class="bl-sr">Date</span><input type="date" class="bl-field__in" value="'+F.date+'" max="'+today()+'" onchange="BILAN.set(\'date\',this.value)"><span aria-hidden="true">📅</span></label>'; };
+    if(S.sheet==='skinM'||S.sheet==='skinS') return skinSheetHtml(S.sheet,head);
     if(S.sheet==='pesee'){
       var dv=last?Math.round((F.kg-parseFloat(last.weight_kg))*10)/10:null;
       return head('⚖️ Nouvelle pesée')+dateField()
@@ -1072,7 +1107,7 @@ var BILAN=(function(){
     if(!S.sheet){ if(L) L.remove(); document.removeEventListener('keydown',onKey); return; }
     var fresh=!L;
     if(fresh){ L=document.createElement('div'); L.id='blSheet'; L.className='bl-layer'; document.body.appendChild(L); document.addEventListener('keydown',onKey); }
-    var lbl={pesee:'Nouvelle pesée',mensu:'Mensurations',nuit:'Saisie de la nuit',news:'Nouveautés',crea:'Réserve de créatine'}[S.sheet];
+    var lbl={pesee:'Nouvelle pesée',mensu:'Mensurations',nuit:'Saisie de la nuit',news:'Nouveautés',crea:'Réserve de créatine',skinM:'Skincare matin',skinS:'Skincare soir'}[S.sheet];
     // 29/11 (Adrien) : un bouton dans la feuille ne la remonte plus en haut — on garde le défilement au re-rendu
     var keep=!fresh&&L.getAttribute('data-sheet')===S.sheet&&typeof STEPS!=='undefined'?STEPS.saveScrolls(L):[];
     L.setAttribute('data-sheet',S.sheet);
@@ -1091,7 +1126,7 @@ var BILAN=(function(){
     if(kind==='pesee') F={date:today(),kg:last?Math.round((parseFloat(last.weight_kg)+0.1)*10)/10:70};
     else if(kind==='mensu'){ var L=bodyMeasList(), lv=L.length?L[L.length-1].v:{}; F={date:today(),m:{},prev:{}}; BODY_MEAS.forEach(function(M){ F.prev[M.k]=lv[M.k]!=null?lv[M.k]:null; F.m[M.k]=lv[M.k]!=null?lv[M.k]:null; }); }
     else if(kind==='nuit') loadNight(SLEEP._night());
-    else if(kind!=='news'&&kind!=='crea') return;
+    else if(['news','crea','skinM','skinS'].indexOf(kind)<0) return;
     S.sheet=kind; renderSheet();
   }
   function close(){ if(S.sheet==='news'){ markNews(); setTimeout(autoNight,400); } S.sheet=null; renderSheet(); }
@@ -1163,7 +1198,7 @@ var BILAN=(function(){
   function inc(k){ S.pop=k; nutTapWeek(k); }
   // Au plafond (7/7…), nutTapWeek repasse à 0 : on demande d'abord (un tap de travers ne vide pas la semaine)
   function reset(k){
-    var lbl={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir',skin:'Skincare',dents:'Brossage de dents'}[k]||k;
+    var lbl=OBJ_LBL[k]||k;
     if(!confirm('Remettre « '+lbl+' » à 0 pour cette semaine ?\nTu pourras ensuite refaire + autant de fois que nécessaire.')) return;
     S.pop=null; nutTapWeek(k);
   }
@@ -1182,6 +1217,12 @@ var BILAN=(function(){
       if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
       DB.profile.suppl[k]=today(); saveDB(); render();
     },
+    curaGo:function(){
+      if(!confirm('Tu as le Curaspot ?\nÉtape 1 : mâchoire seulement, un soir sur deux, pendant 10 soirs. Le détail est dans « Skincare soir ».')) return;
+      if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
+      DB.profile.suppl.cura=today(); DB.profile.suppl.curaB=nutWeekCount('skinS',rankMonday(today())); saveDB(); render();
+    },
+    skinDone:function(k){ close(); inc(k); showToast(OBJ_LBL[k]+' : fait'); },
     startDone:function(k){
       if(['inbody','photo'].indexOf(k)<0) return;
       if(!DB.profile) DB.profile={}; if(!DB.profile.secheStart) DB.profile.secheStart={};
@@ -1212,7 +1253,7 @@ var BILAN=(function(){
     },
     creaStep:function(d,k){ if(k>0) creaAddPrise(d); else creaRemovePrise(d); renderSheet(); },
     dec:function(k){
-      var lbl={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir',skin:'Skincare',dents:'Brossage de dents'}[k]||k;
+      var lbl=OBJ_LBL[k]||k;
       if(!confirm('Retirer 1 à « '+lbl+' » cette semaine ?'+(k==='shaker'?'\nLes 5 g de créatine ajoutés par ce shaker aujourd’hui sont retirés aussi.':''))) return;
       S.pop=null; nutUntapWeek(k);
     },

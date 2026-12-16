@@ -112,7 +112,22 @@ function nutWeekCount(field,weekStart){
 // Plafond du compteur hebdo par case (12/10) : 14 plats maison (2/jour), 3 sorties course, 7 sinon
 // 16/12 (Adrien) : « Soin » = skincare (1 par jour) et brossage de dents (matin + soir), hors de toute note
 function nutPerDay(field){ return field==='maison'||field==='dents'?2:1; }
-function nutTapMax(field){ return field==='run'?3:7*nutPerDay(field); }
+function nutTapMax(field){ return field==='run'?3:field==='taie'?1:7*nutPerDay(field); }
+// ── Skincare matin / soir (16/12, Adrien : « skincare matin, skincare soir, avec un bouton info ») ──
+// skinM / skinS = 1 par jour, taie = 1 par semaine (DB.nutrition), hors de toute note. `skin` (1 par jour) n'a jamais servi.
+// Curaspot : DB.profile.suppl.cura = jour où Adrien touche « Je l'ai » ; curaB = soirs déjà cochés cette semaine-là.
+// Les coches remplissent la semaine du lundi au dimanche (pas de vraie date) → on compte les SOIRS faits depuis le départ,
+// jamais des jours. Soirs 1 à 10 : mâchoire, un soir sur deux. Dès le 11e : tout le bas du visage, chaque soir.
+var CURA_SOIRS=10;
+function curaState(){
+  var p=DB.profile&&DB.profile.suppl; if(!p||!p.cura) return null;
+  var n=-(Number(p.curaB)||0), cur=rankMonday(todayStr());
+  for(var w=rankMonday(p.cura);w<=cur;w=rankAddDays(w,7)) n+=nutWeekCount('skinS',w);
+  n=Math.max(0,n);
+  return {n:n,stage:n<CURA_SOIRS?1:2,tonight:n>=CURA_SOIRS||n%2===0,left:Math.max(0,CURA_SOIRS-n)};
+}
+// Draps une semaine sur deux, avec la taie (repère : semaine du 14/12/2026)
+function drapsWeek(ws){ return Math.round((new Date(ws+'T12:00:00')-new Date('2026-12-14T12:00:00'))/604800000)%2===0; }
 // 16/12 (Adrien : « un compteur shaker me sert à rien, des fois je prends la créatine et pas le collagène ») : un jour de
 // shaker = un jour avec lait ET collagène (la créatine a sa propre jauge). L'ancien « + Shaker » compte toujours s'il est
 // utilisé. Avant la semaine où les deux sont activés (04/01), rien ne change.
