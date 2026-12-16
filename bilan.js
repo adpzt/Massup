@@ -19,6 +19,9 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-16e',t:'Élévation latérale (16 décembre)',items:[
+      ['💪','Élévation latérale : 12 à 15 reps à 8 kg. L’app propose 10 kg quand tu tiens 4 × 15, sans échec sur les 2 premières séries.']
+    ]},
     {id:'2026-12-16d',t:'Skincare matin et soir (16 décembre)',items:[
       ['🧴','Objectifs › Soin : « Skincare matin » et « Skincare soir ». Touche le nom pour voir quoi mettre et dans quel ordre.'],
       ['🌙','Curaspot et crème solaire : touche « Je l’ai » le jour où tu les achètes. Les consignes changent toutes seules au bout de 10 soirs.'],
