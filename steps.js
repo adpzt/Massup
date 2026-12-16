@@ -707,8 +707,17 @@ var DACD=(function(){
   // Un chiffre qui sait défiler : n = valeur, f = format (hm minutes, int, d1, sg signé, clk heure depuis 18 h), k = clé (le même
   // chiffre avant/après un changement de période ou de jour roule de l'ancienne valeur à la nouvelle)
   function num(txt,n,f,k){ return '<span'+(n!=null&&isFinite(n)?' data-dcd-n="'+n+'" data-dcd-f="'+(f||'int')+'"':'')+' data-dcd-k="'+k+'">'+txt+'</span>'; }
+  // Axes OPTIQUES (16/12, Adrien : « les lettres sont pas bien centrées », « le chiffre est encore plus à gauche ») : le blanc que
+  // chaque glyphe d'Inter Tight garde à sa gauche et à sa droite, en millièmes de sa taille (mesuré sur la police, graisses 500 et 600).
+  var INK={5:'L59,24 M59,59 J14,59 V4,4 S30,30 D59,35 F59,34 A4,4 O35,35 N59,59 T23,23 G35,38 P59,27 l51,51 m51,51 j-38,37 v7,7 s26,24 d26,51 a24,51 n51,51 r51,0 e26,24 u51,51 035,35 125,59 248,44 346,43 434,32 551,35 635,35 723,23 835,35 935,35 —0,0',
+    6:'035,35 127,53 242,40 341,39 433,29 548,35 635,35 722,21 835,35 935,35 —0,0'};
+  Object.keys(INK).forEach(function(w){ var o={}; INK[w].split(' ').forEach(function(x){ o[x.charAt(0)]=x.slice(1).split(',').map(Number); }); INK[w]=o; });
+  // Bord gauche : l'encre du premier caractère tombe toujours à 0,7 px du bord (le blanc naturel d'un M en 13 px), quelle que soit la taille
+  function edge(t,w,pad){ var g=INK[w||6][String(t).charAt(0)]; return 'margin-left:calc(.7px - '+((g?g[0]:35)/1000+(pad||0)).toFixed(3)+'em)'; }
+  // Centre : décale l'étiquette pour que son ENCRE (et non sa boîte) soit au milieu de sa colonne
+  function mid(t){ t=String(t); var a=INK[5][t.charAt(0)], b=INK[5][t.charAt(t.length-1)], d=a&&b?(b[1]-a[0])/2000:0; return d?' style="transform:translateX('+d.toFixed(4)+'em)"':''; }
   // Chiffre héros en dégradé du thème
-  function big(txt,n,f,unit){ return '<div class="dcd-v40'+(n==null?' is-nil':'')+'">'+num(txt,n,f,'hero').replace('<span','<span class="dcd-g"')+(unit?'<small>'+unit+'</small>':'')+'</div>'; }
+  function big(txt,n,f,unit){ return '<div class="dcd-v40'+(n==null?' is-nil':'')+'" style="'+edge(txt,6,.02)+'">'+num(txt,n,f,'hero').replace('<span','<span class="dcd-g"')+(unit?'<small>'+unit+'</small>':'')+'</div>'; }
   // Carte héros : deux lueurs du thème (haut gauche, bas droite) qui dérivent. --t = l'heure de la page : la dérive ne repart
   // pas de zéro quand la carte est redessinée.
   function hero(html,style){ return '<div class="dcd-card dcd-hero" data-dcd-b="hero"'+(style?' style="'+style+'"':'')+'><span class="dcd-aura" style="--t:-'+(performance.now()/1000).toFixed(2)+'s" aria-hidden="true"><i></i><i></i></span>'+html+'</div>'; }
@@ -725,7 +734,7 @@ var DACD=(function(){
   // Libellés : en vue mois, le jour choisi s'affiche et ses voisins trop proches s'effacent
   function axis(L,o){ o=o||{}; var si=o.sel==null?-1:o.sel;
     return '<div class="dcd-axis" style="grid-template-columns:repeat('+L.length+',minmax(0,1fr))" aria-hidden="true">'+L.map(function(l,i){ var x=l; if(o.selLab&&si>=0){ if(i===si) x=o.selLab; else if(Math.abs(i-si)<3) x=''; }
-      return '<span'+(i===si?' class="on"':'')+'>'+x+'</span>'; }).join('')+'</div>'; }
+      return '<span'+(i===si?' class="on"':'')+mid(x)+'>'+x+'</span>'; }).join('')+'</div>'; }
   function slide(B,L,o){ return bars(B,o)+axis(L,o); }
   function chart(html,cls){ return '<div class="dcd-chart'+(cls?' '+cls:'')+'"><div class="dcd-track"><div class="dcd-slide">'+html+'</div></div></div>'; }
   function nav(label,prev,next,canNext){ return '<div class="dcd-nav"><button type="button" class="dcd-ib dcd-ib--sm" onclick="'+prev+'" aria-label="Période précédente">'+ico('back')+'</button><span data-dcd-t="nav">'+label+'</span><button type="button" class="dcd-ib dcd-ib--sm" onclick="'+next+'" aria-label="Période suivante"'+(canNext?'':' disabled')+'>'+ico('chev')+'</button></div>'; }
@@ -891,6 +900,6 @@ var DACD=(function(){
       });
       if(k<1) requestAnimationFrame(step); })(t0);
   }
-  return {on:on,fmt:fmtN,ico:ico,esc:esc,top:top,seg:seg,num:num,big:big,hero:hero,bars:bars,axis:axis,slide:slide,chart:chart,nav:nav,stats:stats,list:list,enter:enter,
+  return {on:on,edge:edge,mid:mid,fmt:fmtN,ico:ico,esc:esc,top:top,seg:seg,num:num,big:big,hero:hero,bars:bars,axis:axis,slide:slide,chart:chart,nav:nav,stats:stats,list:list,enter:enter,
     sheet:sheet,unsheet:unsheet,dayNav:dayNav,time:time,tick:tick,pick:pick,field:field,swap:swap,turn:turn,pager:pager};
 })();

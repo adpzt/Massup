@@ -65,10 +65,11 @@ html.da-courant .cb-ch{appearance:none;position:relative;display:flex;align-item
 html.da-courant .cb-ch::after{content:"";position:absolute;inset:-8px 0} /* cible de 46 px sans changer le dessin */
 html.da-courant .cb-ch h2{flex:1;min-width:0;margin:0;font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html.da-courant .cb-lab{font-size:13px;font-weight:500;line-height:normal;color:var(--mut)}
-html.da-courant .cb-v40,html.da-courant .cb-v30{font-weight:600;line-height:1;white-space:nowrap;margin-left:-.045em}
+html.da-courant .cb-v40,html.da-courant .cb-v30,html.da-courant .cb-v33{font-weight:600;line-height:1;white-space:nowrap} /* bord gauche : DACD.edge, posé par le code */
 html.da-courant .cb-v40{font-size:40px;letter-spacing:-.045em}
 html.da-courant .cb-v30{font-size:30px;letter-spacing:-.035em}
-html.da-courant .cb-v40 small,html.da-courant .cb-v30 small{margin-left:6px;font-size:15px;font-weight:500;letter-spacing:0;color:var(--c-dim)}
+html.da-courant .cb-v33{font-size:33px;letter-spacing:-.035em}
+html.da-courant .cb-v40 small,html.da-courant .cb-v33 small{margin-left:6px;font-size:15px;font-weight:500;letter-spacing:0;color:var(--c-dim)}
 html.da-courant .cb-trk{height:5px;border-radius:5px;background:var(--cb-track);overflow:hidden}
 html.da-courant .cb-trk>i{display:block;height:100%;border-radius:5px;transform-origin:left}
 html.da-courant .cb-empty{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:2px 0 16px;font-size:15px;font-weight:500;color:var(--mut)}
@@ -113,16 +114,15 @@ html.da-courant .cb-bars>i{flex:1;min-width:0;display:block;border-radius:4px;ba
 html.da-courant .cb-bars>i.on{opacity:1}
 html.da-courant .cb-bars>i.bad{background:linear-gradient(#FF8A80,#E5484D);opacity:1}
 html.da-courant .cb-bars>i.na{background:var(--cb-track);opacity:1}
-html.da-courant .cb-days{display:flex;margin-top:6px;font-size:11px;line-height:normal;color:var(--c-dim)}
+html.da-courant .cb-days{display:flex;gap:5px;margin-top:6px;font-size:11px;line-height:normal;color:var(--c-dim)}
 html.da-courant .cb-days span{flex:1;min-width:0;text-align:center;text-transform:uppercase}
 html.da-courant .cb-days .on{color:var(--txt);font-weight:600}
 
 /* ══════════ 6. Poids et corps ══════════ */
 html.da-courant .cb-read{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;min-height:0}
-html.da-courant .cb-read .cb-v30{margin-top:6px}
+html.da-courant .cb-read .cb-v33{margin-top:5px}
 html.da-courant .cb-rate{font-size:14px;font-weight:600;line-height:normal;white-space:nowrap}
-html.da-courant .cb-chart{height:130px;margin-top:10px}
-html.da-courant .cb-chart.bl-chart--lg{height:220px;margin-top:16px}
+html.da-courant .cb-chart{height:116px;margin-top:6px}
 html.da-courant .cb-chart__g{stroke:rgba(255,255,255,.07)}
 html.da-courant .cb-chart__t{fill:none;stroke:#8C8E98;stroke-width:1.4;stroke-dasharray:4 5}
 html.da-courant .cb-chart__h{fill:none;stroke-width:5;opacity:.45}
@@ -132,7 +132,6 @@ html.da-courant .cb-dot--last{width:10px;height:10px;margin:-5px 0 0 -5px;opacit
 html.da-courant .cb-dot--last::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid #5B7CFF;animation:cb-ring 2.6s linear infinite}
 @keyframes cb-ring{0%,100%{transform:scale(.42);opacity:.7}50%{transform:scale(1);opacity:0}}
 html.da-courant .cb-ax{height:14px;margin:6px 0 16px;font-size:11px;font-weight:400;line-height:14px;color:var(--c-dim)}
-html.da-courant .cb-ax.bl-ax--lg{margin:8px 0 0 30px}
 html.da-courant .cb-ax span,html.da-courant .cb-ax span:first-child,html.da-courant .cb-ax span:last-child{transform:translateX(-50%)}
 html.da-courant .cb-ax span.is-l{left:0;transform:none}
 html.da-courant .cb-ax span.is-r{left:auto;right:0;transform:none}
@@ -271,13 +270,69 @@ html.da-courant .bl-sheet .bl-cday__b[disabled]{background:none;color:#6E7079}
 html.da-courant .bl-sheet .bl-cday__n{font-size:19px;font-weight:600}
 html.da-courant .bl-sheet .bl-cday.is-on .bl-cday__n{color:#3FD9FF}
 
-/* ══════════ 9. Page Poids (ouverte depuis la carte) : segment, typo ══════════ */
-html.da-courant #blScreen .bl-seg button{height:38px;border-radius:99px;font-size:13.5px;font-weight:500}
-html.da-courant #blScreen .bl-seg button[aria-selected="true"]{background:var(--txt);color:#0B0B0D;box-shadow:none}
-html.da-courant #blScreen .bl-unit{font-size:max(.36em,12px)}
-html.da-courant #blScreen .bl-chart__yl,html.da-courant #blScreen .bl-chart__tag{font-size:11px;font-weight:400;color:var(--c-dim)}
-html.da-courant #blScreen .bl-stats__s{font-size:12px;font-weight:400}
-html.da-courant #blScreen .bl-prow__d,html.da-courant #blScreen .bl-more{font-weight:500}
+/* ══════════ 9. Page Poids et corps : gabarit des pages Pas · Sommeil · Nutrition (dcd-, courant-details.css) ══════════ */
+html.da-courant #blScreen:has(.pds){--g1:#6FE0FF;--g2:#3D7BFF;--th:#3FD9FF}
+html.da-courant .pds .dcd-card,html.da-courant .pds .dcd-hero{color:var(--txt)}
+html.da-courant .pds .bl-read{display:block;min-height:0}
+html.da-courant .pds .dcd-hero__h{min-height:32px}
+/* la légende est dans les libellés : pointillés = tendance, point = pesée */
+html.da-courant .pds-k{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+html.da-courant .pds-k b{font-weight:600;color:var(--txt)}
+html.da-courant .pds-k.is-tr::after{content:"";width:17px;border-top:1.5px dashed rgba(245,245,247,.6)}
+html.da-courant .pds-k.is-dot::before{content:"";width:7px;height:7px;border-radius:50%;background:#F5F5F7}
+html.da-courant .pds .dcd-delta{text-align:right}
+html.da-courant .pds .dcd-delta small{display:block;margin-top:2px}
+html.da-courant .pds .cb-chart{height:196px;margin:14px 34px 0 0}
+html.da-courant .pds .bl-chart__yl{left:calc(100% + 8px);font-size:11px;font-weight:500;color:rgba(245,245,247,.62)}
+html.da-courant .pds .bl-chart__tag{font-size:11px;font-weight:500;color:rgba(245,245,247,.74)}
+html.da-courant .pds .cb-ax{margin:8px 34px 0 0;font-weight:500;color:rgba(242,245,250,.62)}
+html.da-courant .pds-seg{margin-top:14px}
+/* objectif de la saison */
+html.da-courant .pds-goal .dcd-ch{margin-bottom:10px}
+html.da-courant .pds-goal__v{display:flex;align-items:baseline;gap:7px;white-space:nowrap}
+html.da-courant .pds-goal__v b{font-size:30px;font-weight:600;line-height:1;letter-spacing:-.035em}
+html.da-courant .pds-goal__v b.bl-pos{font-size:22px;letter-spacing:-.02em}
+html.da-courant .pds-goal__v b small{margin-left:5px;font-size:15px;font-weight:500;letter-spacing:0;color:var(--c-dim)}
+html.da-courant .pds-goal__v>span{font-size:13px;font-weight:500;color:var(--mut)}
+html.da-courant .pds-goal .dcd-trk{height:6px;margin:14px 0 8px}
+html.da-courant .pds-goal .dcd-trk>i{background:var(--cb-grad)}
+html.da-courant .pds-goal__l{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:500;color:var(--mut)}
+html.da-courant .pds-goal__l b{font-weight:600;color:var(--txt)}
+/* le reste, replié */
+html.da-courant .pds-f+.pds-f{border-top:1px solid var(--bl-line)}
+html.da-courant .pds-f>.dcd-row{min-height:60px}
+html.da-courant .pds-f .dcd-row__v{font-size:14px;font-weight:500;color:var(--mut)}
+html.da-courant .pds-f .cb-i.s{color:var(--c-dim)}
+html.da-courant .pds-f .dcd-row[aria-expanded="true"]>.cb-turn{transform:rotate(90deg)}
+html.da-courant .pds-in{padding:0 0 12px 42px} /* aligné sur le titre : icône 30 + 12 */
+html.da-courant .pds-w{display:grid;grid-template-columns:minmax(0,1fr) auto 46px 40px;align-items:center;min-height:46px;font-size:14px}
+html.da-courant .pds-w+.pds-w,html.da-courant .pds-conf+.pds-w,html.da-courant .pds-w+.pds-conf,html.da-courant .pds-tr+.pds-conf{border-top:1px solid var(--bl-line)}
+html.da-courant .pds-w>span{font-weight:500;color:var(--mut)}
+html.da-courant .pds-w>b{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+html.da-courant .pds-w>em{text-align:right;font-size:13px;font-style:normal;font-weight:500;font-variant-numeric:tabular-nums}
+html.da-courant .pds-del{appearance:none;display:grid;place-items:center;justify-self:end;width:40px;height:44px;margin:0 -12px 0 0;padding:0;border:0;background:none;cursor:pointer}
+html.da-courant .pds-more{appearance:none;width:100%;height:44px;padding:0;border:0;background:none;color:var(--mut);font-size:13px;font-weight:500;text-align:left;cursor:pointer}
+html.da-courant .pds-conf{display:flex;align-items:center;gap:8px;min-height:46px;font-size:14px;font-weight:500}
+html.da-courant .pds-conf span{flex:1;min-width:0;white-space:nowrap}
+html.da-courant .pds-conf button{appearance:none;height:34px;padding:0 12px;border:0;border-radius:99px;background:var(--c-chip);color:var(--txt);font-size:13px;font-weight:500;cursor:pointer}
+html.da-courant .pds-conf .del{background:#FF7B72;color:#0B0B0D;font-weight:600}
+html.da-courant .pds-m{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 14px;padding:4px 0 14px}
+html.da-courant .pds-m span,html.da-courant .pds-m em{display:block;font-size:12.5px;font-style:normal;font-weight:500}
+html.da-courant .pds-m span,html.da-courant .pds-m i{font-style:normal;color:var(--mut)}
+html.da-courant .pds-m b{display:block;margin:5px 0 3px;font-size:22px;font-weight:600;letter-spacing:-.03em}
+html.da-courant .pds-m b small{margin-left:4px;font-size:13px;font-weight:500;letter-spacing:0;color:var(--c-dim)}
+html.da-courant .pds-m+.dcd-btn{height:42px;margin:0}
+html.da-courant .pds-tr{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(4,minmax(0,1fr)) 32px;align-items:center;min-height:44px;border-top:1px solid var(--bl-line);font-size:13px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+html.da-courant .pds-tr.is-h{min-height:30px;border-top:0;font-size:11.5px;color:var(--mut)}
+html.da-courant .pds-tr>span:not(:first-child){text-align:right}
+html.da-courant .pds-s{padding:8px 0 6px}
+html.da-courant .pds-s__b{position:relative;display:flex;gap:3px}
+html.da-courant .pds-s__b i{height:6px;border-radius:6px;background:var(--cb-grad)}
+html.da-courant .pds-s__b i+i{background:rgba(255,255,255,.2)}
+html.da-courant .pds-s__b u{position:absolute;top:-5px;width:3px;height:16px;margin-left:-1.5px;border-radius:2px;background:var(--txt)}
+html.da-courant .pds-s__l{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px;font-size:12.5px;font-weight:500;line-height:1.5;color:var(--mut)}
+html.da-courant .pds-s__l b{display:block;font-size:14px;font-weight:600;color:var(--txt)}
+html.da-courant .pds-s__l span{display:block}
 
 /* ══════════ 10. Arrivée sur la page (dacEnter, courant.js) ══════════ */
 html.da-courant .dac-enter .cb-bars>i{animation:dac-grow .9s cubic-bezier(.2,.8,.2,1) both}
