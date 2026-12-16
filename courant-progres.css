@@ -10,7 +10,7 @@ html.da-courant #view-progression.active{display:flex;flex-direction:column}
 html.da-courant #view-progression>*{order:9}
 html.da-courant #view-progression>.pg-h1{order:0}
 html.da-courant #view-progression>.chart-section:has(#calGrid){order:1}
-/* r2 : les titres vivent DANS les cartes (.dac-sec, le même partout) ; les anciens libellés au-dessus disparaissent */
+/* r2 : les titres vivent DANS les cartes (.dac-hcard, le même partout) ; les anciens libellés au-dessus disparaissent */
 html.da-courant #view-progression>.slbl:not(#progTableToggle),html.da-courant #muscleVolume .mv-head{display:none}
 html.da-courant #muscleVolume{order:2}
 html.da-courant #forceIdx{order:3}
@@ -162,7 +162,7 @@ html.da-courant .day-modal.dac-jt .dm-header{position:absolute;top:0;right:0;z-i
 html.da-courant .day-modal.dac-jt .jt-x{display:grid;place-items:center;width:56px;height:56px;padding:0;border:0;background:none;color:var(--txt);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 html.da-courant .day-modal.dac-jt .jt-x i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.1)}
 html.da-courant .day-modal.dac-jt .jt-x:active i{background:rgba(255,255,255,.2)}
-html.da-courant .dac-jt .jt-ic,html.da-courant .set-x .jt-ic,html.da-courant #settingsModal .jt-ic,html.da-courant .dac-sec .jt-ic,html.da-courant .dac-per .jt-ic,html.da-courant #hdrSettings .jt-ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html.da-courant .dac-jt .jt-ic,html.da-courant .set-x .jt-ic,html.da-courant #settingsModal .jt-ic,html.da-courant .dac-hcard .jt-ic,html.da-courant .dac-per .jt-ic,html.da-courant #hdrSettings .jt-ic{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 html.da-courant .day-modal.dac-jt #dayModalContent{display:flex;flex-direction:column;min-height:0;flex:1 1 auto;width:100%;margin:0;padding:0 18px;overflow:hidden}
 html.da-courant .dac-jt .jt-head{padding:18px 0 14px;flex:none}
 html.da-courant .dac-jt .jt-day{padding-right:44px;font-size:13px;color:var(--mut);font-weight:500}
@@ -243,8 +243,8 @@ html.da-courant .mv-hint{display:none}
 html.da-courant .pg-h1{margin:0 2px 14px}
 html.da-courant #view-progression>.chart-section{border-radius:22px;padding:16px;margin-bottom:12px!important}
 html.da-courant #view-progression>#muscleVolume{padding:16px!important}
-html.da-courant .dac-sec{display:flex;align-items:center;gap:10px;height:34px;margin:0 0 12px}
-html.da-courant .dac-sec h3{flex:1;min-width:0;margin:0;font-size:17px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;color:var(--txt)}
+html.da-courant .dac-hcard{display:flex;align-items:center;gap:10px;height:34px;margin:0 0 12px}
+html.da-courant .dac-hcard h3{flex:1;min-width:0;margin:0;font-size:17px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;color:var(--txt)}
 html.da-courant .dac-sec-i{flex:none;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
 html.da-courant .dac-sec-b{flex:none;width:44px;height:44px;margin-right:-13px;padding:0;border:0;background:none;display:grid;place-items:center;color:var(--c-dim)}
 html.da-courant .dac-seg{flex:none;display:inline-flex;gap:2px;padding:3px;border-radius:99px;background:rgba(255,255,255,.07)}

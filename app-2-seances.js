@@ -2715,7 +2715,7 @@ function dacWeightPick(ev,btn){
   DAC_W.i=DAC_W.i===best?null:best; dacWeightBox();
 }
 // En-tête de section Premium (puce teintée + titre), le même partout sur Progrès
-function dacSecHtml(ic,col,title,right){ return '<div class="dac-only dac-sec"><span class="dac-sec-i" style="--c:'+col+'">'+dacIco(ic)+'</span><h3>'+title+'</h3>'+(right||'')+'</div>'; }
+function dacSecHtml(ic,col,title,right){ return '<div class="dac-only dac-hcard"><span class="dac-sec-i" style="--c:'+col+'">'+dacIco(ic)+'</span><h3>'+title+'</h3>'+(right||'')+'</div>'; }
 // Icônes fines à la place des emoji sur la page Progression et la fiche du jour (courant.js, DA Courant seulement)
 document.addEventListener('DOMContentLoaded',function(){ if(typeof dacAddRoots==='function'){ dacAddRoots('#view-progression'); dacAddRoots('#dayModal'); } });
 
