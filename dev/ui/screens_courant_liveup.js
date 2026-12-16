@@ -25,4 +25,11 @@ module.exports = [
   ['c_lv_burger', [DA, HIST + PULL, "AS.phase='work';asRender();asToggleSheet(true)"], { scroll: '#asSheetIn' }],
   ['c_lv_suggest', [DA, REPORT, 'asRepGoto(1)'], { scroll: '#asOverlay .as-scroll' }],
   ['c_lv_duo_rest', [DA, DUO + "AS.exos[1].sets=[{w:49,reps:10,feel:'ok'}];AS.exos[0].sets=[{w:56,reps:10,feel:'ok'}];AS.cur=1;asSetDone();asPendFeel('dur');asValidateSet();asRender();})()"], { scroll: '#asOverlay .as-scroll' }],
+  // 16/12 (retours iPhone d'Adrien) : fourchette, saisie des deux côtés, correction d'une série, noms longs, assistance, fin de bilan
+  ['c_lv_fourchette', [DA, PULL, "AS.setIdx=1;AS.phase='work';asSave();asRender()"], { scroll: '#asOverlay .as-scroll' }],
+  ['c_lv_saisie_uni', [DA, "(function(){var x=asMakeExo('rowing_uni');x.uni=true;AS={createdTs:Date.now(),step:'exo',sel:{sid:'s2',chosen:{},extras:[]},sound:false,startTs:Date.now()-600000,exos:[x],cur:0,setIdx:2,phase:'work',introIdx:0,restEnd:null,restTotal:0,end:{},sname:'PULL',sid:'s2',stype:'pull'};asShowOverlay();asSetDone();asPendFeel('ok','g');})()"], { scroll: '#asOverlay .as-scroll' }],
+  ['c_lv_saisie_corr', [DA, HIST + PULL, "AS.exos[0].sets=[{w:56,reps:9,feel:'ok'}];AS.setIdx=2;AS.phase='rest';AS.restTotal=150;AS.restEnd=Date.now()+95000;asRender();asBack()"], { scroll: '#asOverlay .as-scroll' }],
+  ['c_lv_intro_long', [DA, "(function(){var x=asMakeExo('m_triceps'),y=asMakeExo('dev_militaire');AS={createdTs:Date.now(),step:'exo',sel:{sid:'sm',chosen:{},extras:[]},sound:false,startTs:Date.now()-600000,exos:[x,y],cur:0,setIdx:1,phase:'intro',introIdx:0,restEnd:null,restTotal:0,end:{},sname:'ROUTINE MAISON',sid:'sm',stype:'maison'};asShowOverlay();})()"], { scroll: '#asOverlay .as-scroll' }],
+  ['c_lv_intro_assist', [DA, "(function(){var x=asMakeExo('traction_assist'),y=asMakeExo('dev_militaire');AS={createdTs:Date.now(),step:'exo',sel:{sid:'s2',chosen:{},extras:[]},sound:false,startTs:Date.now()-600000,exos:[x,y],cur:0,setIdx:1,phase:'intro',introIdx:0,restEnd:null,restTotal:0,end:{},sname:'PULL',sid:'s2',stype:'pull'};asShowOverlay();})()"], { scroll: '#asOverlay .as-scroll' }],
+  ['c_lv_bilan_fin', [DA, REPORT, 'asRepGoto(3)'], { scroll: '#asOverlay .as-scroll' }],
 ];

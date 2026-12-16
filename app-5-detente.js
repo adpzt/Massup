@@ -763,7 +763,7 @@ function asRenderReport(){
         :ev.st==='up'
         ?'&#x26A1; S&#xE9;ries au poids haut tenues &#x2014; la prochaine fois : <strong>'+ev.hi+'/'+ev.n+' s&#xE9;ries &#xE0; '+ev.to+' '+ev.unite+'</strong>'+(ev.hi>=ev.n?' (derni&#xE8;re marche avant la bascule)':'')+'.'
         :'&#x1F504; S&#xE9;ries au poids haut pas encore tenues &#x2014; on retente le m&#xEA;me palier ('+ev.hi+'/'+ev.n+' &#xE0; '+ev.to+' '+ev.unite+') la prochaine fois. Z&#xE9;ro drame : c\'est le principe de la marche.';
-      if(_dac){ h+=dacNextCard(ev.name,'&#xE9;volution de charge',ev.st!=='retry','<p>'+dacNoEmo(msg)+'</p>'); return; }
+      if(_dac){ h+=dacNextCard(dacN(ev),'&#xE9;volution de charge',ev.st!=='retry','<p>'+dacNoEmo(msg)+'</p>'); return; }
       h+='<div class="as-rep-exo tone-'+(ev.st==='retry'?'down':'up')+'"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+ev.name+'</span>'
         +'<span class="as-rep-exo-w">&#x26A1; &#xE9;volution</span></div>'
         +'<div class="as-rep-line">'+msg+'</div></div>';
@@ -771,7 +771,7 @@ function asRenderReport(){
     Object.keys(AS.autoRef||{}).forEach(function(k){
       var ar=AS.autoRef[k], xa=AS.exos.find(function(e){return e.key===k;}); if(!xa) return;
       any=true;
-      if(_dac){ h+=dacNextCard(xa.name,'r&#xE9;f&#xE9;rence mise &#xE0; jour',null,'<div class="mv">'+ar.from+dacI('chev','rt')+'<b>'+ar.to+'<small>'+xa.unite+'</small></b></div>'); return; }
+      if(_dac){ h+=dacNextCard(dacN(xa),'r&#xE9;f&#xE9;rence mise &#xE0; jour',null,'<div class="mv">'+ar.from+dacI('chev','rt')+'<b>'+ar.to+'<small>'+xa.unite+'</small></b></div>'); return; }
       h+='<div class="as-rep-exo tone-up"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+xa.name+'</span><span class="as-rep-exo-w">&#x1F4CC; r&#xE9;f&#xE9;rence mise &#xE0; jour</span></div>'
         +'<div class="as-rep-line">Tu as travaill&#xE9; &#xE0; <strong>'+ar.to+' '+xa.unite+'</strong> sur toutes les s&#xE9;ries&#x202F;: ta r&#xE9;f&#xE9;rence passe de '+ar.from+' &#xE0; '+ar.to+' '+xa.unite+' (automatique).</div></div>';
     });
@@ -807,10 +807,10 @@ function asRenderReport(){
         var _ev=asEvoOf(x.key), _same=curRef!=null?nw===curRef:nw===x.weight, _b;
         if(_ev&&!refMoved) _b='<p>&#xC9;volution en cours&#x202F;: '+_ev.from+'&#x2192;'+_ev.to+' '+x.unite+', prochaine s&#xE9;ance '+_ev.hi+'/'+x.n+' au poids haut.</p><button class="ap gh" onclick="asStopEvo(\''+x.key+'\')">Arr&#xEA;ter</button>';
         else if(applied) _b='<div class="dac-done">'+dacI('check')+'Appliqu&#xE9;&#x202F;: '+(refMoved?curRef:x.weight)+'&#x202F;'+x.unite+'</div>';
-        else{ _b='<div class="st"><button class="as-wbtn" onclick="asSuggestChg(\''+x.key+'\','+(-inc)+')" aria-label="Moins">&#x2212;</button><b>'+nw+'<small>'+x.unite+'</small></b><button class="as-wbtn plus" onclick="asSuggestChg(\''+x.key+'\','+inc+')" aria-label="Plus">+</button>'
+        else{ _b='<div class="st">'+dacStep({dn:'asSuggestChg(\''+x.key+'\','+(-inc)+')',up:'asSuggestChg(\''+x.key+'\','+inc+')',v:'<b>'+nw+'</b>',u:x.unite})
             +'<button class="ap" '+(_same?'disabled':'')+' onclick="asApplySuggest(\''+x.key+'\')">Appliquer</button></div>';
           if(FEATURE_EVO&&up&&!inv&&!x.repT&&/kg/.test(x.unite||'')&&(x.n||0)>=2) _b+='<button class="ap gh" onclick="asStartEvo(\''+x.key+'\')">Passer en douceur '+x.weight+'&#x2192;'+nw+'</button>'; }
-        h+=dacNextCard(x.name,dacNoEmo(hdr)+(reco!==nw&&!applied?' &#xB7; conseil '+reco+'&#x202F;'+x.unite:''),up,_b); return;
+        h+=dacNextCard(dacN(x),dacNoEmo(hdr)+(reco!==nw&&!applied?' &#xB7; conseil '+reco+'&#x202F;'+x.unite:''),up,_b); return;
       }
       h+='<div class="as-rep-exo tone-'+(up?'up':'down')+'"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+x.name+'</span>'
         +'<span class="as-rep-exo-w">'+hdr+' &#xB7; reco '+reco+' '+x.unite+'</span></div>';
@@ -842,6 +842,7 @@ function asRenderReport(){
     h+='<div class="as-rep-footer-note">&#x1F4CB; Tout le d&#xE9;tail (s&#xE9;ries, reps, ressentis, douleur) part dans l\'export &#xAB;&#x202F;Tout pour le coach&#x202F;&#xBB;.</div>';
     }
   }
+  if(_dac&&i===nSlides-1) h+=dacDelSeance();
   h+='</div>';
   if(_dac) return h+dacRepFoot(i,nSlides);
   h+=asSlideDots(nSlides,i,'asRepGoto');
