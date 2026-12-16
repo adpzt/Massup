@@ -10,10 +10,10 @@ html.da-courant #stOverlay{--g1:#5BF0A6;--g2:#2FB774;--th:#3FD68A}
 html.da-courant #inOverlay{--g1:#FFB86B;--g2:#FF7A3D;--th:#FF9F5A}
 html.da-courant #blScreen{--th:#4D9DFF}
 /* fond de la maquette (.bgfx) : noir qui respire, bleu profond en haut à gauche, bleu canard à droite */
-html.da-courant #sleepOverlay,html.da-courant #stOverlay.st-overlay-adrien,html.da-courant #inOverlay{background:var(--bg)}
-html.da-courant #sleepOverlay::before,html.da-courant #stOverlay.st-overlay-adrien::before,html.da-courant #inOverlay::before{content:"";position:fixed;inset:-25%;z-index:0;pointer-events:none;will-change:transform;
+html.da-courant #sleepOverlay,html.da-courant #stOverlay.st-overlay-adrien,html.da-courant #inOverlay,html.da-courant #blScreen:has(.pds){background:var(--bg)}
+html.da-courant #sleepOverlay::before,html.da-courant #stOverlay.st-overlay-adrien::before,html.da-courant #inOverlay::before,html.da-courant #blScreen:has(.pds)::before{content:"";position:fixed;inset:-25%;z-index:0;pointer-events:none;will-change:transform;
   background:radial-gradient(38% 30% at 22% 18%,rgba(46,98,220,.30),transparent 70%),radial-gradient(42% 34% at 82% 52%,rgba(24,150,190,.18),transparent 70%),radial-gradient(46% 36% at 30% 92%,rgba(80,64,210,.20),transparent 70%);animation:dac-drift 26s ease-in-out infinite alternate}
-html.da-courant #sleepOverlay>.as-body,html.da-courant #stOverlay.st-overlay-adrien>.as-body,html.da-courant #inOverlay>.bl-page{z-index:1}
+html.da-courant #sleepOverlay>.as-body,html.da-courant #stOverlay.st-overlay-adrien>.as-body,html.da-courant #inOverlay>.bl-page,html.da-courant #blScreen>.bl-page:has(>.pds){z-index:1}
 html.da-courant #inOverlay>.bl-page{position:relative}
 html.da-courant #sleepOverlay .as-frame,html.da-courant #stOverlay.st-overlay-adrien .as-frame{display:none}
 html.da-courant #inBody.dcd-page,html.da-courant #blScreen .bl-page:has(>.dcd-npage){background:transparent}
@@ -63,7 +63,7 @@ html.da-courant .dcd-aura i:last-child{right:-200px;bottom:-215px;background:rad
 html.da-courant .dcd-hero .dcd-lab{color:rgba(245,245,247,.82)}
 html.da-courant .dcd-hero__h{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:30px}
 html.da-courant .dcd-hero__v{display:flex;align-items:baseline;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;margin-top:10px}
-html.da-courant .dcd-v40{font-size:46px;font-weight:600;line-height:1;letter-spacing:-.045em;white-space:nowrap;margin-left:-.04em}
+html.da-courant .dcd-v40{font-size:46px;font-weight:600;line-height:1;letter-spacing:-.045em;white-space:nowrap} /* bord gauche : DACD.edge */
 html.da-courant .dcd-v40 small{margin-left:6px;font-size:16px;font-weight:500;letter-spacing:0;color:rgba(245,245,247,.66)}
 html.da-courant .dcd-g{display:inline-block;padding:0 .05em 0 .02em;background:linear-gradient(96deg,color-mix(in srgb,var(--g1) 62%,#fff),var(--g1) 45%,color-mix(in srgb,var(--g1) 35%,var(--g2)));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 16px color-mix(in srgb,var(--g1) 42%,transparent))}
 html.da-courant .dcd-v40.is-nil{opacity:.45}
@@ -292,5 +292,5 @@ html.da-courant .dcd-in .dcd-h>*:nth-child(3),html.da-courant .dcd-in .dcd-npage
 html.da-courant .dcd-in .dcd-h>*:nth-child(4),html.da-courant .dcd-in .dcd-npage>*:nth-child(5){animation-delay:150ms}
 html.da-courant .dcd-in .dcd-h>*:nth-child(n+5),html.da-courant .dcd-in .dcd-npage>*:nth-child(n+6),html.da-courant .dcd-in .dcd-scroll>*:not(.dcd-h),html.da-courant .dcd-in #inBody>*:not(.dcd-top):not(.dcd-h){animation-delay:200ms}
 @media (prefers-reduced-motion:reduce){
-  html.da-courant .dcd-in *,html.da-courant .dcd-aura i,html.da-courant .dcd-layer *,html.da-courant #sleepOverlay::before,html.da-courant #stOverlay.st-overlay-adrien::before,html.da-courant #inOverlay::before{animation:none!important}
+  html.da-courant .dcd-in *,html.da-courant .dcd-aura i,html.da-courant .dcd-layer *,html.da-courant #sleepOverlay::before,html.da-courant #stOverlay.st-overlay-adrien::before,html.da-courant #inOverlay::before,html.da-courant #blScreen::before{animation:none!important}
 }

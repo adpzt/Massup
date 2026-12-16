@@ -213,7 +213,7 @@ var BILAN=(function(){
      Les classes bl-hero-txt et bl-chart__line restent posées : courant.js (dacEnter) s'en sert pour l'arrivée sur la page. */
   function dac(){ return document.documentElement.classList.contains('da-courant'); }
   var CBI={
-    chev:'<path d="m9 18 6-6-6-6"/>',back:'<path d="m15 18-6-6 6-6"/>',plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    chev:'<path d="m9 18 6-6-6-6"/>',back:'<path d="m15 18-6-6 6-6"/>',plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/>',flag:'<path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     pencil:'<path d="M4 20h4L19 9l-4-4L4 16Z"/>',chart:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     food:'<path d="M5 3v6a2.5 2.5 0 0 0 5 0V3M7.5 3v18"/><path d="M18 21V3c-2.2 1.2-3.5 3.8-3.5 7 0 2.4 1.2 3.8 3.5 4"/>',
     steps:'<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 1 1-4 0Z"/><path d="M20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 1 0 4 0Z"/><path d="M16 17h4M4 13h4"/>',
@@ -231,6 +231,7 @@ var BILAN=(function(){
   function cbHead(k,c,t,act,side){ // en-tête de section : toute la ligne ouvre la page de détail
     return '<button type="button" class="cb-ch" onclick="'+act+'">'+chip(k,c)+'<h2>'+t+'</h2>'+(side||'')+ci('chev','s')+'</button>';
   }
+  function edge(t,w){ return typeof DACD!=='undefined'?' style="'+DACD.edge(t,w)+'"':''; } // bord gauche optique (steps.js, DACD.edge)
   function cbTrk(pct,g,cls){ return '<div class="cb-trk'+(cls?' '+cls:'')+'"><i style="width:'+Math.max(0,Math.min(100,pct)).toFixed(0)+'%;background:'+g+'"></i></div>'; }
   // Liste du haut : une alerte qui ouvre un écran = flèche ; une alerte qui fait quelque chose = petit bouton à droite
   var CBA={'🔕':['bell','#A3AAB8'],'👁':['eye','#A3AAB8'],'🏃':['run','#D7F25A'],'🫀':['heart','#FF7B72'],'📸':['camera','#A3AAB8'],'⚖️':['scale','#3FD9FF'],'📏':['ruler','#A3AAB8'],'📊':['chart','#4D9DFF',1],'🍳':['pot','#FF9F5A',1],'🗓️':['cal','#9B8CFF',1]};
@@ -248,12 +249,12 @@ var BILAN=(function(){
     if(!any||vals.kcal==null) body='<div class="cb-empty"><span>'+(!any?'Rien reçu de Yazio':S.tab==='today'?'Aucun repas noté aujourd’hui':'Aucun jour noté sur les 15 derniers jours')+'</span><button type="button" class="cb-btn gh" onclick="BILAN.refresh()">'+ci('ref','s')+'Actualiser</button></div>';
     else {
       var pk=vals.kcal/BY.kcal.goal*100;
-      body='<div class="cb-kv"><div class="cb-v40">'+nf(vals.kcal)+'<small>'+(d15?'kcal / jour':'/ '+nf(BY.kcal.goal)+' kcal')+'</small></div><span class="cb-lab">'+(d15?Math.round(pk)+NB+'%':'en cours')+'</span></div>'+cbTrk(pk,G,'cb-trk--k')
+      body='<div class="cb-kv"><div class="cb-v40"'+edge(nf(vals.kcal))+'>'+nf(vals.kcal)+'<small>'+(d15?'kcal / jour':'/ '+nf(BY.kcal.goal)+' kcal')+'</small></div><span class="cb-lab">'+(d15?Math.round(pk)+NB+'%':'en cours')+'</span></div>'+cbTrk(pk,G,'cb-trk--k')
         +'<div class="cb-mac">'+['glu','prot','lip'].map(function(k){
           var n=BY[k], v=vals[k];
           if(v==null) return '<div><div class="cb-mac__n" style="color:'+C[k]+'">'+n.lbl+'</div><div class="cb-mac__v">—</div>'+cbTrk(0,C[k])+'<div class="cb-mac__p">non noté</div></div>';
           var w=macroTag(n,v)[1]==='bl-warn', p=v/n.goal*100; // orange seulement quand c'est vraiment au-dessus du maximum
-          return '<div><div class="cb-mac__n" style="color:'+C[k]+'">'+n.lbl+'</div><div class="cb-mac__v">'+nf(v)+'<small>/'+n.goal+NB+'g</small></div>'+cbTrk(p,w?'#FFA94D':C[k])+'<div class="cb-mac__p"'+(w?' style="color:#FFA94D"':'')+'>'+Math.round(p)+NB+'%</div></div>';
+          return '<div><div class="cb-mac__n" style="color:'+C[k]+'">'+n.lbl+'</div><div class="cb-mac__v"'+edge(nf(v))+'>'+nf(v)+'<small>/'+n.goal+NB+'g</small></div>'+cbTrk(p,w?'#FFA94D':C[k])+'<div class="cb-mac__p"'+(w?' style="color:#FFA94D"':'')+'>'+Math.round(p)+NB+'%</div></div>';
         }).join('')+'</div>';
     }
     return '<section class="cb-sec">'+cbHead('food','#FF9F5A','Nutrition','INTAKE.open()')+'<div class="cb-seg" role="tablist">'+tab('today','Aujourd’hui')+tab('15j','15 derniers jours')+'</div>'+body+'</section>';
@@ -261,7 +262,7 @@ var BILAN=(function(){
   // Barres de la semaine : couleur du thème, jours passés à 55 %, le jour J en plein ; nuit sous 7 h en rouge
   function cbBars(L,lab){
     return '<div class="cb-bars" role="img" aria-label="'+lab+'">'+L.map(function(b){ return '<i class="'+(b.h==null?'na':(b.bad?'bad':'')+(b.on?' on':''))+'" style="height:'+(b.h==null?6:Math.max(6,Math.min(100,b.h))).toFixed(0)+'%"></i>'; }).join('')+'</div>'
-      +'<div class="cb-days" aria-hidden="true">'+L.map(function(b){ return '<span'+(b.on?' class="on"':'')+'>'+b.l+'</span>'; }).join('')+'</div>';
+      +'<div class="cb-days" aria-hidden="true">'+L.map(function(b){ var l=b.l.toUpperCase(); return '<span'+(b.on?' class="on"':'')+(typeof DACD!=='undefined'?DACD.mid(l):'')+'>'+l+'</span>'; }).join('')+'</div>';
   }
   function duoDac(){
     var t=today(), pas='', som='';
@@ -269,7 +270,7 @@ var BILAN=(function(){
       var W=STEPS.week(rankMonday(t)), v0=STEPS.stepsOf(t), goal=50000;
       var mx=Math.max(10000,Math.max.apply(null,W.days.map(function(x){ return x.v||0; })));
       pas='<div class="cb-half cb-half--pas">'+cbHead('steps','#3FD68A','Pas','STEPS.open()')
-        +'<div class="cb-v30">'+(v0==null?'—':nf(v0))+'</div><div class="cb-sub">moy. <b>'+(W.avg==null?'—':nf(W.avg))+'</b> / jour</div>'
+        +'<div class="cb-v30"'+edge(v0==null?'—':nf(v0))+'>'+(v0==null?'—':nf(v0))+'</div><div class="cb-sub">moy. <b>'+(W.avg==null?'—':nf(W.avg))+'</b> / jour</div>'
         +'<div class="cb-inset cb-inset--b"><div><b>'+nf(W.sum)+'</b> <span>/ 50'+NB+'000</span></div>'+cbTrk(W.sum/goal*100,'#3FD68A')+'</div>'
         +cbBars(W.days.map(function(x,i){ return {h:x.fut||x.v==null?null:x.v/mx*100,on:x.d===t,l:'LMMJVSD'[i]}; }),'Pas de la semaine, '+nf(W.sum)+' sur 50 000')+'</div>';
     }
@@ -279,7 +280,7 @@ var BILAN=(function(){
       var cur=N7[6], ok=N7.filter(function(n){ return n.m!=null; }), avg=ok.length?Math.round(ok.reduce(function(a,n){ return a+n.m; },0)/ok.length):null;
       var top9=Math.max.apply(null,[540].concat(ok.map(function(n){ return n.m; }))); // 9 h = pleine hauteur (plus si une nuit a été plus longue)
       som='<div class="cb-half cb-half--som">'+cbHead('moon','#9B8CFF','Sommeil','SLEEP.open()')
-        +'<div class="cb-v30">'+(cur.m==null?'—':hm(cur.m))+'</div><div class="cb-sub">moy. <b>'+(avg==null?'—':hm(avg))+'</b></div>'
+        +'<div class="cb-v30"'+edge(cur.m==null?'—':hm(cur.m))+'>'+(cur.m==null?'—':hm(cur.m))+'</div><div class="cb-sub">moy. <b>'+(avg==null?'—':hm(avg))+'</b></div>'
         +(cur.m==null?'<button type="button" class="cb-inset cb-inset--cta" onclick="BILAN.sheet(\'nuit\')"><span>Noter ma nuit</span>'+ci('plus','s')+'</button>'
           :'<button type="button" class="cb-inset" onclick="BILAN.sheet(\'nuit\')" aria-label="Modifier la nuit"><span>'+esc(cur.e.bed)+' → '+esc(cur.e.wake)+'</span>'+ci('pencil','s')+'</button>')
         +cbBars(N7.map(function(n,i){ return {h:n.m==null?null:n.m/top9*100,bad:n.m!=null&&n.m<420,on:i===6,l:new Date(addD(n.k,1)+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'narrow'})}; }),'Durée des 7 dernières nuits')+'</div>';
@@ -290,34 +291,37 @@ var BILAN=(function(){
   function chartDac(md,selIdx,lg){
     var sel=selIdx!=null&&md.pts[selIdx]?md.pts[selIdx]:null, c=lg?'psel':'sel', w=md.w, h=md.h, n=md.pts.length;
     var gl=function(y){ return '<line x1="0" x2="'+w+'" y1="'+y+'" y2="'+y+'"/>'; };
+    // Libellé d'un objectif posé du côté (gauche ou droite) où la courbe passe le plus loin de lui
+    var tag=function(y,t){ var d=function(a,b){ return Math.min.apply(null,[h].concat(md.pts.filter(function(p){ return p.x>=a*w&&p.x<=b*w; }).map(function(p){ return Math.abs(p.y-y+8); }))); }, r=d(.6,1)>d(0,.4);
+      return '<span class="bl-chart__tag" style="top:'+(y/h*100).toFixed(1)+'%'+(r?';left:auto;right:0':'')+'">'+t+'</span>'; };
     return '<div class="bl-chart cb-chart'+(lg?' bl-chart--lg':'')+'">'
       +(lg?md.grid.map(function(g){ return '<i class="bl-chart__grid" style="top:'+g[0]+'%"></i><span class="bl-chart__yl" style="top:'+g[0]+'%">'+g[1]+'</span>'; }).join(''):'')
       +'<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none" aria-hidden="true"><defs>'
       +'<linearGradient id="cbL-'+c+'" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="'+(w-6)+'" y2="0"><stop offset="0" stop-color="#71FFB4"/><stop offset=".5" stop-color="#3FD9FF"/><stop offset="1" stop-color="#5B7CFF"/></linearGradient>'
       +'<linearGradient id="cbF-'+c+'" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3FD9FF" stop-opacity=".2"/><stop offset="1" stop-color="#3FD9FF" stop-opacity="0"/></linearGradient>'
       +'<filter id="cbG-'+c+'" filterUnits="userSpaceOnUse" x="-20" y="-20" width="'+(w+40)+'" height="'+(h+40)+'"><feGaussianBlur stdDeviation="3"/></filter></defs>'
-      +(lg?'':'<g class="cb-chart__g">'+gl(25)+gl(65)+gl(105)+'</g>')
+      +(lg?'':'<g class="cb-chart__g">'+gl(8)+gl(52)+gl(96)+'</g>')
       +(lg&&md.y76!=null?'<line class="bl-chart__goal" x1="0" x2="'+w+'" y1="'+md.y76.toFixed(1)+'" y2="'+md.y76.toFixed(1)+'"/>':'')
       +(lg&&md.y68!=null?'<line class="bl-chart__target" x1="0" x2="'+w+'" y1="'+md.y68.toFixed(1)+'" y2="'+md.y68.toFixed(1)+'"/>':'')
       +'<path d="'+md.area+'" fill="url(#cbF-'+c+')"/><path class="cb-chart__t" d="'+md.tline+'"/>'
       +'<path class="cb-chart__h" d="'+md.line+'" stroke="url(#cbL-'+c+')" filter="url(#cbG-'+c+')"/><path class="bl-chart__line cb-chart__l" d="'+md.line+'" pathLength="1" style="stroke:url(#cbL-'+c+')"/></svg>'
-      +(lg&&md.y76!=null?'<span class="bl-chart__tag" style="top:'+(md.y76/h*100).toFixed(1)+'%">objectif masse '+SAISONS[0].cible+' kg</span>':'')
+      +(lg&&md.y76!=null?tag(md.y76,'objectif masse '+SAISONS[0].cible+' kg'):'')+(lg&&md.y68!=null?tag(md.y68,'objectif sèche '+SAISONS[1].cible+' kg'):'')
       +md.pts.map(function(p,i){ var l=i===n-1; return md.dots||l?'<i class="cb-dot'+(l?' cb-dot--last':'')+'" style="left:'+p.lx+'%;top:'+p.ty+'%"></i>':''; }).join('')
       +(sel?'<i class="bl-chart__v" style="left:'+sel.lx+'%"></i><i class="bl-chart__ring" style="left:'+sel.lx+'%;top:'+sel.ty+'%"></i>':'')
       +'<button type="button" class="bl-chart__hit" data-c="'+c+'" onclick="BILAN.pick(event,this)" aria-label="Lire une pesée sur la courbe"></button></div>';
   }
-  // Tendance (ou la pesée touchée) : libellé, puis le chiffre dessous
-  function readDac(md,selIdx,lg){
-    var s=selIdx!=null?md.pts[selIdx]:null, R=bwRate(weights());
-    if(!s) return '<div class="bl-read cb-read"><div><div class="cb-lab">Tendance</div><div class="cb-v30">'+(md.trend==null?'—':fr(md.trend,1)+'<small>kg</small>')+'</div></div>'+(R?'<span class="cb-rate '+rCls(R.rate)+'">'+sgn(R.rate,2)+NB+'kg / sem.</span>':'')+'</div>';
-    return '<div class="bl-read cb-read" aria-live="polite"><div><div class="cb-lab">'+dlab(s.d)+' · tendance '+fr(s.tr,1)+'</div><div class="cb-v30">'+fr(s.v,1)+'<small>kg'+(s.dl?' · '+s.dl:'')+'</small></div></div><button type="button" class="cb-ib" onclick="BILAN.unpick(\''+(lg?'psel':'sel')+'\')" aria-label="Fermer la lecture">'+ci('x','s')+'</button></div>';
+  // Carte du Bilan — tendance (ou la pesée touchée) : libellé, puis le chiffre dessous, sur le même bord gauche que l'icône et la courbe
+  function readDac(md,selIdx){
+    var s=selIdx!=null?md.pts[selIdx]:null, R=bwRate(weights()), v=s?fr(s.v,1):md.trend==null?'—':fr(md.trend,1), l=s?dlab(s.d)+' · tendance '+fr(s.tr,1):'Tendance';
+    return '<div class="bl-read cb-read"'+(s?' aria-live="polite"':'')+'><div><div class="cb-lab"'+edge(l,5)+'>'+l+'</div><div class="cb-v33"'+edge(v)+'>'+v+(v==='—'?'':'<small>kg'+(s&&s.dl?' · '+s.dl:'')+'</small>')+'</div></div>'
+      +(s?'<button type="button" class="cb-ib" onclick="BILAN.unpick(\'sel\')" aria-label="Fermer la lecture">'+ci('x','s')+'</button>':R?'<span class="cb-rate '+rCls(R.rate)+'">'+sgn(R.rate,2)+NB+'kg / sem.</span>':'')+'</div>';
   }
   function axDac(md,lg){ return '<div class="bl-ax bl-ax--abs cb-ax'+(lg?' bl-ax--lg':'')+'">'+md.ax.map(function(a){ return a[0]<14?'<span class="is-l">'+a[1]+'</span>':a[0]>86?'<span class="is-r">'+a[1]+'</span>':'<span style="left:'+a[0]+'%">'+a[1]+'</span>'; }).join('')+'</div>'; }
-  var CBW=[354,130];
+  var CBW=[354,116], CBP=[290,196]; // taille réelle de la courbe (px) : carte du Bilan, page Poids
   function weightDac(){
     var ws=weights(), inner;
     if(ws.length<2) inner='<div class="cb-empty"><span>'+(ws.length?'Encore une pesée pour tracer la courbe':'Aucune pesée pour l’instant')+'</span></div>';
-    else { var md=weightModel('3w',CBW[0],CBW[1],true); inner=readDac(md,S.sel,false)+chartDac(md,S.sel,false)+axDac(md,false); }
+    else { var md=weightModel('3w',CBW[0],CBW[1],true); inner=readDac(md,S.sel)+chartDac(md,S.sel,false)+axDac(md,false); }
     return '<section class="cb-sec">'+cbHead('scale','#3FD9FF','Poids et corps',"BILAN.go('poids')")+inner
       +'<div class="cb-btns"><button type="button" class="cb-btn cb-btn--g" onclick="BILAN.sheet(\'pesee\')">Pesée<span class="c">'+ci('plus','s')+'</span></button><button type="button" class="cb-btn gh" onclick="BILAN.sheet(\'mensu\')">'+ci('ruler','s')+'Mensurations</button></div></section>';
   }
@@ -628,7 +632,7 @@ var BILAN=(function(){
     if(y1-y0<1.5){ var mid=(y0+y1)/2; y0=mid-0.75; y1=mid+0.75; }
     var st=niceStep(y1-y0); y0=Math.floor(y0/st)*st; y1=Math.ceil(y1/st)*st;
     var t0=data[0].t, T=Math.max(86400000,data[data.length-1].t-t0);
-    var X=function(t){ return 6+(t-t0)/T*(w-12); }, Y=function(v){ return h-(v-y0)/(y1-y0)*h; };
+    var xl=dac()?2.5:6, X=function(t){ return xl+(t-t0)/T*(w-6-xl); }, Y=function(v){ return h-(v-y0)/(y1-y0)*h; };
     var pts=data.map(function(p,k){
       var x=X(p.t), y=Y(p.v);
       return {x:x,y:y,v:p.v,tr:p.tr,d:p.d,lx:(x/w*100).toFixed(2),ty:(y/h*100).toFixed(2),dl:k>0?sgn(p.v-data[k-1].v,1):''};
@@ -673,7 +677,7 @@ var BILAN=(function(){
   }
   function rateTxt(){ var R=bwRate(weights()); return R?'<span class="'+rCls(R.rate)+'" style="font-weight:800">'+sgn(R.rate,2)+' kg/sem</span>':''; }
   function readHtml(md,selIdx,withDelta){
-    if(dac()) return readDac(md,selIdx,withDelta);
+    if(dac()) return readDac(md,selIdx);
     var sel=selIdx!=null?md.pts[selIdx]:null;
     if(!sel) return '<div class="bl-read"><span>Tendance <span class="bl-num" style="font-size:18px">'+(md.trend==null?'—':fr(md.trend,1)+' kg')+'</span></span>'+rateTxt()+'</div>';
     return '<div class="bl-read" aria-live="polite"><span class="bl-read__d"><span class="bl-mut">'+dlab(sel.d)+'</span><span class="bl-num" style="font-size:18px">'+fr(sel.v,1)+' kg</span>'+(withDelta&&sel.dl?'<span class="bl-mut" style="font-size:12px">'+sel.dl+'</span>':'')+'<span class="bl-mut" style="font-size:12px">tend. '+fr(sel.tr,1)+'</span></span>'
@@ -787,6 +791,79 @@ var BILAN=(function(){
     h+='<div class="bl-sticky"><button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="min-height:54px;font-size:16px" onclick="BILAN.sheet(\'pesee\')">+ Nouvelle pesée</button></div>';
     return h;
   }
+  /* ── Page Poids et corps, Courant (16/12, Adrien : « tous les éléments, mais pas assez bien hiérarchisé ») : gabarit des pages
+     Pas · Sommeil · Nutrition. 1) la tendance et la courbe ; 2) l'objectif de la saison ; 3) trois chiffres ; 4) le reste replié :
+     pesées (suppression), mensurations (saisie, historique), saisons. Mêmes données, mêmes actions que poidsHtml. */
+  function foldPds(k,ico,col,t,sub,v,html){
+    return '<div class="pds-f" data-dcd-b="'+k+'"><button type="button" class="dcd-row" aria-expanded="'+!!S[k]+'" onclick="BILAN.toggle(\''+k+'\')">'+chip(ico,col)+'<span class="dcd-row__n">'+t+(sub?'<small>'+sub+'</small>':'')+'</span>'+(v?'<b class="dcd-row__v">'+v+'</b>':'')+ci('chev','s cb-turn')+'</button>'+(S[k]?'<div class="pds-in" data-dcd-b="'+k+'In">'+html+'</div>':'')+'</div>';
+  }
+  function confPds(q,no,yes){ return '<div class="pds-conf"><span>'+q+'</span><button type="button" onclick="'+no+'">Annuler</button><button type="button" class="del" onclick="'+yes+'">Supprimer</button></div>'; }
+  function pdsHero(ws){
+    var D=DACD, last=ws[ws.length-1], R=bwRate(ws), tr=bwTrend(ws), trv=tr[tr.length-1].y, two=ws.length>=2, md=two?weightModel(S.per,CBP[0],CBP[1]):null;
+    var s=md&&S.psel!=null?md.pts[S.psel]:null, kg=parseFloat(last.weight_kg), h;
+    if(s) h='<div class="dcd-hero__h"><span class="dcd-lab">'+dlab(s.d)+' · tendance '+fr(s.tr,1)+'</span><button type="button" class="dcd-ib dcd-ib--sm" onclick="BILAN.unpick(\'psel\')" aria-label="Revenir à la tendance">'+D.ico('x')+'</button></div>'
+      +'<div class="dcd-hero__v" aria-live="polite">'+D.big(fr(s.v,1),s.v,'d1','kg')+(s.dl?'<span class="dcd-delta lab">'+s.dl+' kg</span>':'')+'</div>';
+    else h='<div class="dcd-hero__h"><span class="dcd-lab pds-k'+(two?' is-tr':'')+'">'+(two?'Tendance':'Pesée')+'</span><span class="dcd-lab pds-k is-dot">'+dlab(last.date)+(two?' <b>'+fr(kg,1)+'</b>':'')+'</span></div>'
+      +'<div class="dcd-hero__v">'+D.big(fr(two?trv:kg,1),two?trv:kg,'d1','kg')+(R?'<span class="dcd-delta '+rCls(R.rate)+'">'+sgn(R.rate,2)+NB+'kg / sem.'+(seche()?'<small>vise −0,35 à −0,55</small>':'')+'</span>':'')+'</div>';
+    return D.hero('<div class="bl-read">'+h+'</div>'+(two?chartDac(md,S.psel,true)+axDac(md,true)
+      +'<div class="pds-seg">'+D.seg(PERS.map(function(x){ return [x[0],x[1],S.per===x[0],"BILAN.per('"+x[0]+"')"]; }))+'</div>':'<p class="dcd-sub">Encore une pesée pour tracer la courbe.</p>'));
+  }
+  // La saison en cours face à son objectif : ce qu'il reste, la jauge depuis le poids de départ, l'échéance
+  function pdsGoal(ws){
+    var sa=saison(), tr=bwTrend(ws), n=ws.length, trv=tr[n-1].y, up=sa.id==='masse', i0=0, t=today();
+    for(var i=0;i<n;i++) if(ws[i].date<=sa.start) i0=i; // départ = la tendance au début de la saison (sinon la 1re pesée)
+    var v0=i0||ws[0].date<=sa.start?tr[i0].y:parseFloat(ws[0].weight_kg), left=Math.round((up?sa.cible-trv:trv-sa.cible)*10)/10, span=up?sa.cible-v0:v0-sa.cible;
+    var pct=left<=0?100:span>0?Math.max(0,Math.min(100,(1-left/span)*100)):0, j=up?days(t,SAISONS[1].start):days(t,sa.end);
+    return '<div class="dcd-card pds-goal" data-dcd-b="goal"><div class="dcd-ch"><h3>'+sa.lbl+'</h3>'+(j>0?'<small>J-'+j+'</small>':'')+'</div>'
+      +'<div class="pds-goal__v">'+(left>0?'<b'+edge(fr(left,1))+'>'+DACD.num(fr(left,1),left,'d1','left')+'<small>kg</small></b><span>avant l’objectif</span>':'<b class="bl-pos">Objectif atteint</b>')+'</div>'
+      +'<div class="dcd-trk"><i style="width:'+pct.toFixed(0)+'%"></i></div>'
+      +'<div class="pds-goal__l"><span>'+fr(v0,1)+' kg</span><span><b>'+sa.cible+' kg</b> le '+dshort(sa.end)+'</span></div></div>';
+  }
+  function pdsStats(ws){
+    var R=bwRate(ws), d30=R?R.rate/7*30:null, first=ws[0], tot=parseFloat(ws[ws.length-1].weight_kg)-parseFloat(first.weight_kg), n7=ws.filter(function(b){ return b.date>addD(today(),-7); }).length;
+    var kg=function(v){ return sgn(v,1); };
+    return DACD.stats([['Sur 30 jours',d30==null?'—':kg(d30),d30==null?'':'kg',null,'',d30==null?'':dCls(d30)],['Depuis '+mshort(first.date),ws.length<2?'—':kg(tot),ws.length<2?'':'kg',null,'',ws.length<2?'':tot>=0?'bl-pos':'bl-neg'],['Pesées · 7 j',String(n7),'/ 3',n7,'int',n7>=3?'bl-pos':'']]);
+  }
+  function pdsList(ws){
+    var all=ws.slice().reverse(), list=all.slice(0,S.pall?all.length:6);
+    return list.map(function(b,k){
+        var p=all[k+1], dv=p?Math.round((b.weight_kg-p.weight_kg)*10)/10:0;
+        if(S.conf===b.date) return confPds(fr(parseFloat(b.weight_kg),1)+NB+'kg ?','BILAN.conf(null)',"BILAN.delW('"+b.date+"')");
+        return '<div class="pds-w"><span>'+dlab(b.date)+'</span><b>'+fr(parseFloat(b.weight_kg),1)+'</b><em class="'+(dv===0?'bl-mut':dCls(dv))+'">'+(p?(dv===0?'=':sgn(dv,1)):'')+'</em><button type="button" class="pds-del" onclick="BILAN.conf(\''+b.date+'\')" aria-label="Supprimer la pesée du '+dlab(b.date)+'">'+ci('trash','s')+'</button></div>';
+      }).join('')+(all.length>6?'<button type="button" class="pds-more" onclick="BILAN.toggle(\'pall\')">'+(S.pall?'Moins':'Tout l’historique')+'</button>':'');
+  }
+  function pdsMeas(L){
+    var last=L[L.length-1];
+    var h='<div class="pds-m">'+BODY_MEAS.map(function(M){
+        var cur=last.v[M.k], first=null; for(var i=0;i<L.length;i++){ if(L[i].v[M.k]!=null){ first=L[i]; break; } }
+        var d=(cur!=null&&first&&first.date!==last.date)?Math.round((cur-first.v[M.k])*10)/10:null;
+        return '<div><span>'+M.l+'</span><b>'+(cur!=null?fr(cur,1)+'<small>cm</small>':'—')+'</b><em class="'+(d==null||d===0?'bl-mut':(seche()&&M.k==='taille')?(d<0?'bl-pos':'bl-neg'):!M.up?'bl-mut':d>0?'bl-pos':'bl-neg')+'">'+(d==null?'point de départ':sgn(d,1)+' <i>depuis le '+dshort(first.date)+'</i>')+'</em></div>'; }).join('')+'</div>'
+      +'<button type="button" class="dcd-btn" onclick="BILAN.sheet(\'mensu\')">Mesurer</button>'
+      +'<button type="button" class="pds-more" onclick="BILAN.toggle(\'mOpen\')">'+(S.mOpen?'Masquer les mesures':'Historique des mesures')+'</button>';
+    if(S.mOpen) h+='<div class="pds-t"><div class="pds-tr is-h"><span>Date</span><span>Bras</span><span>Poitr.</span><span>Taille</span><span>Cuisse</span><span></span></div>'+L.slice().reverse().map(function(e){
+        if(S.mconf===e.date) return confPds(dshort(e.date)+' ?','BILAN.mconf(null)',"BILAN.delM('"+e.date+"')");
+        return '<div class="pds-tr"><span>'+dshort(e.date)+'</span>'+BODY_MEAS.map(function(M){ return '<span>'+(e.v[M.k]!=null?fr(e.v[M.k],1):'—')+'</span>'; }).join('')+'<button type="button" class="pds-del" onclick="BILAN.mconf(\''+e.date+'\')" aria-label="Supprimer la mesure du '+dshort(e.date)+'">'+ci('trash','s')+'</button></div>'; }).join('')+'</div>';
+    return h;
+  }
+  function pdsSaisons(){ // frise masse → sèche, à l'échelle des dates
+    var a=SAISONS[0], b=SAISONS[1], m=days(a.start,a.end), sp=days(a.start,b.end), now=Math.max(0,Math.min(100,days(a.start,today())/sp*100));
+    return '<div class="pds-s"><div class="pds-s__b" aria-hidden="true"><i style="flex:'+m+'"></i><i style="flex:'+(sp-m)+'"></i><u style="left:'+now.toFixed(1)+'%"></u></div>'
+      +'<div class="pds-s__l"><div><b>'+a.lbl+'</b><span>'+dshort(a.start)+' → '+dshort(a.end)+'</span><span>objectif '+a.cible+' kg</span></div><div><b>'+b.lbl+'</b><span>'+dshort(b.start)+' → '+dshort(b.end)+'</span><span>objectif '+b.cible+' kg</span><span>'+b.gras+NB+'% de gras</span></div></div></div>';
+  }
+  function pdsBody(){
+    var ws=weights(), n=ws.length, L=bodyMeasList(), lm=L.length?L[L.length-1]:null, h='', rows='', sb=SAISONS[1];
+    if(!n) h=DACD.hero('<span class="dcd-lab">Aucune pesée pour l’instant</span><button type="button" class="dcd-cta" onclick="BILAN.sheet(\'pesee\')">Première pesée</button>');
+    else {
+      h=pdsHero(ws)+pdsGoal(ws)+pdsStats(ws);
+      var p=ws[n-2], dv=p?Math.round((ws[n-1].weight_kg-p.weight_kg)*10)/10:null;
+      rows+=foldPds('fPes','chart','#3FD9FF','Pesées',dv==null?dlab(ws[0].date):(dv===0?'stable':sgn(dv,1)+' kg')+' depuis '+dlab(p.date),String(n),pdsList(ws));
+    }
+    if(lm) rows+=foldPds('fMes','ruler','#A3AAB8','Mensurations',['bras','taille'].filter(function(k){ return lm.v[k]!=null; }).map(function(k){ return k+' '+fr(lm.v[k],1); }).join(' · ')||dlab(lm.date),dshort(lm.date),pdsMeas(L));
+    else rows+='<div class="pds-f" data-dcd-b="fMes"><button type="button" class="dcd-row" onclick="BILAN.sheet(\'mensu\')">'+chip('ruler','#A3AAB8')+'<span class="dcd-row__n">Mensurations<small>'+(today()<sb.start?'point de départ avant la sèche':'aucune mesure')+'</small></span><span class="cb-act">Mesurer</span></button></div>';
+    rows+=foldPds('fSai','flag','#A3AAB8','Saisons',today()<sb.start?'sèche dès le '+dshort(sb.start):'sèche jusqu’au '+dshort(sb.end),'',pdsSaisons());
+    return h+'<div class="dcd-card dcd-list" data-dcd-b="plus"><div class="dcd-rows">'+rows+'</div></div>';
+  }
+  function pdsHtml(){ return '<div class="dcd-npage pds">'+DACD.top('Poids et corps',{close:'BILAN.back()',plus:"BILAN.sheet('pesee')",plusLbl:'Nouvelle pesée'})+'<div class="dcd-h">'+pdsBody()+'</div></div>'; }
   function measHtml(L){
     var last=L[L.length-1];
     var h='<section class="bl-sec"><div class="bl-sec__head"><h2 class="bl-sec__t"><span aria-hidden="true">📏</span>Mensurations</h2><span class="bl-meta">'+dlab(last.date)+'</span></div><div class="bl-mgrid">'
@@ -811,8 +888,9 @@ var BILAN=(function(){
     if(!S.screen){ if(ov) ov.remove(); return; }
     var fresh=!ov;
     if(fresh){ ov=document.createElement('div'); ov.id='blScreen'; ov.className='bl-overlay'; document.body.appendChild(ov); }
-    var sc=ov.scrollTop;
-    ov.innerHTML='<div class="bl-page'+(fresh?' bl-screen-in':'')+'">'+(S.screen==='note'?noteHtml(S.noteWs):dac()?dacz(poidsHtml()):poidsHtml())+'</div>';
+    var sc=ov.scrollTop, pds=S.screen==='poids'&&dac()&&typeof DACD!=='undefined', body=pds&&ov.querySelector('.pds>.dcd-h');
+    if(body){ DACD.swap(body,pdsBody()); ov.scrollTop=sc; return; } // page déjà là : on n'anime que la différence
+    ov.innerHTML='<div class="bl-page'+(fresh?' bl-screen-in':'')+'">'+(S.screen==='note'?noteHtml(S.noteWs):pds?pdsHtml():poidsHtml())+'</div>';
     ov.scrollTop=sc;
   }
 
@@ -1056,7 +1134,7 @@ var BILAN=(function(){
   /* ── Actions ── */
   function pick(ev,btn){
     var c=btn.getAttribute('data-c'), r=btn.getBoundingClientRect(), x=(ev.clientX-r.left)/r.width;
-    var md=c==='psel'?weightModel(S.per,320,220):dac()?weightModel('3w',CBW[0],CBW[1],true):weightModel('3w',350,150); if(!md) return;
+    var md=c==='psel'?(dac()?weightModel(S.per,CBP[0],CBP[1]):weightModel(S.per,320,220)):dac()?weightModel('3w',CBW[0],CBW[1],true):weightModel('3w',350,150); if(!md) return;
     var best=0,bd=1e9; md.pts.forEach(function(p,i){ var d=Math.abs(p.x/md.w-x); if(d<bd){ bd=d; best=i; } });
     S[c]=S[c]===best?null:best;
     if(c==='psel') renderScreen(); else render();
@@ -1076,7 +1154,7 @@ var BILAN=(function(){
   function toggle(k){
     S[k]=!S[k];
     if(k==='mel'&&S.mel){ try{ PV.pull(false); }catch(e){} }
-    if(k==='pall'||k==='mOpen') renderScreen(); else render();
+    if(k==='pall'||k==='mOpen'||/^f(Pes|Mes|Sai)$/.test(k)){ if(!S[k]) S.conf=S.mconf=null; renderScreen(); } else render();
   }
 
   return {
@@ -1097,7 +1175,7 @@ var BILAN=(function(){
     refresh:function(){ try{ INTAKE.refresh(); }catch(e){ try{ STEPS.refresh(); }catch(e2){} } try{ PV.pull(true); }catch(e){} },
     go:function(s){ S.screen=s; S.psel=null; renderScreen(); document.body.style.overflow='hidden'; },
     note:function(ws){ S.screen='note'; S.noteWs=ws; var ov=$('blScreen'); if(ov) ov.remove(); renderScreen(); document.body.style.overflow='hidden'; if(typeof DACD!=='undefined') DACD.enter($('blScreen')); },
-    back:function(){ S.screen=null; S.conf=null; S.mconf=null; renderScreen(); document.body.style.overflow=''; },
+    back:function(){ S.screen=null; S.conf=null; S.mconf=null; if(dac()) S.fPes=S.fMes=S.fSai=false; renderScreen(); document.body.style.overflow=''; },
     sheet:openSheet, close:close, step:step, save:save,
     set:function(k,v){ F[k]=v; renderSheet(); },
     time:function(k,v){ var m=minOf(v); if(m!=null){ F[k]=m; renderSheet(); } },
