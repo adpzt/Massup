@@ -3458,6 +3458,7 @@ function asAbort(){
   if(!confirm('Abandonner la séance ? Rien ne sera enregistré.')) return;
   // 16/12 : aucune trace — pas de notif « Repos terminé » après coup, la séance préparée revient, le rappel du jour aussi
   updateWorkoutPushTimer(null);
+  if(AS&&AS.cdRem!=null) cdcUnbegin(); // cardio lancé seul : même remise en état
   if(AS&&AS.undo){
     if(AS.undo.prep&&!DB.prepared) DB.prepared=AS.undo.prep;
     if(DB.reminders&&DB.reminders.workoutStartedDate===AS.undo.day) DB.reminders.workoutStartedDate=AS.undo.ws;
