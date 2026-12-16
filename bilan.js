@@ -22,6 +22,7 @@ var BILAN=(function(){
     {id:'2026-12-16c',t:'Premium peaufiné (16 décembre)',items:[
       ['✨','LiveUp : noms d’exos plus courts, ressenti en une seule barre, boutons − et + identiques partout. Facile = 4 reps ou plus en réserve, OK = 3, dur = 1 ou 2, à l’échec = 0.'],
       ['🏃','Cardio : le retour ramène à l’écran d’avant, la croix quitte sans rien enregistrer. « Autre machine » passe au nouveau design.'],
+      ['✅','« Course enregistrée » s’affiche après les questions de fin, une fois la course vraiment sauvegardée.'],
       ['📅','Jour touché : tous les exos prévus s’affichent, même ceux non faits, et la séance se supprime en bas de la fiche.'],
       ['⚙️','Réglages : engrenage en haut à droite de Progrès. « Geler des jours » s’y trouve maintenant.'],
       ['⚖️','Page Poids réorganisée : la courbe, l’objectif, trois chiffres, et le reste replié.']

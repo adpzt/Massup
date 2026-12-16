@@ -405,8 +405,9 @@ function tsToShort(ms){
 
 var toastTimer=null;
 var _toastUndoFn=null;
-function showToast(msg, undoFn){
+function showToast(msg, undoFn, up){
   var t=document.getElementById('toast');
+  t.classList.toggle('toast-up',!!up); // au-dessus du bouton du bas (bilan du LiveUp)
   // DA Courant : pas d'emoji dans les messages pendant le LiveUp ou un autre sport
   try{ if(asDAC()&&document.querySelector('#asOverlay.open,#spOverlay.open')) msg=dacNoEmo(msg)||msg; }catch(e){}
   _toastUndoFn=undoFn||null;

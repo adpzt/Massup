@@ -3625,7 +3625,7 @@ function asSaveAndReport(){
   if(cdcDropEmpty()) return;
   var note=document.getElementById('asPainNote');
   if(note) AS.end.painNote=note.value;
-  if(!AS.savedLogId){ asSyncTimeCut(); asPersistLog(); }
+  if(!AS.savedLogId){ asSyncTimeCut(); asPersistLog(); cardioSavedToast(); }
   // Évolutions de charge : évaluées UNE fois, au moment où le log est figé (15/08)
   if(!AS.evoResults){ try{ AS.evoResults=asEvoEvaluate(); }catch(e){ AS.evoResults=[]; } }
   if(!AS.autoRef){ try{ AS.autoRef=asAutoRefFollow(); }catch(e){ AS.autoRef={}; } }

@@ -84,3 +84,17 @@ test("export coach : FC max, cadence, douleur et effort perçu remplis pour une 
   assert.equal(r[14], "Genou");
   assert.match(r[16], /effort perçu 7\/10/);
 });
+
+test("« Course enregistrée » : rien avant les questions de fin, un seul message une fois le log sauvé", () => {
+  const run = load();
+  const r = run("(function(){var t=[];showToast=function(m){t.push({m:m,logs:DB.logs.length});};saveDB=function(){};DB.logs=[];"
+    + "function go(type){AS={createdTs:Date.now(),startTs:Date.now()-18e5,step:'exo',exos:[asMakeExo('cardio_liss',false)],cur:0,setIdx:1,phase:'work',end:{},applied:[],sid:null,stype:'bonus'};"
+    + "AS.exos[0].cardio={type:type,free:1,segs:[{min:20,kmh:8,inc:1}],feel:'ok'};asCardioDone();var o={step:AS.step,avant:t.length};asSaveAndReport();asSaveAndReport();o.apres=t.slice();t.length=0;return o;}"
+    + "return {course:go('course'),marche:go('marche')};})()");
+  assert.equal(r.course.step, "end");
+  assert.equal(r.course.avant, 0, "aucun message tant que les questions sont affichées");
+  assert.equal(r.course.apres.length, 1);
+  assert.match(r.course.apres[0].m, /Course enregistr/);
+  assert.equal(r.course.apres[0].logs, 1, "le log existe déjà quand le message part");
+  assert.equal(r.marche.avant + r.marche.apres.length, 0, "une marche n'annonce pas une course");
+});

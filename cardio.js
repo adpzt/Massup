@@ -448,8 +448,16 @@ function asCardioDone(){
   if(!editing) AS.pend={reps:mins,feel:feel,setNo:AS.setIdx};
   else { AS.pend.reps=mins; AS.pend.feel=feel; AS.pend.w=mins; }
   asStopRest();
+  if(c.type==='course') AS.runNew=1; // le message attend la vraie sauvegarde (cardioSavedToast)
   asValidateSet();
-  if(c.type==='course') showToast('&#x1F3C3; Course enregistr&#xE9;e &#x2014; objectif &#xAB;&#x202F;Courir&#x202F;&#xBB; coch&#xE9;');
+}
+// 16/12 (Adrien) : « Course enregistrée » s'affiche APRÈS les questions de fin, quand le log existe vraiment
+// (appelé par asSaveAndReport juste après asPersistLog). Séance reprise sans nouvelle course : aucun message.
+function cardioSavedToast(){
+  if(!AS||!AS.runNew||!AS.savedLogId) return;
+  delete AS.runNew;
+  var l=(DB.logs||[]).find(function(x){ return String(x.id)===String(AS.savedLogId); });
+  if(l&&cardioLogHasRun(l)) showToast('&#x1F3C3; Course enregistr&#xE9;e &#x2014; objectif &#xAB;&#x202F;Courir&#x202F;&#xBB; coch&#xE9;',null,true);
 }
 
 // ── Séance CARDIO SEULE (19/10) : « Un autre sport ? › Course › À la salle » ──

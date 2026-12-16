@@ -24,6 +24,9 @@ module.exports = [
   ['c_cardio_corriger', [DA, 'asOpen();asStartCardio()', "cdcPick('seche')", "cdcSecheGo(1);asRunBlockFeel(1,'ok');asRunBlockFeel(3,'dur');asCardioDone()", 'asBackToExo()'], { scroll: '#asOverlay .cdc-mid' }],
   ['c_cardio_bulle', [DA, 'asOpen();asStartCardio()', "cdcPick('seche')", "cdcSecheGo(1);cdcStepNav(1);asMinimize()"]],
   ['c_cardio_libre_marche', [DA, LIVE, "cdcPick('marche')", "cdcRpe(3)"], O],
+  // Message « Course enregistrée » (16/12) : absent sur les questions de fin, présent à l'arrivée sur le bilan
+  ['c_cardio_fin_questions', [DA, 'asOpen();asStartCardio()', "cdcPick('seche')", "cdcSecheGo(1);asRunBlockFeel(1,'ok');asRunBlockFeel(3,'dur');asCardioDone()"], O],
+  ['c_cardio_fin_toast', [DA, 'asOpen();asStartCardio()', "cdcPick('seche')", "cdcSecheGo(1);asRunBlockFeel(1,'ok');asRunBlockFeel(3,'dur');asCardioDone();asSaveAndReport()"]],
   // Saisie dehors enregistrée : les champs Strava sont dans le log (live.exos[].cardio), l'objectif « Courir » est coché
   ['c_cardio_saved', [DA, `(function(){
     ${LIVE};cdcPick('course');cdcWhere(1);cdcInput(0,'min',20);cdcInput(-1,'kmM',3.1);cdcInput(-1,'dplusM',24);cdcInput(-1,'hr',152);cdcInput(-1,'hrMax',174);cdcInput(-1,'cad',162);cdcInput(-1,'vmax',11.2);cdcRpe(7);cdcPain('genou');
