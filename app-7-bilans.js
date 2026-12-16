@@ -1573,7 +1573,7 @@ function pvSnapshot(){
       if(sid.indexOf('autre:')===0){ names.push(sid.slice(6)); return; }
       var sd=DATA.find(function(x){return x.id===sid;}); if(sd) names.push(pvDecode(sd.name));
     });
-    var s={n:names.join(' + ')||'À la carte',t:pvLogType(l),note:liveLogNote20(l),
+    var s={n:names.join(' + ')||(cardioOnlyLog(l)?'Cardio':'À la carte'),t:pvLogType(l),note:liveLogNote20(l),
       dur:l.duration_min||null,time:l.time||'',ctx:(l.live&&l.live.context)||null,rep:(l.live&&l.live.reprise)||null,ex:[]};
     if(l.live&&l.live.exos) l.live.exos.forEach(function(x){
       if(!(x.sets&&x.sets.length)) return;

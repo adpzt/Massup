@@ -617,7 +617,7 @@ function asResumeLog(id){
     exos:exos,cur:0,setIdx:1,phase:'intro',introIdx:0,restEnd:null,restTotal:0,
     end:{energy:l.energy||null,feeling:l.feeling||null,pain:(l.live.pain!=null?l.live.pain:null),painAny:liveLogPainAny(l.live),pains:liveLogPains(l.live),painOut:l.live.painOut?{lvl:l.live.painOut.lvl,z:(l.live.painOut.z||[]).slice()}:null,painNote:l.comment||'',context:l.live.context||null,stretch:l.live.stretch===true},
     applied:[],repIdx:0,hype:asPick(AS_HYPE),
-    sname:sdata?sdata.name:'Exos &#xE0; la carte',sid:sid,stype:sdata?sdata.t:null,
+    sname:sdata?sdata.name:cardioOnlyExos(exos)?'Cardio':'Exos &#xE0; la carte',sid:sid,stype:sdata?sdata.t:null,
     resumeLogId:l.id};
   AS.warmupDone=l.live.warmup===true;
   var nxt=-1;
@@ -661,7 +661,7 @@ function asViewReport(id){
     exos:exos,cur:0,setIdx:1,phase:'intro',introIdx:0,restEnd:null,restTotal:0,
     end:{energy:l.energy||null,feeling:l.feeling||null,pain:(l.live.pain!=null?l.live.pain:null),painAny:liveLogPainAny(l.live),pains:liveLogPains(l.live),painOut:l.live.painOut?{lvl:l.live.painOut.lvl,z:(l.live.painOut.z||[]).slice()}:null,painNote:l.comment||'',context:l.live.context||null,stretch:l.live.stretch===true},
     applied:[],repIdx:0,hype:asPick(AS_HYPE),
-    sname:sdata?sdata.name:'Exos &#xE0; la carte',sid:sid,stype:sdata?sdata.t:null,
+    sname:sdata?sdata.name:cardioOnlyExos(exos)?'Cardio':'Exos &#xE0; la carte',sid:sid,stype:sdata?sdata.t:null,
     savedLogId:l.id,viewOnly:true};
   AS.warmupDone=l.live.warmup===true;
   AS.coachNote=l.live.coachNote||null;
@@ -685,7 +685,8 @@ function asHideOverlay(){
   var ov=document.getElementById('asOverlay'); if(ov){ ov.classList.remove('open','as-exorest','as-mood-bad','as-mood-mid','as-mood-ok','as-mood-good','as-mood-top'); }
   document.body.style.overflow='';
 }
-function asMinimize(){ asHideOverlay(); asRenderBubble(); }
+function asMinimize(){ if(AS&&AS.viewOnly&&asDAC()){ asDiscard(); return; } // bilan relu : déjà enregistré, fermer ne laisse pas de pastille « Bilan en attente »
+  asHideOverlay(); asRenderBubble(); }
 function asRenderBubble(){
   var b=document.getElementById('asBubble'); if(!b) return;
   var ov=document.getElementById('asOverlay');
@@ -2266,6 +2267,7 @@ function asToReady(){
     list.push(x);
   });
   if(!list.length) return;
+  if(carte&&cardioOnlyExos(list)) AS.sname='Cardio';
   // Exo abdo du jour (12/10) : le premier abdo de la séance est PRINCIPAL et non supprimable —
   // seulement quand il était dû (27/10) ; sinon il suit le choix 🎯 comme tout exo.
   var _ab=asAbdoRequirement().need?list.find(function(x){ var i=findExoIndex(x.key); return !!(i&&i.exo&&i.exo.cat==='abdo'); }):null;

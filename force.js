@@ -84,10 +84,11 @@ var FORCE=(function(){
       :'<div class="bl-read"><span>4 dernières semaines</span><span class="'+(M.d4==null?'bl-mut':M.d4>=0?'bl-pos':'bl-neg')+'" style="font-weight:800">'+(M.d4==null?'—':sg(M.d4,1)+NB+'%')+'</span></div>';
     return '<div class="fx-head"><span class="bl-num fx-v"><span class="bl-hero-txt">'+fr(M.cur,1)+'</span></span><span class="fx-s"><b class="'+(M.cur>=100?'bl-pos':'bl-neg')+'">'+sg(M.cur-100,1)+NB+'%</b> depuis le '+dshort(M.start)+'<small>'+M.sa.lbl+' · base 100</small></span></div>'
       +read+chart(M)
-      +'<div class="fx-exos">'+M.exos.map(function(e){ return '<div><span>'+e.l+'</span><span class="bl-mut">≈ '+fr(e.v,0)+' kg</span><b class="'+(e.pct>=0?'bl-pos':'bl-neg')+'">'+sg(e.pct,0)+NB+'%</b></div>'; }).join('')+'</div>'
+      +'<div class="fx-exos">'+M.exos.map(function(e){ return '<div><span>'+e.l+'</span><span class="bl-mut">≈ '+fr(e.v,0)+' kg</span><b class="'+(e.pct>=0?'bl-pos':'bl-neg')+(Math.round(e.pct)===0?' fx-eq':'')+'">'+sg(e.pct,0)+NB+'%</b></div>'; }).join('')+'</div>'
       +'<p class="fx-note">1RM estimé de ta meilleure série (charge × (1 + reps/30)), moyenne de tes exos clés, semaines terminées seulement (la semaine en cours entre lundi). La sèche repartira de 100 le 4 janvier.</p>';
   }
-  function render(){ var el=document.getElementById('forceIdx'); if(el) el.innerHTML=html(); }
+  function head(){ return typeof dacSecHtml==='function'?dacSecHtml('zap','#3FD9FF','Indice de force','<button type="button" class="dac-sec-b" onclick="document.getElementById(\'forceIdx\').classList.toggle(\'fx-open\')" aria-label="Comment c’est calculé">'+dacIco('info')+'</button>'):''; }
+  function render(){ var el=document.getElementById('forceIdx'); if(el) el.innerHTML=head()+html(); }
   return {
     render:render, model:model,
     pick:function(ev,btn){ var M=model(); if(!M) return; var r=btn.getBoundingClientRect(), x=(ev.clientX-r.left)/r.width, i=M.pts.length<2?0:Math.round(Math.max(0,Math.min(1,(x*350-4)/(350-8)))*(M.pts.length-1)); sel=sel===i?null:i; render(); },
