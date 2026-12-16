@@ -76,7 +76,8 @@ function asDiscard(){
   asRenderBubble();
 }
 function asBoot(){
-  asLoad(); asRenderBubble();
+  asLoad(); if(AS&&AS.step==='end'&&cdcEmptySolo()) asDiscard(); // cardio seul passé sans rien faire : pas de « bilan en attente »
+  asRenderBubble();
   if(AS&&AS.restEnd) asEnsureTick();
   else if(AS&&AS.step==='exo'&&AS.phase==='work'&&AS.exos&&AS.exos[AS.cur]&&asIsTimedExercise(AS.exos[AS.cur])){
     asEnsureWorkTimer(AS.exos[AS.cur]);
@@ -362,6 +363,7 @@ function asLegsSwapFor(x){
 // à la dernière (en cours de séance : jusqu'à maintenant). Les séries portent leur heure (s.t) ;
 // une séance sans heures (avant le 01/11, reprise) garde l'ancien calcul depuis le début.
 function asElapsedMin(){
+  var cm=cdcSoloMin(); if(cm) return cm; // cardio seul : les minutes faites (une seule série donnait « 1 min »)
   var ts=[]; (AS&&AS.exos||[]).forEach(function(x){ (x.sets||[]).forEach(function(st){ if(st.t) ts.push(st.t); }); });
   if(ts.length){
     var a=Math.min.apply(null,ts), b=AS.step==='exo'?Date.now():Math.max.apply(null,ts);
@@ -704,7 +706,8 @@ function asRenderBubble(){
   b.style.display='flex';
   if(asDAC()){ var _bs=DATA.find(function(q){ return q.id===AS.sid; }), _nm=dacCap(AS.sname||'LiveUp'); // Courant : pastille de verre, point à la couleur de la séance
     b.style.setProperty('--sess-c',_bs?DAC_COL[dacSeanceType(_bs)]:'var(--dac-c,#71FFB4)');
-    txt=AS.step==='setup'||AS.step==='setup2'||AS.step==='ready'?'S&#xE9;ance &#xE0; lancer':AS.step==='brief'?_nm:AS.step==='warmup'?_nm+' &#xB7; &#xE9;chauffement':AS.step==='exo'&&AS.exos[AS.cur]?_nm+' &#xB7; exo '+(AS.cur+1)+' sur '+AS.exos.length:'Bilan en attente'; }
+    txt=AS.step==='setup'||AS.step==='setup2'||AS.step==='ready'?'S&#xE9;ance &#xE0; lancer':AS.step==='brief'?_nm:AS.step==='warmup'?_nm+' &#xB7; &#xE9;chauffement':AS.step==='exo'&&AS.exos[AS.cur]?_nm+' &#xB7; exo '+(AS.cur+1)+' sur '+AS.exos.length:'Bilan en attente';
+    var _cb=cdcBubble(); if(_cb){ txt=_cb; b.style.setProperty('--sess-c','#D7F25A'); } }
   b.innerHTML='<span class="as-bubble-dot"></span><span class="as-bubble-txt">'+txt+'</span><span class="as-bubble-time" id="asBubbleTime">'+(AS.restEnd?formatTime(asRestRemain()):'')+'</span>';
 }
 
@@ -1448,7 +1451,7 @@ function asMoodClass(){
 function asRender(){
   var body=document.getElementById('asBody'); if(!body||!AS) return;
   // Clé d'écran : l'exo en cours en fait partie (changer d'exo = nouvel écran) ; un bouton sur le même écran = même clé
-  var renderKey=AS.step+'|'+(AS.phase||'')+'|'+(AS.step==='report'?(AS.repIdx||0):AS.step==='exo'?(AS.cur||0):'');
+  var renderKey=AS.step+'|'+(AS.phase||'')+'|'+(AS.step==='report'?(AS.repIdx||0):AS.step==='exo'?(AS.cur||0)+cdcKey():'');
   var html='';
   if(AS.step==='setup') html=asRenderSetup();
   else if(AS.step==='setup2') html=asRenderSetup2();
@@ -1509,6 +1512,7 @@ function asPrevExoWithSets(){
 }
 function asCanBack(){
   if(!AS||AS.step!=='exo') return false;
+  if(cdcHere()) return cdcCanBack(); // cardio (Courant) : son propre parcours d'écrans
   var x=AS.exos[AS.cur];
   if(AS.phase==='ask'){ var p=AS.pend; return !p||p.editIdx==null||p.editIdx>0||asPrevExoWithSets()>=0; }
   if(AS.phase==='intro') return AS.introIdx>0||(x&&x.sets.length>0)||asPrevExoWithSets()>=0;
@@ -1527,6 +1531,7 @@ function asBackToPrevExo(){
 }
 function asBack(){
   if(!asCanBack()) return;
+  if(cdcHere()){ cdcBack(); return; }
   var x=AS.exos[AS.cur];
   _asDir='back';
   if(AS.phase==='ask'&&AS.pend&&AS.pend.editIdx!=null){
@@ -2410,11 +2415,7 @@ function asRenderExo(){
     :AS.phase==='exorest'?asHeader('Exo termin&#xE9;',_es,true)
     :asHeader(x.name,_es+' &#xB7; '+asElapsedMin()+'&#x202F;min',true);
   // 16/12 (Adrien) : en Courant, le cardio affiche son mode en haut (Cardio · Mode sèche · Course · Marche)
-  if(asDAC()&&exoIsCardio(x.key)&&(AS.phase==='intro'||AS.phase==='work'||AS.phase==='ask')){
-    var _cm=x.cdc&&x.cdc.m, _pl=x.cardio&&x.cardio.plan;
-    h=asHeader(_cm==='seche'?'Mode s&#xE8;che':_cm==='course'?'Course':_cm==='marche'?'Marche':'Cardio',
-      _cm==='seche'&&_pl&&typeof RUN_PLAN!=='undefined'?'s&#xE9;ance '+_pl.n+' sur '+RUN_PLAN.length:'',false);
-  }
+  if(asDAC()&&exoIsCardio(x.key)&&(AS.phase==='intro'||AS.phase==='work'||AS.phase==='ask')) h=cdcHeader(x); // cardio.js
   // Écrans série + timer : tout tient SANS scroll (retour Adrien 02/08)
   var fit=(AS.phase==='work'||AS.phase==='rest'||AS.phase==='exorest');
   // Cardio (19/10, cardio.js) : un seul panneau type de machine + paliers remplace intro, chrono et saisie
@@ -2431,6 +2432,7 @@ function asRenderExo(){
   h+=asDots();
   if(!cardio) h+=dac?asExoFootC(x):asExoFoot(x);
   h+=asSheet();
+  if(cardio&&asDAC()) h+=cdcAskHtml(); // « Arrêter ce cardio ? »
   return h;
 }
 function asExoFoot(x){
@@ -2938,6 +2940,7 @@ function asStopPain(){
   asSave(); asRender();
 }
 function asFinishWorkout(){
+  if(cdcDropEmpty()) return; // cardio seul sans rien de fait : ni questions, ni note, ni bilan (16/12)
   updateWorkoutPushTimer(null);
   _asSheetOpen=false; _asSheetAdd=false;
   AS.exos.forEach(function(x){ x.bonusMode=false; delete x.bonusFrom; });
@@ -3534,6 +3537,8 @@ function asBackToExo(){
   AS.exos.forEach(function(x,i){ if(x.status==='pending') idx=(idx<0?i:idx); });
   AS.cur=idx>=0?idx:AS.exos.length-1;
   var x=AS.exos[AS.cur];
+  // Cardio validé : on rouvre sa saisie pour la corriger (jamais une 2e série « bonus »)
+  if(asDAC()&&x.status==='done'&&exoIsCardio(x.key)&&(x.sets||[]).length){ AS.pend=asEditPend(x,x.sets.length-1); AS.phase='ask'; AS.step='exo'; asSave(); asRender(); return; }
   if(x.status==='done'){ x.bonusMode=true; if(x.bonusFrom==null) x.bonusFrom=x.sets.length; }
   else if(x.status==='skipped'){ x.status='pending'; delete x.pain; delete x.skippedBy; }
   AS.setIdx=x.sets.length+1; AS.phase=(x.status==='pending'&&!x.sets.length)?'intro':'work'; AS.introIdx=0;
@@ -3562,6 +3567,7 @@ function asAutoRefFollow(){
   return out;
 }
 function asSaveAndReport(){
+  if(cdcDropEmpty()) return;
   var note=document.getElementById('asPainNote');
   if(note) AS.end.painNote=note.value;
   if(!AS.savedLogId){ asSyncTimeCut(); asPersistLog(); }

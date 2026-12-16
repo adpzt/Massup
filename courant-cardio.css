@@ -5,6 +5,8 @@
 /* ── Cadre et halo du LiveUp à la couleur du cardio (lime ; cyan pour la marche libre) ── */
 html.da-courant #asOverlay:has(.cdc){--sess-c:#D7F25A}
 html.da-courant #asOverlay:has(.cdc--walk){--sess-c:#3FD9FF}
+/* en-tête : deux colonnes égales, titre toujours au centre */
+html.da-courant #asOverlay .cdc-hdr{min-height:48px}
 
 /* ── Mise en page : l'écran tient sans défiler, pied de page en bas, marges de 24 px (16 du LiveUp + 8) ── */
 html.da-courant .as-scroll:has(>.cdc){display:flex;flex-direction:column;padding:0 8px;overflow-x:hidden}
@@ -16,8 +18,8 @@ html.da-courant .cdc-mid{flex:1;min-height:0;display:flex;flex-direction:column}
 html.da-courant .cdc-foot{flex:none;display:flex;gap:10px;padding:12px 0 6px}
 html.da-courant .cdc-cta{position:relative;overflow:hidden;flex:1;min-width:0;height:62px;border-radius:24px;color:#0B0B0D!important;font-size:18px!important;font-weight:600;letter-spacing:-.02em;
   background:linear-gradient(135deg,color-mix(in srgb,var(--cdc-cta) 78%,#fff),var(--cdc-cta) 50%,color-mix(in srgb,var(--cdc-cta) 82%,#000))!important;
-  box-shadow:0 14px 34px -14px var(--cdc-cta),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,opacity .2s}
-/* reflet qui passe : animé par la position du fond (un transform élargirait la zone de défilement du bouton) */
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s,opacity .2s}
+/* pas d'ombre colorée sous le bouton : le conteneur la coupait en lueur jaune (Adrien, 16/12). Reflet animé en transform seul */
 html.da-courant .cdc-cta::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.4) 50%,transparent 65%);
   transform:translateX(-110%);will-change:transform;animation:dac-shine 4s ease-in-out infinite}
 html.da-courant .cdc-cta:active{transform:scale(.98)}
@@ -30,21 +32,10 @@ html.da-courant .cdc-pill{display:inline-flex;align-items:center;height:26px;pad
 html.da-courant .cdc-pill.dk{background:rgba(0,0,0,.45);color:#F5F5F7;font-weight:500}
 html.da-courant .cdc-axis{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--cdc-dim);margin-top:6px;font-variant-numeric:tabular-nums}
 html.da-courant .cdc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-html.da-courant .cdc-back{align-self:flex-start;margin:2px 0 6px;font-size:14px!important;font-weight:500}
 
 /* ── Fonds animés (version CSS des « mesh » de la maquette) : run = lime/vert · sig = vert/bleu · walk = cyan ── */
 html.da-courant .cdc-mesh{position:relative;overflow:hidden;isolation:isolate;background:#070A03}
-html.da-courant .cdc-mesh::before{content:"";position:absolute;top:-30%;right:-30%;bottom:-30%;left:-30%;z-index:-2;pointer-events:none;animation:cdc-drift 16s ease-in-out infinite alternate;
-  background:radial-gradient(34% 46% at 22% 30%,rgba(215,242,90,.62),transparent 70%),radial-gradient(32% 44% at 72% 64%,rgba(63,214,138,.5),transparent 70%),
-    radial-gradient(30% 40% at 48% 92%,rgba(139,219,90,.45),transparent 70%),radial-gradient(26% 36% at 92% 14%,rgba(184,224,61,.42),transparent 70%)}
 html.da-courant .cdc-mesh::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(6,6,8,.05),rgba(6,6,8,.5))}
-html.da-courant .cdc-mesh.m-sig{background:#05070E}
-html.da-courant .cdc-mesh.m-sig::before{background:radial-gradient(34% 46% at 20% 36%,rgba(47,227,155,.6),transparent 70%),radial-gradient(32% 44% at 74% 58%,rgba(30,200,245,.5),transparent 70%),
-    radial-gradient(30% 40% at 50% 96%,rgba(61,99,255,.45),transparent 70%),radial-gradient(26% 36% at 94% 10%,rgba(18,181,168,.45),transparent 70%);animation-duration:19s}
-html.da-courant .cdc-mesh.m-walk{background:#03090C}
-html.da-courant .cdc-mesh.m-walk::before{background:radial-gradient(34% 46% at 24% 34%,rgba(63,217,255,.58),transparent 70%),radial-gradient(32% 44% at 70% 66%,rgba(47,227,192,.48),transparent 70%),
-    radial-gradient(30% 40% at 44% 96%,rgba(30,155,240,.45),transparent 70%),radial-gradient(26% 36% at 92% 12%,rgba(91,224,255,.4),transparent 70%);animation-duration:22s}
-@keyframes cdc-drift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(7%,5%,0) scale(1.08)}100%{transform:translate3d(-6%,4%,0) scale(1.04)}}
 
 /* ── 1. Choix : trois bandes diagonales pleine largeur ── */
 html.da-courant .cdc-bands{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin:4px -24px 0}
@@ -58,28 +49,29 @@ html.da-courant .cdc-bn{font-size:40px;font-weight:600;letter-spacing:-.05em;lin
 html.da-courant .cdc-band:first-child .cdc-bn{font-size:48px}
 html.da-courant .cdc-bm{font-size:13px;color:rgba(245,245,247,.86);margin-top:8px}
 html.da-courant .cdc-br{margin-left:auto;flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:8px;font-size:12.5px;color:rgba(245,245,247,.82)}
-html.da-courant .cdc-band:active{filter:brightness(1.12)}
-/* lignes d'énergie entre les bandes : positions calculées depuis les flex 1,35 / 1 / 1 (chevauchement de 22 px) */
-html.da-courant .cdc-seam{position:absolute;left:0;width:100%;height:22px;z-index:3;pointer-events:none;overflow:visible}
-html.da-courant .cdc-seam.s1{top:calc((100% + 44px) * .402985 - 22px)}
-html.da-courant .cdc-seam.s2{top:calc((100% + 44px) * .701493 - 44px)}
-html.da-courant .cdc-seam line{fill:none;stroke-linecap:round}
-html.da-courant .cdc-seam-glow{stroke-width:5;opacity:.35;filter:blur(2px)}
-html.da-courant .cdc-seam-run{stroke:#fff;stroke-width:2.2;stroke-dasharray:7 93;animation:cdc-seam 1.7s cubic-bezier(.5,0,.3,1) infinite}
-@keyframes cdc-seam{from{stroke-dashoffset:8}to{stroke-dashoffset:-100}}
+html.da-courant .cdc-band:active .cdc-band-t{opacity:.75}
+html.da-courant .cdc--pick .cdc-sq{width:52px;height:48px;border-radius:18px}
 
 /* ── 2. Mode sèche : carte animée + tableau des blocs ── */
 html.da-courant .cdc--seche .cdc-mid{justify-content:center}
 html.da-courant .cdc-shero{border-radius:26px;border:1px solid rgba(255,255,255,.08);padding:16px 16px 14px}
+html.da-courant .cdc-shero::after{background:linear-gradient(180deg,rgba(6,6,8,.1),rgba(6,6,8,.62) 62%)}
 html.da-courant .cdc-shero-top{display:flex;justify-content:space-between;align-items:center}
 html.da-courant .cdc-shero-top .cdc-lab{color:rgba(245,245,247,.88)}
 html.da-courant .cdc-shero-t{font-size:30px;font-weight:600;letter-spacing:-.04em;line-height:1.05;margin-top:14px;overflow-wrap:anywhere}
 html.da-courant .cdc-shero-s{font-size:13px;color:rgba(245,245,247,.88);margin-top:6px}
 html.da-courant .cdc-shero .cdc-axis{color:rgba(245,245,247,.8)}
-html.da-courant .cdc-prof{display:block;width:100%;height:84px;margin-top:14px}
-html.da-courant .cdc-prof rect.k-r{fill:#D7F25A}
-html.da-courant .cdc-prof rect.k-w{fill:rgba(255,255,255,.26)}
-html.da-courant .cdc-prof rect.k-c{fill:rgba(63,217,255,.6)}
+html.da-courant .cdc-prof{position:relative;height:86px;margin-top:34px}
+html.da-courant .cdc-prof>svg{display:block;width:100%;height:100%;overflow:visible}
+html.da-courant .cdc-prof .ln{stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+html.da-courant .cdc-prof span{position:absolute;transform:translateX(-50%);padding-bottom:6px;display:inline-flex;align-items:baseline;gap:4px;font-size:15px;font-weight:600;line-height:1;letter-spacing:-.02em;white-space:nowrap;font-variant-numeric:tabular-nums}
+html.da-courant .cdc-prof .k-r{color:#D7F25A}
+html.da-courant .cdc-prof .k-c{color:#8DE8FF}
+html.da-courant .cdc-prof span svg{width:12px;height:9px;fill:currentColor}
+html.da-courant .cdc-axis.at{position:relative;display:block;height:14px;margin-top:8px}
+html.da-courant .cdc-axis.at span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+html.da-courant .cdc-axis.at span:first-child{transform:none}
+html.da-courant .cdc-axis.at span:last-child{transform:translateX(-100%)}
 html.da-courant .cdc-ptab{width:100%;border-collapse:collapse;margin-top:16px;font-variant-numeric:tabular-nums}
 html.da-courant .cdc-ptab th{font-size:12px;font-weight:500;color:var(--cdc-dim);text-align:right;padding:0 0 8px}
 html.da-courant .cdc-ptab th:first-child,html.da-courant .cdc-ptab th:nth-child(2){text-align:left}
@@ -103,12 +95,11 @@ html.da-courant .cdc--step.k-w,html.da-courant .cdc--step.k-c{--cdc-c:#E8EAF0}
 html.da-courant .cdc--step.k-c{--cdc-c:#3FD9FF}
 html.da-courant .cdc-center{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center}
 html.da-courant .cdc-kind{font-size:24px;font-weight:600;letter-spacing:-.02em;color:var(--cdc-c);margin-bottom:14px}
-html.da-courant .cdc-ring{position:relative;width:228px;height:228px}
-html.da-courant .cdc-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+/* anneau net, le même que celui du repos ; une seule mise à jour par seconde (pas de transition : elle redessinait en continu) */
+html.da-courant .cdc-ring{position:relative;width:220px;height:220px;contain:layout paint}
+html.da-courant .cdc-ring svg{display:block;width:100%;height:100%;transform:rotate(-90deg)}
 html.da-courant .cdc-ring .bg{fill:none;stroke:rgba(255,255,255,.08);stroke-width:12}
-html.da-courant .cdc-ring .fg{fill:none;stroke:var(--cdc-c);stroke-width:12;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
-/* halo doux derrière l'anneau (pas de filtre sur le SVG : il dessinait un carré sombre) */
-html.da-courant .cdc-ring::before{content:"";position:absolute;inset:-18px;border-radius:50%;pointer-events:none;background:radial-gradient(closest-side,transparent 72%,color-mix(in srgb,var(--cdc-c) 22%,transparent) 84%,transparent)}
+html.da-courant .cdc-ring .fg{fill:none;stroke:var(--cdc-c);stroke-width:12;stroke-linecap:round}
 html.da-courant .cdc-ring .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
 html.da-courant .cdc-ring .in b{font-size:64px;font-weight:600;letter-spacing:-.05em;line-height:1;font-variant-numeric:tabular-nums}
 html.da-courant .cdc-ring .in span{font-size:13px;color:var(--cdc-mut);margin-top:6px}
@@ -117,7 +108,7 @@ html.da-courant .cdc-speed{display:flex;justify-content:center;align-items:basel
 html.da-courant .cdc-speed b{font-size:50px;font-weight:600;letter-spacing:-.05em;line-height:1}
 html.da-courant .cdc-speed small{font-size:15px;color:var(--cdc-mut);font-weight:500}
 html.da-courant .cdc-speed i{display:block;width:1px;height:34px;background:rgba(255,255,255,.14);margin:0 10px;align-self:center}
-html.da-courant .cdc-feel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}
+html.da-courant .cdc-feel{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px;min-height:44px}
 html.da-courant .cdc-bf{height:44px;border-radius:14px;background:var(--cdc-ghost)!important;font-size:14px!important;font-weight:600;color:var(--cdc-txt)!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
 html.da-courant .cdc-bf.on{color:#0B0B0D!important}
 html.da-courant .cdc-bf.f-facile.on{background:#3FD68A!important}
@@ -155,7 +146,7 @@ html.da-courant .cdc-rpe{display:grid;grid-template-columns:repeat(10,minmax(0,1
 html.da-courant .cdc-rpe button{height:38px;border-radius:10px;background:var(--cdc-ghost)!important;font-size:14px!important;font-weight:600;color:var(--cdc-mut)!important;padding:0;min-width:0}
 html.da-courant .cdc-rpe button.on{color:#0B0B0D!important}
 html.da-courant .cdc-rpe .f-facile.on{background:#3FD68A!important}
-html.da-courant .cdc-rpe .f-ok.on{background:#E8D45A!important}
+html.da-courant .cdc-rpe .f-ok.on{background:#B9BFCA!important}
 html.da-courant .cdc-rpe .f-dur.on{background:#FFA43D!important}
 html.da-courant .cdc-rpe .f-echec.on{background:#FF5C6C!important}
 html.da-courant .cdc-pain{display:flex;flex-wrap:wrap;gap:6px}
@@ -163,17 +154,58 @@ html.da-courant .cdc-pain button{height:34px;padding:0 13px;border-radius:99px;b
 html.da-courant .cdc-pain button.on{background:var(--cdc-txt)!important;color:#0B0B0D!important}
 html.da-courant .cdc-pain button.hurt{background:rgba(255,123,114,.2)!important;color:#FF8F87!important;box-shadow:inset 0 0 0 1px rgba(255,123,114,.5)}
 
-/* ── Arrivée d'écran (une fois par écran, pas à chaque bouton) ── */
-html.da-courant .cdc-in .cdc-band,html.da-courant .cdc-in .cdc-shero,html.da-courant .cdc-in .cdc-ptab,html.da-courant .cdc-in .cdc-center,
-html.da-courant .cdc-in .cdc-sfl,html.da-courant .cdc-in .cdc-nx{animation:cdc-rise .5s cubic-bezier(.2,.8,.2,1) both}
-html.da-courant .cdc-in .cdc-band:nth-child(2),html.da-courant .cdc-in .cdc-ptab,html.da-courant .cdc-in .cdc-sfl+.cdc-lh+.cdc-sfl{animation-delay:70ms}
-html.da-courant .cdc-in .cdc-band:nth-child(3),html.da-courant .cdc-in .cdc-nx{animation-delay:140ms}
-@keyframes cdc-rise{from{opacity:0;transform:translateY(12px)}}
+/* ── 5. Autre machine : machines, paliers en lignes (− valeur +), résumé, ressenti ── */
+html.da-courant .cdc :is(button,input):focus-visible{outline:2px solid var(--cdc-c);outline-offset:2px}
+html.da-courant :is(.cdc--autre,.cdc--libre) .cdc-mid{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -8px;padding:4px 8px 14px;
+  -webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
+html.da-courant .cdc-mach{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+html.da-courant .cdc-mach button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;height:66px;min-width:0;padding:0;border-radius:18px;background:var(--cdc-ghost);font-size:13px;font-weight:500;color:var(--cdc-mut);transition:transform .15s}
+html.da-courant .cdc-mach button:active{transform:scale(.97)}
+html.da-courant .cdc-mach button svg{width:24px;height:24px;stroke-width:1.7;display:block}
+html.da-courant .cdc-mach button.on{background:color-mix(in srgb,var(--cdc-c) 15%,#101116);color:var(--cdc-c);box-shadow:inset 0 0 0 1.5px var(--cdc-c)}
+html.da-courant .cdc-pals{flex:none;margin-top:12px}
+html.da-courant .cdc-pal+.cdc-pal{margin-top:10px}
+html.da-courant .cdc-pal-h{display:flex;align-items:center;justify-content:space-between;height:34px;font-size:13px;font-weight:600;color:var(--cdc-c)}
+html.da-courant .cdc-pal-h button{display:grid;place-items:center;width:34px;height:34px;margin-right:0;padding:0;border-radius:50%;background:none;color:var(--cdc-dim)}
+html.da-courant .cdc-pal-h button svg{width:16px;height:16px}
+html.da-courant .cdc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;border-bottom:1px solid var(--cdc-line)}
+html.da-courant .cdc-row>label{font-size:15px;font-weight:500;color:var(--cdc-txt);margin:0}
+html.da-courant .cdc-stp{display:grid;grid-template-columns:36px 104px 36px;align-items:center}
+html.da-courant .cdc-stp button{display:grid;place-items:center;width:36px;height:36px;padding:0;border-radius:50%;background:rgba(255,255,255,.09);transition:transform .15s}
+html.da-courant .cdc-stp button:active{transform:scale(.9)}
+html.da-courant .cdc-stp button svg{width:18px;height:18px;display:block}
+html.da-courant .cdc-stp .cdc-fv{justify-content:center;margin:0;gap:4px}
+html.da-courant .cdc-stp .cdc-fv input{flex:0 0 auto;width:calc(var(--n,2)*1ch);min-width:1ch;font-size:24px;letter-spacing:0;text-align:center}
+html.da-courant .cdc-stp .cdc-fv small{font-size:13px;color:var(--cdc-mut)}
+html.da-courant .cdc--autre .cdc-acts{flex:none;margin-top:12px}
+html.da-courant .cdc-sum{flex:none;display:flex;justify-content:space-around;gap:8px;margin-top:18px;text-align:center}
+html.da-courant .cdc-sum>div{min-width:0}
+html.da-courant .cdc-sum b{display:block;font-size:22px;font-weight:600;letter-spacing:-.03em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+html.da-courant .cdc-sum b small{font-size:13px;font-weight:500;letter-spacing:0;color:var(--cdc-mut);margin-left:3px}
+html.da-courant .cdc-sum span{display:block;font-size:12.5px;color:var(--cdc-mut);margin-top:3px}
+html.da-courant .cdc-mus{flex:none;margin-top:8px;text-align:center;font-size:12.5px;color:var(--cdc-dim)}
+html.da-courant .cdc-sfl.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.da-courant .cdc-feel.three{flex:none;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:0}
+html.da-courant :is(.cdc--autre,.cdc--libre) .cdc-mid>*{flex:none}
 
-@media (prefers-reduced-motion:reduce){
-  html.da-courant .cdc-mesh::before,html.da-courant .cdc-seam-run,html.da-courant .cdc-cta::after,html.da-courant .cdc-in *{animation:none!important}
-}
+/* ── « Arrêter ce cardio ? » ── */
+html.da-courant .cdc-ask{--cdc-cta:#D7F25A;position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;background:rgba(0,0,0,.66);animation:cdc-fade .2s both}
+html.da-courant .cdc-ask-in{width:100%;display:flex;flex-direction:column;gap:10px;padding:26px 24px calc(env(safe-area-inset-bottom) + 18px);border-radius:32px 32px 0 0;border-top:1px solid rgba(255,255,255,.14);background:#101116;color:#F5F5F7;text-align:center;animation:cdc-up .28s cubic-bezier(.2,.8,.2,1) both}
+html.da-courant .cdc-ask-in>b{font-size:22px;font-weight:600;letter-spacing:-.03em}
+html.da-courant .cdc-ask-in>p{margin:-4px 0 10px;font-size:15px;color:#A4A6B0}
+html.da-courant .cdc-ask-in button{font:inherit;border:0;margin:0;cursor:pointer;flex:none}
+html.da-courant .cdc-ask-in .cdc-cta{height:58px}
+html.da-courant .cdc-ask-in .cdc-gh{height:52px;color:#F5F5F7!important;background:rgba(255,255,255,.075)!important}
+html.da-courant .cdc-ask-in .cdc-gh.neg{color:#FF8F87!important}
+@keyframes cdc-fade{from{opacity:0}}
+@keyframes cdc-up{from{transform:translateY(40px)}}
+
+/* ── Bulle de séance réduite : entre le logo et Actualiser, sur le même axe ── */
+html.da-courant .as-bubble{top:calc(env(safe-area-inset-top) + 16px);left:calc(50% + 27px)}
+
+@media (prefers-reduced-motion:reduce){html.da-courant .cdc-cta::after,html.da-courant .cdc-ask,html.da-courant .cdc-ask-in{animation:none}}
+/* Éclat des lignes d'énergie : contenu dans sa boîte, sinon il élargit la page et fait tout repeindre à chaque image (mesuré : 35 ms/s → 0) */
+html.da-courant #asOverlay .dac-seams{overflow:hidden}
 
 /* 16/12 : aurore en canvas (courant.js), comme la maquette */
-html.da-courant .cdc-mesh[data-dmesh]::before{display:none}
 html.da-courant .cdc-band::after{background:linear-gradient(90deg,rgba(5,6,8,.55),rgba(5,6,8,.05) 70%)}

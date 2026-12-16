@@ -252,14 +252,13 @@ function asRunStepsHtml(x,c){
   return h;
 }
 function asCardioPanelHtml(x){
-  if(cdcOn()){ var hc=cdcPanelHtml(x); if(hc) return hc; } // DA Courant (16/12) : 3 modes, programme, bloc en cours, saisie libre
+  if(cdcOn()){ var hc=cdcPanelHtml(x); if(hc) return hc; } // DA Courant (16/12) : 3 modes, programme, bloc en cours, saisie libre, autre machine
   var c=cardioEnsure(x), t=cardioType(c.type);
   var editing=AS.pend&&AS.pend.editIdx!=null;
   var feel=c.feel||(editing?(x.sets[AS.pend.editIdx]||{}).feel:null);
   var h='<div class="cd-panel">';
   h+='<div class="as-exo-kicker">'+AS.sname+'</div>';
   h+='<div class="as-exo-name lg">'+(editing?'&#x270E; Corriger le cardio':'Cardio')+'</div>';
-  if(x.cdc&&x.cdc.m==='autre'&&!editing) h+='<button type="button" class="cd-link dac-only cdc-back" onclick="cdcPick(\'\')">&#x2039; Les 3 modes</button>';
   h+='<div class="as-lbl">Quelle machine&#x202F;?</div><div class="cd-types">';
   CARDIO_TYPES.forEach(function(tt){
     h+='<button class="cd-type'+(tt.id===c.type?' on':'')+(tt.id==='course'?' run':'')+'" onclick="asCardioType(\''+tt.id+'\')"><span class="cd-type-ico">'+tt.ico+'</span><span class="cd-type-name">'+tt.name+'</span></button>';
@@ -432,6 +431,7 @@ function asCardioDone(){
   if(!c.segs.length){ c.segs=[cardioSegDefault(c.type)]; asRender(); showToast('Indique la dur&#xE9;e de ton palier'); return; }
   // Bouton jamais grisé (un bouton mort sans explication = frustrant) : il dit ce qui manque
   if(!feel){ showToast('Dis-moi d\'abord comment c\'&#xE9;tait &#x1F447;'); var fr=document.querySelector('.cd-feels'); if(fr) fr.scrollIntoView({block:'center',behavior:'smooth'}); return; }
+  if(cdcOn()) cdcBegin(); // cardio seul : la séance commence ici si aucun bloc n'a été lancé (16/12)
   c.res=cardioCalc(c,getProfileBodyWeight()); // figé : une pesée future ne réécrit pas cette séance
   delete c.feel; delete c.free;
   var mins=Math.max(1,Math.round(c.res.min));
@@ -449,17 +449,18 @@ function asCardioDone(){
 function asStartCardio(type){
   asLoad();
   if(AS&&AS.step&&AS.step!=='setup'&&AS.step!=='setup2'&&AS.step!=='report'&&AS.exos&&AS.exos.length){
+    if(cdcOn()&&cdcSolo()&&!AS.startTs){ asShowOverlay(); return; } // cardio choisi mais pas lancé : on y revient, sans message
     showToast('Un LiveUp est d&#xE9;j&#xE0; en cours &#x2014; je te le rouvre');
     asShowOverlay(); return;
   }
   var x=asMakeExo('cardio_liss',false);
   AS={createdTs:Date.now(),step:'exo',sel:{sid:null,chosen:{},extras:[],legsMain:null},sound:true,
-      startTs:Date.now(),exos:[x],cur:0,setIdx:1,phase:'work',introIdx:0,restEnd:null,restTotal:0,
+      startTs:cdcOn()?null:Date.now(),exos:[x],cur:0,setIdx:1,phase:'work',introIdx:0,restEnd:null,restTotal:0,
       end:{energy:null,feeling:null,pain:null,painNote:''},applied:[],repIdx:0,hype:asPick(AS_HYPE),
       sid:null,sname:'Cardio salle',stype:'bonus'};
   cardioEnsure(x);
   if(type&&type!==x.cardio.type){ var t=cardioType(type); x.cardio.type=type; x.cardio.segs=[cardioSegDefault(type)]; if(!t.tapis) x.cardio.kmM=null; }
-  try{ initReminders(); DB.reminders.workoutStartedDate=todayStr(); saveDB(); }catch(e){}
+  if(!cdcOn()) try{ initReminders(); DB.reminders.workoutStartedDate=todayStr(); saveDB(); }catch(e){} // Courant : seulement au 1er bloc lancé (cdcBegin)
   asSave(); asShowOverlay();
 }
 
@@ -467,13 +468,28 @@ function asStartCardio(type){
 // Habillage seulement, et seulement si <html> porte da-courant : sinon asCardioPanelHtml rend l'écran d'avant.
 // Aucune logique changée : programme (RUN_PLAN, runPlanState), ressentis par bloc, validation (asCardioDone) identiques.
 // État d'écran x.cdc, sur l'exo du LiveUp en cours (sauvé avec AS, jamais recopié dans le log : asPersistLog liste ses champs) :
-//   absent → choix des 3 modes · {m:'seche'} → séance du programme, puis bloc en cours {i, t0, pz}
-//   {m:'course'|'marche'} → saisie libre (tapis ou dehors) · {m:'autre'} → panneau d'avant (escalier, vélo, rameur…)
+//   absent → choix des 3 modes · {m:'seche'} → séance du programme, puis bloc en cours {i, t0, pz, els:[s déjà faites par bloc]}
+//   {m:'course'|'marche'} → saisie libre (tapis ou dehors) · {m:'autre'} → machine + paliers · dirty:1 = une saisie a commencé
+//
+// CARTE DES ÉCRANS (16/12 soir, Adrien bloqué dans le cardio : « je sais pas où aller, je peux pas annuler ») :
+//   Quel programme ? ⇄ Cardio (3 modes) ⇄ Mode sèche → blocs 1…n → questions de fin → bilan
+//                                       ⇄ Course / Marche / Autre machine → questions de fin → bilan
+//   Carré en bas à gauche = écran précédent (cdcBack), toujours. Croix en haut à gauche = quitter (cdcLeave).
+//   Cardio seul : rien n'existe avant un bloc lancé ou un enregistrement (cdcBegin) ; quitter = aucune trace (cdcQuit).
+//   Dans une vraie séance : « Passer le cardio » (choix des modes, ou croix une fois lancé) ; le retour du 1er écran
+//   rouvre l'exo d'avant, comme partout dans le LiveUp.
 // Champs optionnels de x.cardio posés par la saisie libre (gardés dans le log avec le reste de x.cardio) :
 //   out:1 (dehors) · kmM (distance dehors) · hrMax · cad (pas/min) · dplusM (D+ dehors) · vmax (km/h) · rpe (1-10) · pain (clé PAIN_CAT)
 var CDC_PAINS=[['','Aucune'],['genou','Genou'],['tibia','Tibia'],['mollet','Mollet'],['cheville','Cheville'],['hanche','Hanche'],['basdos','Dos']];
 var CDC_SVG={
   back:'<path d="M15 18l-6-6 6-6"/>',
+  minus:'<path d="M6 12h12"/>', plus:'<path d="M12 6v12M6 12h12"/>', x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  marche:'<circle cx="13" cy="4.2" r="1.9"/><path d="M13 8.2 10.8 14l3.4 2.6 1.2 4.4M10.8 14l-1.2 3.4L7 21M12.8 8.4 9 10.2l-1 3.2M13.2 8.6l2 2.8 2.8 1"/>',
+  course:'<circle cx="15.5" cy="4.500" r="1.9"/><path d="M6.500 9.500 10.500 7l3.300 2.400-2.800 4.300 3.500 2.600-1 4.700M10.200 14.500 8.300 17.500 4 18M14.500 9.800l1.700 2.200 3.300-.2"/>',
+  escalier:'<path d="M3 20h4.500v-4H12v-4h4.500V8H21V4"/>',
+  velo:'<circle cx="5.500" cy="16.500" r="3.500"/><circle cx="18.500" cy="16.500" r="3.500"/><path d="M5.500 16.500 9 9.500h6.500l3 7M9 9.500l3.500 7h-7M12.500 16.500l3-7-.8-3H17M7.500 7h3"/>',
+  rameur:'<circle cx="7.500" cy="5" r="1.900"/><path d="M7.500 9 6.500 15H11l3-3.500 3.500 5M7.500 10.500l7-1.500M3 19.500h18M14.500 6.500v5M19.500 14v5.500"/>',
+  elliptique:'<circle cx="9" cy="4" r="1.900"/><path d="M9 8v5.500l3 2.500v3M9 13.500 6.500 16v3M9 9l5.500 1.500M16 4.500 14 14M4 19h10"/><circle cx="18" cy="17" r="3"/>',
   pause:'<path d="M9 5v14M15 5v14"/>',
   play:'<path d="M8 5.5v13l10.5-6.5z"/>'
 };
@@ -481,22 +497,137 @@ var _cdcIv=null;
 function cdcOn(){ try{ return document.documentElement.classList.contains('da-courant'); }catch(e){ return false; } }
 function cdcIco(k){ return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+CDC_SVG[k]+'</svg>'; }
 function cdcMmss(sec){ sec=Math.max(0,Math.round(sec)); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
-function cdcPanelHtml(x){
-  if(!x||x.key!=='cardio_liss') return null; // le rameur garde son panneau
-  var c=cardioEnsure(x), editing=AS.pend&&AS.pend.editIdx!=null;
-  if(editing) return (c.type==='course'||c.type==='marche')&&!c.plan&&(c.segs||[]).length===1?cdcLibreHtml(x,c,true):null;
-  var st=x.cdc, h=null, id;
-  if(!st&&c.plan) st=x.cdc={m:'seche',i:cdcFirstOpen(c),t0:Date.now(),pz:0};
-  if(!st){ h=cdcPickHtml(x); id='pick'; }
-  else if(st.m==='seche'){ var on=c.plan&&c.type==='course'; h=on?cdcStepHtml(x,c,st):cdcSecheHtml(x); id=on?'step'+st.i:'seche'; }
-  else if(st.m==='course'||st.m==='marche'){ h=cdcLibreHtml(x,c,false); id='libre'; }
-  return h?cdcIn(h,id):null;
+
+// ── Où en est-on ? ──
+// Cardio SEUL = aucune séance autour : ni programme, ni reprise d'un log, que du cardio dans la liste
+function cdcSolo(){ return !!(AS&&!AS.sid&&!AS.resumeLogId&&(AS.exos||[]).length&&AS.exos.every(function(x){ return exoIsCardio(x.key); })); }
+// Cardio seul où rien n'a été fait : jamais de questions, de note ni de bilan (gardes de app-4)
+function cdcEmptySolo(){ return cdcSolo()&&!AS.savedLogId&&!AS.exos.some(function(x){ return (x.sets||[]).length; }); }
+function cdcDropEmpty(){ if(!cdcEmptySolo()) return false; cdcUnbegin(); asDiscard(); showToast('Cardio annul&#xE9;, rien n&#x2019;est enregistr&#xE9;'); return true; }
+// Durée d'un cardio seul validé = les minutes saisies (une seule série : l'écart entre séries donnerait 1 min)
+function cdcSoloMin(){ if(!cdcOn()||!cdcSolo()) return 0; return Math.round(AS.exos.reduce(function(t,x){ return t+((x.sets||[]).length&&x.cardio&&x.cardio.res?x.cardio.res.min||0:0); },0)); }
+// Commencer / annuler le début d'un cardio seul : heure de départ + rappel « séance pas faite » du jour, remis comme avant
+function cdcBegin(){
+  if(!cdcSolo()||AS.startTs) return;
+  AS.startTs=Date.now();
+  try{ initReminders(); AS.cdRem=DB.reminders.workoutStartedDate||''; if(AS.cdRem!==todayStr()){ DB.reminders.workoutStartedDate=todayStr(); saveDB(); } }catch(e){ console.warn('cdcBegin',e); }
 }
-// Animation d'arrivée seulement quand l'écran cardio change (pas à chaque bouton : même règle que STEPS.renderScreen)
-var _cdcLast='';
-function cdcIn(h,id){ var k=(AS&&AS.createdTs||'')+'|'+(AS&&AS.cur)+'|'+id, nw=k!==_cdcLast; _cdcLast=k; return nw?h.replace('<div class="cdc ','<div class="cdc cdc-in '):h; }
+function cdcUnbegin(){
+  if(!cdcSolo()) return;
+  try{ if(AS.cdRem!=null&&DB.reminders&&DB.reminders.workoutStartedDate!==AS.cdRem){ DB.reminders.workoutStartedDate=AS.cdRem; saveDB(); } }catch(e){ console.warn('cdcUnbegin',e); }
+  delete AS.cdRem; AS.startTs=null;
+}
+function cdcEditing(){ return !!(AS&&AS.pend&&AS.pend.editIdx!=null); }
+// L'écran cardio est-il affiché ? (exo cardio en cours, hors repos)
+function cdcHere(){
+  if(!cdcOn()||!AS||AS.step!=='exo'||['intro','work','ask'].indexOf(AS.phase)<0) return false;
+  var x=AS.exos&&AS.exos[AS.cur]; return !!x&&exoIsCardio(x.key);
+}
+function cdcScr(x){
+  var c=x.cardio||{}, st=x.cdc;
+  if(cdcEditing()) return (c.type==='course'||c.type==='marche')&&!c.plan&&(c.segs||[]).length===1?'libre':'autre';
+  if(c.plan&&c.type==='course') return 'step';
+  if(!st) return x.key==='cardio_liss'?'pick':'autre';
+  return st.m==='seche'?'seche':st.m==='course'||st.m==='marche'?'libre':'autre';
+}
+// Clé d'écran (asRender) : changer d'écran cardio = glissement avant / arrière comme partout ; un bouton = pas d'animation
+function cdcKey(){ if(!cdcHere()) return ''; var x=AS.exos[AS.cur]; cardioEnsure(x); var s=cdcScr(x); return '|cd-'+s+(s==='step'&&x.cdc?x.cdc.i||0:'')+(cdcEditing()?'e':''); }
+// Quelque chose à perdre : programme lancé, saisie commencée, ou correction d'un cardio seul déjà validé
+function cdcHot(x){ return cdcEditing()?cdcSolo():cdcScr(x)==='step'||!!(x.cdc&&x.cdc.dirty); }
+function cdcHasPrev(x){ return (x.sets||[]).length>0||asPrevExoWithSets()>=0; }
+function cdcCanBack(){
+  var x=AS.exos[AS.cur]; cardioEnsure(x);
+  if(cdcEditing()) return true;
+  var s=cdcScr(x); if(s==='pick'||(s==='autre'&&x.key!=='cardio_liss')) return cdcSolo()||cdcHasPrev(x);
+  return true;
+}
+// Retour = l'écran précédent, toujours
+function cdcBack(){
+  var x=AS.exos[AS.cur], s; if(!x) return; cardioEnsure(x); s=cdcScr(x); _asDir='back';
+  if(cdcEditing()){
+    if(AS.pend.cd0) x.cardio=JSON.parse(AS.pend.cd0); // la correction non enregistrée est annulée
+    if(AS.pend.editIdx>0) AS.pend=asEditPend(x,AS.pend.editIdx-1);
+    else if(cdcSolo()||asPrevExoWithSets()<0){ AS.pend=null; _asDir='fwd'; cdcResume(x); return; }
+    else asBackToPrevExo();
+    asSave(); asRender(); return;
+  }
+  if(s==='step'){
+    var st=x.cdc||{}, i=st.i||0;
+    if(cdcNextIdx(x.cardio.segs,i,-1)>=0){ cdcStepNav(-1); return; }
+    if(cdcElapsed(st)<20&&!x.cardio.segs.some(function(b){ return !!b.fb; })) cdcStopPlan(x,{m:'seche'});
+    else { cdcAsk(1); return; }
+  }
+  else if(x.cdc&&x.key==='cardio_liss'){ cdcPick(''); return; }
+  else if(cdcSolo()){ cdcToChoose(); return; }
+  else if((x.sets||[]).length){ AS.pend=asEditPend(x,x.sets.length-1); AS.phase='ask'; }
+  else if(!asBackToPrevExo()) return;
+  asSave(); asRender();
+}
+// Fin d'une correction sans rien changer : on reprend là où la séance en était
+function cdcResume(x){
+  var nx=asPendingAfter();
+  if(x.status==='done'&&nx>=0){ if(AS.restEnd){ AS.phase='exorest'; asSave(); asRender(); } else asGotoNextPending(); return; }
+  if(x.status==='done'){ AS.step='end'; AS.phase='intro'; } else { AS.phase='work'; AS.setIdx=asNextSetIdx(x); }
+  asSave(); asRender();
+}
+function cdcStopPlan(x,st){
+  var c=x.cardio; delete c.plan; delete c.free; delete c.feel; c.segs=[cardioSegDefault(c.type)]; _cdEdit={};
+  if(st) x.cdc=st; else delete x.cdc;
+  cdcUnbegin();
+}
+// Cardio seul → retour à « Quel programme ? » (une préparation neuve : rien n'a été commencé)
+function cdcToChoose(){
+  var snd=AS.sound; cdcUnbegin(); AS=null; try{ localStorage.removeItem(AS_KEY); }catch(e){}
+  _asDir='back'; asOpen(); if(AS&&snd===false){ AS.sound=false; asSave(); asRender(); }
+}
+// Croix : rien à perdre → on sort tout de suite ; sinon une feuille dit ce qui se passe
+function cdcLeave(){ var x=AS.exos[AS.cur]; if(cdcHot(x)) cdcAsk(1); else cdcQuit(); }
+function cdcQuit(){ _cdcAskOn=false; cdcUnbegin(); asDiscard(); showToast('Cardio annul&#xE9;, rien n&#x2019;est enregistr&#xE9;'); }
+var _cdcAskOn=false;
+function cdcAsk(on){ _cdcAskOn=!!on; asRender(); }
+function cdcOther(){ var x=AS.exos[AS.cur]; _cdcAskOn=false; _asDir='back'; cdcStopPlan(x,null); delete x.cardio; cardioEnsure(x); asSave(); asRender(); }
+function cdcPass(){ _cdcAskOn=false; asSkipExo(); }
+function cdcAskHtml(){
+  if(!_cdcAskOn) return '';
+  var x=AS.exos[AS.cur], ed=cdcEditing();
+  return '<div class="cdc-ask" onclick="if(event.target===this)cdcAsk(0)"><div class="cdc-ask-in" role="dialog" aria-modal="true" aria-label="Arr&#xEA;ter ce cardio">'
+    +'<b>Arr&#xEA;ter ce cardio&#x202F;?</b><p>Rien ne sera enregistr&#xE9;.</p>'
+    +'<button type="button" class="cdc-cta" onclick="cdcAsk(0)">Continuer</button>'
+    +(ed||x.key!=='cardio_liss'?'':'<button type="button" class="cdc-gh" onclick="cdcOther()">Choisir un autre cardio</button>')
+    +(cdcSolo()?'<button type="button" class="cdc-gh neg" onclick="cdcQuit()">Quitter sans enregistrer</button>'
+      :'<button type="button" class="cdc-gh neg" onclick="cdcPass()">Passer le cardio</button>')+'</div></div>';
+}
+// En-tête : croix (cardio seul, ou séance lancée) · réduire · titre centré · liste des exos (vraie séance) · son
+function cdcHeader(x){
+  cardioEnsure(x);
+  var s=cdcScr(x), solo=cdcSolo(), hot=cdcHot(x), c=x.cardio, st=x.cdc||{}, b=function(on,ic,l){ return '<button class="as-hbtn dac-ib" onclick="'+on+'" aria-label="'+l+'">'+dacI(ic)+'</button>'; };
+  var t=cdcEditing()?'Corriger':s==='pick'?'Cardio':s==='seche'||s==='step'?'Mode s&#xE8;che':s==='libre'?(c.type==='marche'?'Marche':'Course'):x.key==='cardio_liss'?'Autre machine':'Cardio';
+  var sub=s==='step'?'s&#xE9;ance '+c.plan.n+' sur '+RUN_PLAN.length:s==='pick'&&!solo?'exercice '+(AS.cur+1)+' sur '+AS.exos.length:'';
+  return '<div class="as-hdr dac-hdr cdc-hdr"><div class="as-hdr-left">'
+    +(solo&&!hot?b('cdcLeave()','x','Quitter le cardio'):b('asMinimize()','shrink','R&#xE9;duire')+(hot?b('cdcLeave()','x','Arr&#xEA;ter ce cardio'):''))+'</div>'
+    +'<div class="as-hdr-mid"><div class="as-hdr-title">'+t+'</div>'+(sub?'<div class="as-hdr-sub">'+sub+'</div>':'')+'</div>'
+    +'<div class="as-hdr-right">'+(solo?'':b('asToggleSheet(true)','menu','Liste des exercices'))
+    +b('asToggleSound()',AS.sound===false?'mute':'vol',AS.sound===false?'Activer les sons':'Couper les sons')+'</div></div>';
+}
+// Bulle réduite : le nom du cardio, jamais « exo 1 sur 1 »
+function cdcBubble(){
+  if(!cdcHere()||!cdcSolo()) return '';
+  var x=AS.exos[AS.cur]; cardioEnsure(x); var s=cdcScr(x), c=x.cardio;
+  if(s==='step'){ var sh=c.segs.filter(function(b){ return cardioNum(b.min)>0; }), p=sh.indexOf(c.segs[(x.cdc||{}).i||0])+1; return 'Mode s&#xE8;che'+(p>0?' &#xB7; bloc '+p+' sur '+sh.length:''); }
+  return s==='libre'?(c.type==='marche'?'Marche':'Course')+' &#xE0; enregistrer':'Cardio &#xE0; lancer';
+}
+
+function cdcPanelHtml(x){
+  if(!x) return null;
+  var c=cardioEnsure(x), editing=cdcEditing(), s;
+  if(editing){ if(!AS.pend.cd0) AS.pend.cd0=JSON.stringify(c); }
+  else if(c.plan&&c.type==='course'&&(!x.cdc||x.cdc.m!=='seche')) x.cdc={m:'seche',i:cdcFirstOpen(c),t0:Date.now(),pz:0};
+  s=cdcScr(x);
+  return s==='pick'?cdcPickHtml(x):s==='seche'?cdcSecheHtml(x):s==='step'?cdcStepHtml(x,c,x.cdc):s==='libre'?cdcLibreHtml(x,c,editing):cdcAutreHtml(x,c,editing);
+}
 function cdcFirstOpen(c){ var segs=c.segs||[]; for(var i=0;i<segs.length;i++) if(segs[i].k==='r'&&!segs[i].fb) return i; return Math.max(0,segs.length-1); }
 function cdcFoot(inner){ return '<div class="cdc-foot">'+inner+'</div>'; }
+function cdcBackSq(lbl){ return cdcCanBack()?cdcSq('cdcBack()','back',lbl||'Retour'):''; }
 function cdcSq(on,ico,lbl){ return '<button type="button" class="cdc-sq" onclick="'+on+'" aria-label="'+lbl+'">'+cdcIco(ico)+'</button>'; }
 
 function cdcPickHtml(x){
@@ -512,17 +643,24 @@ function cdcPickHtml(x){
       +'<span class="cdc-br">'+(b.pill?'<span class="cdc-pill">'+b.pill+'</span>':'')+(b.r?'<span>'+b.r+'</span>':'')+'</span></button>';
   });
   h+='</div>'; // lignes d'énergie : dacSeams (app-4), posées après le rendu aux hauteurs réelles
-  h+=cdcFoot('<button type="button" class="cdc-gh" onclick="cdcPick(\'autre\')">Autre machine</button><button type="button" class="cdc-gh" onclick="asSkipExo()">Passer le cardio</button>');
+  h+=cdcFoot(cdcBackSq()+'<button type="button" class="cdc-gh" onclick="cdcPick(\'autre\')">Autre machine</button>'+(cdcSolo()?'':'<button type="button" class="cdc-gh" onclick="asSkipExo()">Passer le cardio</button>'));
   return h+'</div>';
 }
 function cdcPick(m){
   var x=asCardioCur(); if(!x) return;
   var c=x.cardio;
-  if(!m) delete x.cdc;
+  if(!m){ delete x.cdc; _asDir='back'; }
   else if(m==='seche') x.cdc={m:'seche'};
-  else if(m==='autre') x.cdc={m:'autre'};
+  else if(m==='autre'){
+    x.cdc={m:'autre'}; delete c.plan; delete c.feel; delete c.free;
+    // Tapis = les modes Course / Marche ; on ouvre donc sur la dernière autre machine utilisée (ou les paliers déjà saisis)
+    if(c.out){ delete c.out; delete c.dplusM; delete c.vmax; c.kmM=null; c.segs=[cardioSegDefault(c.type)]; }
+    if(cardioType(c.type).tapis&&(c.segs||[]).length<2){ c.type=cdcLastMachine(x.key); c.segs=[cardioSegDefault(c.type)]; c.kmM=null; }
+  }
   else {
     delete c.plan; delete c.feel;
+    if(c.type!==m) delete c.rpe;
+    else if(c.rpe) c.feel=cdcRpeFeel(c.rpe); // revenu sur la même saisie : l'effort déjà noté compte toujours
     var s0=(c.segs||[])[0];
     if(c.type!==m||(c.segs||[]).length!==1||!s0||s0.k){
       var keep=c.type===m&&s0&&cardioType(m).tapis&&s0.kmh!=null;
@@ -536,13 +674,35 @@ function cdcPick(m){
   asSave(); asRender();
 }
 
+function cdcLastMachine(key){
+  var logs=DB.logs||[];
+  for(var i=0;i<logs.length;i++){ var ex=(logs[i].live&&logs[i].live.exos)||[];
+    for(var j=0;j<ex.length;j++) if(ex[j].key===key&&ex[j].cardio&&ex[j].cardio.type&&!cardioType(ex[j].cardio.type).tapis) return ex[j].cardio.type; }
+  return 'escalier';
+}
+
 // ── 2. Mode sèche : la séance du programme (carte animée, profil de vitesse, tableau des blocs) ──
+// Profil de la séance (16/12, Adrien : « le mini graphique n'est pas très joli ») : une courbe de vitesse continue, remplie,
+// à la couleur de chaque bloc ; la vitesse au-dessus des courses, la pente au-dessus de la marche inclinée.
+var CDC_COL={w:'#DDE1EA',r:'#D7F25A',c:'#3FD9FF'};
 function cdcProfSvg(segs){
-  var clk=runPlanClock(segs), tot=clk[clk.length-1][1]||1, W=320, H=84;
-  return '<svg class="cdc-prof" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true">'+segs.map(function(b,i){
-    var x0=clk[i][0]/tot*W, w=Math.max(0,(clk[i][1]-clk[i][0])/tot*W-2), h=Math.max(6,(cardioNum(b.kmh)-3)/6*H);
-    return w?'<rect x="'+x0.toFixed(1)+'" y="'+(H-h).toFixed(1)+'" width="'+w.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="5" class="k-'+(b.k||'r')+'"/>':'';
-  }).join('')+'</svg>';
+  var clk=runPlanClock(segs), tot=clk[clk.length-1][1]||1, W=320, H=86, top=Math.max.apply(null,[8].concat(segs.map(function(b){ return cardioNum(b.kmh)||0; }))), n=function(v){ return v.toFixed(1); };
+  var y=function(b){ return H-Math.max(.16,Math.min(1,.2+((cardioNum(b.kmh)||0)-4.5)/(top-4.5)*.8))*(H-3); };
+  var B=segs.map(function(b,i){ return {b:b,k:b.k||'r',x0:clk[i][0]/tot*W,x1:clk[i][1]/tot*W,y:y(b)}; }).filter(function(q){ return q.x1>q.x0; });
+  var d='M0 '+n(B[0].y), g='';
+  B.forEach(function(q,i){
+    var nx=B[i+1], r=nx?Math.min(9,(q.x1-q.x0)/2,(nx.x1-nx.x0)/2):0, r0=i?Math.min(9,(q.x1-q.x0)/2,(B[i-1].x1-B[i-1].x0)/2):0;
+    g+='<stop offset="'+((q.x0+r0)/W).toFixed(4)+'" stop-color="'+CDC_COL[q.k]+'"/><stop offset="'+((q.x1-r)/W).toFixed(4)+'" stop-color="'+CDC_COL[q.k]+'"/>';
+    d+=nx?' L'+n(q.x1-r)+' '+n(q.y)+' C'+n(q.x1)+' '+n(q.y)+' '+n(q.x1)+' '+n(nx.y)+' '+n(q.x1+r)+' '+n(nx.y):' L'+W+' '+n(q.y);
+  });
+  var h='<div class="cdc-prof" aria-hidden="true"><svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none"><defs><linearGradient id="cdcPg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="'+W+'" y2="0">'+g+'</linearGradient>'
+    +'<linearGradient id="cdcPf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".78"/><stop offset="1" stop-color="#fff" stop-opacity=".1"/></linearGradient><mask id="cdcPm"><rect width="'+W+'" height="'+H+'" fill="url(#cdcPf)"/></mask></defs>'
+    +'<path d="'+d+' V'+H+' H0 Z" fill="url(#cdcPg)" mask="url(#cdcPm)"/><path class="ln" d="'+d+'" fill="none" stroke="url(#cdcPg)"/></svg>';
+  B.forEach(function(q){
+    if(q.k==='w') return;
+    h+='<span class="k-'+q.k+'" style="left:'+((q.x0+q.x1+(q.k==='c'?9:0))/2/W*100).toFixed(2)+'%;bottom:'+((H-q.y)/H*100).toFixed(1)+'%">'+(q.k==='c'?'<svg viewBox="0 0 12 9"><path d="M1 8.2h10V1.4Z"/></svg>'+cardioFr(cardioNum(q.b.inc),1)+'&#x202F;%':cardioFr(cardioNum(q.b.kmh),1))+'</span>';
+  });
+  return h+'</div>';
 }
 function cdcSecheHtml(x){
   var rs=runPlanState(), n=rs.n, P=RUN_PLAN[n-1], clk=runPlanClock(P.b), tot=Math.round(clk[clk.length-1][1]), sp=[];
@@ -553,19 +713,20 @@ function cdcSecheHtml(x){
     +'<div class="cdc-shero-t">'+P.t+(/min$/.test(P.t)?' de course':'')+'</div>'
     +'<div class="cdc-shero-s">course &#xE0; '+sp.map(function(v){ return cardioFr(v,1); }).join(' &#xB7; ')+'&#x202F;km/h &#xB7; fin en marche inclin&#xE9;e</div>'
     +cdcProfSvg(P.b)
-    +'<div class="cdc-axis">'+ticks.map(function(t,i){ return '<span>'+t+(i===ticks.length-1?' min':'')+'</span>'; }).join('')+'</div></div>';
+    +'<div class="cdc-axis at">'+ticks.map(function(t,i){ return '<span style="left:'+(t/tot*100).toFixed(2)+'%">'+t+'</span>'; }).join('')+'</div></div>';
   h+='<table class="cdc-ptab"><thead><tr><th>min</th><th><span class="cdc-sr">Bloc</span></th><th>km/h</th><th>pente</th></tr></thead><tbody>';
   P.b.forEach(function(b,i){
     h+='<tr class="k-'+b.k+'"><td>'+Math.round(clk[i][0])+' &#x2192; '+Math.round(clk[i][1])+'</td><td class="nm"><b>'+RUN_BLOCK_LBL[b.k]+'</b><span>'+b.min+'&#x202F;min</span></td>'
       +'<td class="v">'+cardioFr(b.kmh,1)+'</td><td class="v">'+b.inc+'&#x202F;%</td></tr>';
   });
   h+='</tbody></table></div>';
-  h+=cdcFoot(cdcSq("cdcPick('')",'back','Retour aux modes')+'<button type="button" class="cdc-cta" onclick="cdcSecheGo('+n+')">Faire cette s&#xE9;ance</button>');
+  h+=cdcFoot(cdcBackSq('Retour aux modes')+'<button type="button" class="cdc-cta" onclick="cdcSecheGo('+n+')">Faire cette s&#xE9;ance</button>');
   return h+'</div>';
 }
 function cdcSecheGo(n){
   var x=asCardioCur(); if(!x) return;
-  x.cdc={m:'seche',i:0,t0:Date.now(),pz:0};
+  x.cdc={m:'seche',i:0,t0:Date.now(),pz:0,els:[]};
+  cdcBegin();
   asRunPlanLoad(n);
 }
 
@@ -594,22 +755,24 @@ function cdcStepHtml(x,c,st){
     +'<div class="cdc-speed"><b>'+cardioFr(cardioNum(s.kmh),1)+'</b><small>km/h</small><i></i><b>'+cardioFr(cardioNum(s.inc),1)+'</b><small>% de pente</small></div></div>';
   if(k==='r') h+='<div class="cdc-feel" role="group" aria-label="Ressenti de ce bloc de course">'+RUN_FEELS.map(function(f){
       return '<button type="button" class="cdc-bf f-'+f.v+(s.fb===f.v?' on':'')+'" aria-pressed="'+(s.fb===f.v)+'" onclick="asRunBlockFeel('+i+',\''+f.v+'\')">'+f.lbl+'</button>'; }).join('')+'</div>';
+  else h+='<div class="cdc-feel" aria-hidden="true"></div>'; // même hauteur : l'anneau ne bouge pas d'un bloc à l'autre
   h+='<div class="cdc-acts"><button type="button" aria-expanded="'+ed+'" onclick="asRunStepEdit('+i+')">'+(ed?'Fermer':'Ajuster ce bloc')+'</button>'
     +(k==='c'?'<button type="button" onclick="cdcSkipCool()">Passer la marche de fin</button>':'')+'</div>';
-  if(ed) h+='<div class="cd-seg-grid cdc-edit">'+asCardioField(i,'min','Dur&#xE9;e','min',s.min,'decimal')+asCardioField(i,'kmh','Vitesse','km/h',s.kmh,'decimal')+asCardioField(i,'inc','Pente','%',s.inc,'decimal')+'</div>';
+  if(ed) h+='<div class="cdc-sfl cdc-edit">'+cdcFld(i,'min','Dur&#xE9;e','min',s.min,'decimal',1)+cdcFld(i,'kmh','Vitesse','km/h',s.kmh,'decimal',1)+cdcFld(i,'inc','Pente','%',s.inc,'decimal',1)+'</div>';
   else if(nx>=0){ var b=segs[nx];
     h+='<div class="cdc-nx"><span class="cdc-lab">Ensuite<b>'+RUN_BLOCK_LBL[b.k||'r']+' &#xB7; '+cardioFr(cardioNum(b.min),1)+'&#x202F;min</b></span><span class="cdc-nx-v">'+cardioFr(cardioNum(b.kmh),1)+'&#x202F;km/h &#xB7; '+cardioFr(cardioNum(b.inc),1)+'&#x202F;%</span></div>';
   } else h+='<div class="cdc-nx"><span class="cdc-lab">Ensuite<b>Fin de la s&#xE9;ance</b></span><span class="cdc-nx-v">'+rated+'/'+runs.length+' bloc'+(runs.length>1?'s':'')+' not&#xE9;'+(runs.length>1?'s':'')+'</span></div>';
   h+='</div>';
-  h+=cdcFoot(cdcSq('cdcStepNav(-1)','back',i?'Bloc pr&#xE9;c&#xE9;dent':'Revenir &#xE0; la s&#xE9;ance')+cdcSq('cdcPause()',st.pz?'play':'pause',st.pz?'Reprendre':'Pause')
-    +(nx>=0?'<button type="button" class="cdc-cta" onclick="cdcStepNav(1)">Bloc suivant</button>':'<button type="button" class="cdc-cta" onclick="asCardioDone()">Course termin&#xE9;e</button>'));
+  h+=cdcFoot(cdcBackSq(i?'Bloc pr&#xE9;c&#xE9;dent':'Revenir &#xE0; la s&#xE9;ance')+cdcSq('cdcPause()',st.pz?'play':'pause',st.pz?'Reprendre':'Pause')
+    +(nx>=0?'<button type="button" class="cdc-cta'+(k==='r'&&!s.fb?' wait':'')+'" onclick="cdcStepNav(1)">Bloc suivant</button>':'<button type="button" class="cdc-cta" onclick="asCardioDone()">Course termin&#xE9;e</button>'));
   cdcTimer();
   return h+'</div>';
 }
 function cdcTimer(){ if(!_cdcIv&&typeof setInterval==='function') _cdcIv=setInterval(cdcTick,1000); }
 function cdcTick(){
   var rt=typeof document!=='undefined'&&document.getElementById('cdcRt'), x=rt&&asCardioCur();
-  if(!rt||!x||!x.cdc){ clearInterval(_cdcIv); _cdcIv=null; return; }
+  var ov=rt&&document.getElementById('asOverlay'); // écran réduit : le minuteur s'arrête, asShowOverlay le relance avec le bon temps
+  if(!rt||!x||!x.cdc||(ov&&!ov.classList.contains('open'))){ clearInterval(_cdcIv); _cdcIv=null; return; }
   var N=cdcStepNums(x), g=document.getElementById('cdcRg'), ring=document.getElementById('cdcRing'), rs=document.getElementById('cdcRs');
   rt.textContent=cdcMmss(N.left);
   if(g) g.setAttribute('stroke-dashoffset',(CDC_RING*(N.sec?1-N.left/N.sec:1)).toFixed(1));
@@ -620,17 +783,13 @@ function cdcTick(){
 }
 function cdcStepNav(d){
   var x=asCardioCur(); if(!x||!x.cdc||!x.cardio.plan) return;
-  var c=x.cardio, st=x.cdc, i=Math.min(st.i||0,c.segs.length-1), s=c.segs[i];
+  var c=x.cardio, st=x.cdc, i=Math.min(st.i||0,c.segs.length-1), s=c.segs[i], el=Math.min(cdcElapsed(st),Math.round((cardioNum(s&&s.min)||0)*60));
   if(d>0){
     if(s&&s.k==='r'&&!s.fb){ showToast('Note ce bloc de course d\'abord (facile, correct, dur ou pas tenu)'); return; }
     var j=cdcNextIdx(c.segs,i,1); if(j<0) return; st.i=j;
-  } else if(i===0||cdcNextIdx(c.segs,i,-1)<0){
-    // Retour à la séance du programme : seulement tant qu'aucun bloc n'est noté (rien à perdre)
-    if(c.segs.some(function(b){ return !!b.fb; })){ showToast('S&#xE9;ance commenc&#xE9;e&#x202F;: va au bout ou passe le cardio'); return; }
-    delete c.plan; c.segs=[cardioSegDefault('course')]; x.cdc={m:'seche'}; _cdEdit={};
-    asSave(); asRender(); return;
-  } else st.i=cdcNextIdx(c.segs,i,-1);
-  st.t0=Date.now(); st.pz=0; _cdEdit={};
+  } else { var p=cdcNextIdx(c.segs,i,-1); if(p<0) return; _asDir='back'; st.i=p; }
+  // Chaque bloc garde son temps : revenir en arrière par erreur ne remet pas le compteur à zéro
+  st.els=st.els||[]; st.els[i]=el; st.t0=Date.now()-(st.els[st.i]||0)*1000; st.pz=0; _cdEdit={};
   asSave(); asRender();
 }
 function cdcPause(){
@@ -641,9 +800,9 @@ function cdcPause(){
 function cdcSkipCool(){ var x=asCardioCur(); if(!x||!x.cardio.plan) return; asRunSkipCool(true); asCardioDone(); }
 
 // ── 4. Saisie libre : tapis ou dehors, durée / distance / allure en gros, champs tapis ou Strava, effort perçu, douleur ──
-function cdcFld(i,f,lbl,unit,val,mode){
+function cdcFld(i,f,lbl,unit,val,mode,live){
   var id='cdc-'+(i<0?'x':i)+'-'+f;
-  return '<label class="cdc-f" for="'+id+'"><span class="cdc-lab">'+lbl+'</span><span class="cdc-fv"><input id="'+id+'" type="text" inputmode="'+mode+'" autocomplete="off" placeholder="&#x2014;" value="'+(val==null?'':String(Math.round(val*100)/100).replace('.',','))+'" oninput="cdcInput('+i+',\''+f+'\',this.value)">'
+  return '<label class="cdc-f" for="'+id+'"><span class="cdc-lab">'+lbl+'</span><span class="cdc-fv"><input id="'+id+'" type="text" inputmode="'+mode+'" autocomplete="off" placeholder="&#x2014;" value="'+(val==null?'':String(Math.round(val*100)/100).replace('.',','))+'" oninput="cdcInput('+i+',\''+f+'\',this.value)"'+(live?' onchange="asCardioChanged()"':'')+'>'
     +(unit?'<small>'+unit+'</small>':'')+'</span></label>';
 }
 function cdcCalc(id,lbl,val,unit){ return '<div class="cdc-f is-calc"><span class="cdc-lab">'+lbl+'</span><span class="cdc-fv"><b id="'+id+'">'+val+'</b><small>'+unit+'</small></span></div>'; }
@@ -655,7 +814,7 @@ function cdcLibreHtml(x,c,editing){
   h+='<div class="cdc-sfl main">'+cdcFld(0,'min','Dur&#xE9;e','min',s.min,'decimal')
     +(out?cdcFld(-1,'kmM','Distance','km',c.kmM,'decimal'):cdcCalc('cdcKm','Distance',r.km?cardioFr(r.km,2):'&#x2014;','km'))
     +cdcCalc('cdcPace','Allure',cdcPaceTxt(r),'/km')+'</div>';
-  h+='<div class="cdc-lh">'+(out?'Strava':'Tapis')+' <span>facultatif sauf la dur&#xE9;e</span></div><div class="cdc-sfl">'
+  h+='<div class="cdc-lh">'+(out?'Strava':'D&#xE9;tails')+' <span>facultatif</span></div><div class="cdc-sfl">'
     +(out?cdcFld(-1,'dplusM','D&#xE9;nivel&#xE9;','m',c.dplusM,'numeric')+cdcFld(-1,'vmax','Vit. max','km/h',c.vmax,'decimal')
          :cdcFld(0,'kmh','Vitesse','km/h',s.kmh,'decimal')+cdcFld(0,'inc','Pente','%',s.inc,'decimal'))
     +cdcFld(-1,'hr','FC moy.','bpm',c.hr,'numeric')+cdcFld(-1,'hrMax','FC max','bpm',c.hrMax,'numeric')
@@ -667,7 +826,7 @@ function cdcLibreHtml(x,c,editing){
     h+='<button type="button" class="'+(on?(p[0]?'hurt':'on'):'')+'" aria-pressed="'+on+'" onclick="cdcPain(\''+p[0]+'\')">'+p[1]+'</button>'; });
   h+='</div></div>';
   var ok=feel&&r.min>0;
-  h+=cdcFoot((editing?'':cdcSq("cdcPick('')",'back','Retour aux modes'))+'<button type="button" id="cdcSave" class="cdc-cta'+(ok?'':' wait')+'" onclick="asCardioDone()">'+(editing?'Enregistrer la correction':'Enregistrer')+'</button>');
+  h+=cdcFoot(cdcBackSq(editing?'Annuler la correction':'Retour aux modes')+'<button type="button" id="cdcSave" class="cdc-cta'+(ok?'':' wait')+'" onclick="asCardioDone()">'+(editing?'Enregistrer la correction':'Enregistrer')+'</button>');
   return h+'</div>';
 }
 // Dehors : la distance (Strava) est la référence ; la vitesse du palier en est déduite, pour que cardioCalc,
@@ -682,13 +841,14 @@ function cdcInput(i,f,v){
   var c=x.cardio, n=cardioNum(v), val=n==null?null:Math.max(0,n);
   if(i<0) c[f]=val; else if(c.segs[i]) c.segs[i][f]=val;
   if(c.out) cdcSyncOut(c);
-  asSave(); cdcRefresh(x);
+  cdcDirty(x); asSave(); cdcRefresh(x);
 }
 // Mise à jour sans re-rendu (le clavier reste ouvert)
 function cdcRefresh(x){
   var c=x.cardio, r=cardioCalc(c,getProfileBodyWeight()), km=document.getElementById('cdcKm'), pc=document.getElementById('cdcPace'), b=document.getElementById('cdcSave');
   if(km) km.innerHTML=r.km?cardioFr(r.km,2):'&#x2014;';
   if(pc) pc.innerHTML=cdcPaceTxt(r);
+  var sm=document.getElementById('cdcSum'); if(sm) sm.innerHTML=cdcSumHtml(c);
   var editing=AS.pend&&AS.pend.editIdx!=null, feel=c.feel||(editing?(x.sets[AS.pend.editIdx]||{}).feel:null);
   if(b) b.classList.toggle('wait',!(feel&&r.min>0));
 }
@@ -702,14 +862,69 @@ function cdcWhere(out){
   }
   asSave(); asRender();
 }
+function cdcRpeFeel(v){ return v<=3?'facile':v<=6?'ok':'dur'; }
+function cdcDirty(x){ if(x&&x.cdc) x.cdc.dirty=1; } // une saisie a commencé : la croix demande avant de tout effacer
 // Effort perçu 1-10 → le ressenti habituel de la série (1-3 facile · 4-6 correct · 7-10 dur), que asCardioDone exige
 function cdcRpe(v){
   var x=asCardioCur(); if(!x) return;
-  x.cardio.rpe=v; x.cardio.feel=v<=3?'facile':v<=6?'ok':'dur';
-  asSave(); asRender();
+  x.cardio.rpe=v; x.cardio.feel=cdcRpeFeel(v);
+  cdcDirty(x); asSave(); asRender();
 }
 function cdcPain(z){
   var x=asCardioCur(); if(!x) return;
   if(z) x.cardio.pain=z; else delete x.cardio.pain;
+  cdcDirty(x);
   asSave(); asRender();
+}
+
+// ── 5. Autre machine : machine, paliers (− valeur +), résumé, ce que la machine affiche, ressenti. Sert aussi à l'exo
+// rameur et à la correction d'un cardio à plusieurs blocs. Même logique et mêmes champs que le panneau d'origine. ──
+function cdcLen(v){ v=String(v==null?'':v); return Math.max(1,v.replace(/[.,]/g,'').length+(/[.,]/.test(v)?.45:0)); } // largeur du champ en chiffres (la virgule est étroite)
+function cdcStp(i,f,lbl,unit,val){
+  var id='cdc-'+i+'-'+f, v=val==null?'':String(val).replace('.',',');
+  return '<div class="cdc-row"><label for="'+id+'">'+lbl+'</label><div class="cdc-stp"><button type="button" onclick="cdcStepVal('+i+',\''+f+'\',-1)" aria-label="Moins, '+lbl+'">'+cdcIco('minus')+'</button>'
+    +'<span class="cdc-fv"><input id="'+id+'" type="text" inputmode="decimal" autocomplete="off" placeholder="0" value="'+v+'" style="--n:'+cdcLen(v)+'" oninput="this.style.setProperty(\'--n\',cdcLen(this.value));cdcInput('+i+',\''+f+'\',this.value)">'+(unit?'<small>'+unit+'</small>':'')+'</span>'
+    +'<button type="button" onclick="cdcStepVal('+i+',\''+f+'\',1)" aria-label="Plus, '+lbl+'">'+cdcIco('plus')+'</button></div></div>';
+}
+function cdcStepVal(i,f,d){
+  var x=asCardioCur(), s=x&&x.cardio.segs[i]; if(!s) return;
+  var k=f==='kmh'?.5:1, v=Math.max(0,Math.round(((cardioNum(s[f])||0)+d*k)*10)/10), el=document.getElementById('cdc-'+i+'-'+f);
+  if(el){ el.value=String(v).replace('.',','); el.style.setProperty('--n',cdcLen(v)); }
+  cdcInput(i,f,v);
+}
+function cdcSumHtml(c){
+  var t=cardioType(c.type), r=cardioCalc(c,getProfileBodyWeight()), ex=cardioNum(c.kcalM)>0, a=[[cardioFr(r.min,1),'min','Dur&#xE9;e']];
+  if(r.km) a.push([cardioFr(r.km,2),'km','Distance']);
+  if(t.tapis) a.push([r.dplus,'m','D&#xE9;nivel&#xE9;']);
+  a.push([(ex?'':'&#x2248;&#x202F;')+r.kcal,'kcal','Calories']);
+  return a.map(function(q){ return '<div><b>'+q[0]+'<small>'+q[1]+'</small></b><span>'+q[2]+'</span></div>'; }).join('');
+}
+function cdcAutreHtml(x,c,editing){
+  var t=cardioType(c.type), feel=c.feel||(editing?(x.sets[AS.pend.editIdx]||{}).feel:null), r=cardioCalc(c,getProfileBodyWeight()), many=c.segs.length>1;
+  var ord=['escalier','velo','rameur','elliptique','marche','course'];
+  var h='<div class="cdc cdc--autre"><div class="cdc-mid"><div class="cdc-mach" role="group" aria-label="Machine">';
+  ord.forEach(function(id){ var m=cardioType(id), on=id===c.type;
+    h+='<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="cdcMach(\''+id+'\')">'+cdcIco(id)+'<span>'+(m.tapis?m.name.replace(' tapis',''):m.name)+'</span></button>'; });
+  h+='</div><div class="cdc-pals">';
+  c.segs.forEach(function(s,i){
+    h+='<div class="cdc-pal">';
+    if(many) h+='<div class="cdc-pal-h"><span>'+(s.k?RUN_BLOCK_LBL[s.k]:'Palier '+(i+1))+'</span><button type="button" onclick="cdcDelSeg('+i+')" aria-label="Retirer le palier '+(i+1)+'">'+cdcIco('x')+'</button></div>';
+    h+=cdcStp(i,'min','Dur&#xE9;e','min',s.min)+(t.tapis?cdcStp(i,'kmh','Vitesse','km/h',s.kmh)+cdcStp(i,'inc','Pente','%',s.inc):cdcStp(i,'lvl',t.lvl,'',s.lvl))+'</div>';
+  });
+  h+='</div><div class="cdc-acts"><button type="button" onclick="cdcAddSeg()">Ajouter un palier</button>'+(!editing&&!cdcSolo()&&x.key!=='cardio_liss'?'<button type="button" onclick="asSkipExo()">Passer le cardio</button>':'')+'</div>';
+  h+='<div class="cdc-sum" id="cdcSum">'+cdcSumHtml(c)+'</div><div class="cdc-mus">'+cardioMusTxt(c.type)+'</div>';
+  h+='<div class="cdc-lh">Affich&#xE9; par la machine <span>facultatif</span></div><div class="cdc-sfl'+(t.tapis?' two':'')+'">'+cdcFld(-1,'kcalM','Calories','kcal',c.kcalM,'numeric')
+    +cdcFld(-1,'hr','FC moy.','bpm',c.hr,'numeric')+(t.tapis?'':cdcFld(-1,'kmM','Distance','km',c.kmM,'decimal'))+'</div>';
+  h+='<div class="cdc-lh">Ressenti</div><div class="cdc-feel three cd-feels" role="group" aria-label="Ressenti">'+CARDIO_FEELS.map(function(f){
+    return '<button type="button" class="cdc-bf f-'+f.v+(feel===f.v?' on':'')+'" aria-pressed="'+(feel===f.v)+'" onclick="cdcFeel(\''+f.v+'\')">'+f.lbl+'</button>'; }).join('')+'</div>';
+  h+='</div>';
+  h+=cdcFoot(cdcBackSq(editing?'Annuler la correction':'')+'<button type="button" id="cdcSave" class="cdc-cta'+(feel&&r.min>0?'':' wait')+'" onclick="asCardioDone()">'+(editing?'Enregistrer la correction':'Enregistrer')+'</button>');
+  return h+'</div>';
+}
+function cdcMach(id){ asCardioType(id); }
+function cdcFeel(v){ var x=asCardioCur(); cdcDirty(x); asCardioFeel(v); }
+function cdcDelSeg(i){ var x=asCardioCur(); cdcDirty(x); asCardioDelSeg(i); }
+function cdcAddSeg(){
+  var x=asCardioCur(); if(!x) return; cdcDirty(x); asCardioAddSeg();
+  var el=document.getElementById('cdc-'+(x.cardio.segs.length-1)+'-min'), p=el&&el.closest&&el.closest('.cdc-pal'); if(p&&p.scrollIntoView) p.scrollIntoView({block:'nearest',behavior:'smooth'});
 }
