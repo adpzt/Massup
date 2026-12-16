@@ -186,6 +186,15 @@ function cardioLogHasRun(l){
     return x.cardio&&x.cardio.type==='course'&&(x.sets||[]).length>0;
   });
 }
+// Rien que du cardio (r2, Adrien : « la séance cardio s'appelle juste Séance ») : elle s'appelle Cardio partout.
+// Formulaire « ça comptait cardio » sans rien d'autre coché : aucune séance, l.cardio seul.
+function cardioOnlyExos(list){ var d=(list||[]).filter(function(x){ return (x.sets||[]).length; }); if(!d.length) d=list||[]; return d.length>0&&d.every(function(x){ return !!x.cardio||exoIsCardio(x.key); }); }
+function cardioOnlyLog(l){
+  if(!l||l.sport) return false;
+  var ss=l.sessions||[];
+  if(ss.some(function(s){ return s.indexOf('exo:')!==0||!exoIsCardio(s.slice(4)); })) return false;
+  return l.live&&(l.live.exos||[]).length?cardioOnlyExos(l.live.exos):ss.length>0||!!l.cardio;
+}
 // Texte brut pour l'export Excel (les libellés de l'app sont en entités HTML)
 function cardioPlain(s){ return String(s||'').replace(/&#x([0-9A-Fa-f]+);/g,function(m,h){ return String.fromCodePoint(parseInt(h,16)); }); }
 // Lignes « Course & sports » de l'export coach (mêmes 17 colonnes que les sorties sport.js)

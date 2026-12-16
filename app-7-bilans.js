@@ -1066,7 +1066,7 @@ function wrRender(){
         var plan;
         if(e.early&&e.early>=e.soft&&e.early>=e.hard){
           plan=e.early+' &#xE9;chec'+(e.early>1?'s':'')+' en s&#xE9;rie 1 ou 2. Le plan&#x202F;: '+(e.w?'&#xE0; <strong>'+e.w+' '+e.u+'</strong>, ':'')
-            +'S1 &#xE0; OK (2-3 reps en r&#xE9;serve), S2 &#xE0; DUR (1 en r&#xE9;serve), le max seulement sur la derni&#xE8;re. S1 encore &#xE0; l\'&#xE9;chec sous '+(e.reps||'la cible')+(e.reps?' reps':'')+' &#x2192; un cran en dessous.';
+            +'S1 &#xE0; OK (3 reps en r&#xE9;serve), S2 &#xE0; DUR (1 ou 2 en r&#xE9;serve), le max seulement sur la derni&#xE8;re. S1 encore &#xE0; l\'&#xE9;chec sous '+(e.reps||'la cible')+(e.reps?' reps':'')+' &#x2192; un cran en dessous.';
         } else if(e.soft>e.hard){
           plan=e.soft+' s&#xE9;rie'+(e.soft>1?'s':'')+' pos&#xE9;e'+(e.soft>1?'s':'')+' entre la cible et l\'&#xE9;chec. Le plan&#x202F;: '
             +(e.w?'&#xE0; <strong>'+e.w+' '+e.u+'</strong>, ':'')+'chaque s&#xE9;rie atteint au moins <strong>'+(e.reps||'la cible')+(e.reps?' reps':'')+'</strong> (bas de fourchette)&#x202F;; s\'arr&#xEA;ter avant sans &#xE9;chec, c\'est laisser des reps. Si &#xE7;a cale encore 2 s&#xE9;ances &#x2192; un cran en dessous et tu remplis.';
@@ -1573,7 +1573,7 @@ function pvSnapshot(){
       if(sid.indexOf('autre:')===0){ names.push(sid.slice(6)); return; }
       var sd=DATA.find(function(x){return x.id===sid;}); if(sd) names.push(pvDecode(sd.name));
     });
-    var s={n:names.join(' + ')||'À la carte',t:pvLogType(l),note:liveLogNote20(l),
+    var s={n:names.join(' + ')||(cardioOnlyLog(l)?'Cardio':'À la carte'),t:pvLogType(l),note:liveLogNote20(l),
       dur:l.duration_min||null,time:l.time||'',ctx:(l.live&&l.live.context)||null,rep:(l.live&&l.live.reprise)||null,ex:[]};
     if(l.live&&l.live.exos) l.live.exos.forEach(function(x){
       if(!(x.sets&&x.sets.length)) return;

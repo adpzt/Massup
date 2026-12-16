@@ -197,12 +197,13 @@ var DATA = [
     // Charge = DISQUES PAR CÔTÉ, barre à vide NON comptée (poids de la barre à confirmer par Adrien à sa salle).
     {key:"dev_incline_smith",bonus:true,name:"Développé Incliné Smith",poids:15,unite:"kg/côté",serie:"4×8",rest:150,bless:"Barre = prise en pronation : mains juste plus larges que les épaules, poignets droits (pas cassés en arrière). Stop à la moindre gêne au poignet.",cue:"Banc à 30°, la barre descend sur le HAUT des pecs (sous la clavicule), pas sur le cou — coudes à 45°.",tips:["Charge notée = disques PAR CÔTÉ, sans la barre.","Règle le banc pour que la barre touche le haut des pecs, crochets de sécurité juste au-dessus de ta poitrine.","Descente 2-3 s, petite pause en bas, pousse sans verrouiller les coudes."],errs:["Banc trop incliné = épaules, pas pecs.","Ne pas rebondir sur la poitrine.","Ne pas décoller les fesses du banc."]},
     // ⭐ transférée au dev_incline le 01/08 (insertion haute des pecs = SA priorité pecs) — chest press reste un pilier.
-    {key:"chestpress_v",name:"Chest Press Vertical",poids:40,unite:"kg",serie:"4×8",rest:150,cue:"Serre les pecs pour rapprocher les bras.",tips:["Dos bien collé au dossier, pecs sortis.","Expire en poussant, inspire en descendant.","Mouvement contrôlé à la descente."],errs:["Ne pas décoller le dos du dossier.","Ne pas verrouiller les coudes en haut."],img:"chestpress"},
+    // 16/12/2026 (décision Adrien) : 4 → 3 séries — souvent en fin de bloc pecs, les reps chutaient ; fourchette 8-10 inchangée.
+    {key:"chestpress_v",name:"Chest Press Vertical",poids:40,unite:"kg",serie:"3×8",rest:150,cue:"Serre les pecs pour rapprocher les bras.",tips:["Dos bien collé au dossier, pecs sortis.","Expire en poussant, inspire en descendant.","Mouvement contrôlé à la descente."],errs:["Ne pas décoller le dos du dossier.","Ne pas verrouiller les coudes en haut."],img:"chestpress"},
     {key:"pecdeck",name:"Pec Deck",poids:34,unite:"kg",serie:"4×10",rest:120,cue:"Imagine écraser quelque chose entre tes pecs.",tips:["Poitrine sortie tout au long.","Aller-retour lent, pas de rebond.","Contraction maximale en fermeture."],errs:["Ne pas aller trop vite.","Ne pas laisser les épaules monter."],img:"pecdeck"},
     // 15/08/2026 (décision Adrien) : 6 kg · 4×15 — il redescend d'un cran pour remplir des
     // séries longues propres (11/14 séries sous la cible à 8 kg = charge trop haute, verdict du
     // 14/08 enfin acté). 15 reps = format métabolique → repos 75 s. Retour à 8 kg quand 4×15 passe.
-    {key:"elev_lat",imp:true,name:"Élévation Latérale",poids:8,unite:"kg/main",serie:"4×10",rest:120,cue:"Coudes qui mènent, stop à hauteur d'épaule, descente en 3 s.",tips:["8 kg · 8 à 12 reps (01/11) : +1 rep par séance, la hausse vient à 4×12 propres — garde 1 rep en réserve avant la dernière série.","Bras légèrement fléchi tout au long, contrôle la descente (3s).","Monter jusqu'à la hauteur des épaules."],errs:["Ne pas balancer le buste.","Ne pas hausser les épaules."],img:"lateralraise"},
+    {key:"elev_lat",imp:true,name:"Élévation Latérale",poids:8,unite:"kg/main",serie:"4×10",rest:120,cue:"Coudes qui mènent, stop à hauteur d'épaule, descente en 3 s.",tips:["8 kg · 8 à 12 reps (01/11) : +1 rep par séance, la hausse vient à 4×12 propres — garde 1 ou 2 reps en réserve avant la dernière série.","Bras légèrement fléchi tout au long, contrôle la descente (3s).","Monter jusqu'à la hauteur des épaules."],errs:["Ne pas balancer le buste.","Ne pas hausser les épaules."],img:"lateralraise"},
     {key:"triceps_corde",imp:true,name:"Triceps Poulie Corde",poids:16,unite:"kg",serie:"4×10",rest:120,cue:"Écarte la corde en bas pour finir la contraction.",tips:["Coudes collés au corps, immobiles.","Sépare la corde en bas.","Contrôle lent à la remontée."],errs:["Ne pas laisser les coudes s'écarter.","Ne pas utiliser le dos."],img:"tricepscable"},
     // cable_fly ajouté le 01/08/2026 : tension continue = idéal pour la connexion pecs (Adrien ne « sent » pas l'incliné)
     {key:"cable_fly",bonus:true,name:"Écarté Poulie Vis-à-vis",poids:9,unite:"kg/côté",serie:"3×12",rest:120,bless:"Poignées simples, poignets dans l'axe du bras — RAS.",cue:"Bras semi-tendus, ramène les poignées devant toi comme pour applaudir, serre les pecs 1s.",tips:["Tension continue du câble : l'exo parfait pour ENFIN sentir tes pecs travailler.","Un pied devant, buste légèrement penché, gainé.","Ouvre grand en arrière (étirement), ferme en serrant fort."],errs:["Ne pas plier/déplier les coudes pendant le mouvement.","Ne pas prendre lourd au point de balancer le corps."],img:"cablefly"},
@@ -237,7 +238,7 @@ var DATA = [
     // Lecture coach : 3 patterns de tirage (vertical / horizontal bilatéral / horizontal uni),
     // 2 biceps en prise neutre (croisé = brachial · incliné neutre = longue portion étirée),
     // Face Pull posture. Volume Dos ≈ 13,5 · Biceps ≈ 14 : identique à l'ancien PULL.
-    {key:"tirage_vert",imp:true,name:"Tirage Vertical (Dos)",poids:40,unite:"kg",serie:"4×8",rest:150,bless:"Barre OK — testé sans douleur (validé 01/08). Si ça tire un jour, repasse au triangle / poignée V.",cue:"Pecs vers le haut, omoplates se resserrent à la descente.",tips:["Barre validée : prise à peine plus large que les épaules.","Dos fixe, pas de balancement.","Tirer les coudes vers les hanches."],errs:["Ne jamais tirer derrière la nuque.","Ne pas balancer avec le corps."],img:"latpulldown"},
+    {key:"tirage_vert",imp:true,name:"Tirage Vertical (Dos)",poids:40,unite:"kg",serie:"4×8",rest:150,bless:"Barre OK, testée sans douleur. Si ça tire un jour, repasse au triangle / poignée V.",cue:"Pecs vers le haut, omoplates se resserrent à la descente.",tips:["Barre validée : prise à peine plus large que les épaules.","Dos fixe, pas de balancement.","Tirer les coudes vers les hanches."],errs:["Ne jamais tirer derrière la nuque.","Ne pas balancer avec le corps."],img:"latpulldown"},
     {key:"rowing_pb",name:"Rowing Poulie Basse (Triangle)",poids:36,unite:"kg",serie:"4×8",rest:150,bless:"Le triangle = prise neutre, parfait pour ton poignet. On garde tel quel.",cue:"Tire les coudes vers les hanches.",tips:["Dos et épaules droits.","Omoplates resserrées à chaque rep.","Descente lente pour étirer le dos."],errs:["Ne pas arrondir le dos.","Ne pas balancer le buste."],img:"seatedrow"},
     // rowing_uni repassé PRINCIPAL le 15/08 (refonte Adrien) — le G/D séparé traque l'asymétrie.
     // 19/11/2026 : repassé en BONUS (Adrien : doublon du rowing triangle, même tirage horizontal) ; remplacé par rowing_appui.
@@ -256,7 +257,7 @@ var DATA = [
     {key:"face_pull",imp:true,name:"Face Pull",poids:18,unite:"kg",serie:"3×15",rest:90,bless:"Corde en prise neutre : aucun souci pour le poignet, on garde.",cue:"Tire la corde vers le visage, coudes hauts, écarte les mains en fin de mouvement.",tips:["Coudes à hauteur des épaules ou plus haut.","Sépare bien la corde au niveau du visage.","Mouvement contrôlé, sans balancer le buste."],errs:["Ne pas prendre trop lourd au point de reculer le buste.","Ne pas laisser tomber les coudes vers le bas."],img:"facepull"},
     // ── Bonus (refonte 15/08 : les ex-principaux restent dispo, historique intact) ──
     // 29/11 (Adrien) : rowing appui pectoral repassé en BONUS — dos = tirage vertical + rowing triangle.
-    {key:"rowing_appui",bonus:true,name:"Rowing Machine (appui pectoral)",poids:35,unite:"kg",serie:"4×10",rest:150,bless:"Poignées neutres, poitrine collée au support : zéro stress pour le poignet.",cue:"Poitrine plaquée au pad — seuls tes coudes reculent, omoplates serrées 1s en fin de tirage.",tips:["Bonus depuis le 29/11 (Adrien : tirage + rowing triangle en principaux) : à prendre si le triangle est pris ou pour un 3e tirage.","Poitrine collée au support du début à la fin.","Tire les coudes vers l'arrière, sans hausser les épaules."],errs:["Ne pas décoller la poitrine du support.","Ne pas raccourcir l'amplitude en fin de série."],img:"isorow"},
+    {key:"rowing_appui",bonus:true,name:"Rowing Machine (appui pectoral)",poids:35,unite:"kg",serie:"4×10",rest:150,bless:"Poignées neutres, poitrine collée au support : zéro stress pour le poignet.",cue:"Poitrine plaquée au pad — seuls tes coudes reculent, omoplates serrées 1s en fin de tirage.",tips:["À prendre si le triangle est occupé, ou pour un 3e tirage.","Poitrine collée au support du début à la fin.","Tire les coudes vers l'arrière, sans hausser les épaules."],errs:["Ne pas décoller la poitrine du support.","Ne pas raccourcir l'amplitude en fin de série."],img:"isorow"},
     {key:"curl_marteau_croise",bonus:true,name:"Curl Marteau Croisé",poids:10,unite:"kg",serie:"4×10/bras",rest:120,uni:true,bless:"Prise marteau = neutre : aucun stress pour ton poignet.",cue:"Comme le marteau, mais l\'haltère monte en DIAGONALE vers l\'épaule opposée — un bras après l\'autre.",tips:["Commence toujours par le bras GAUCHE (ton côté le plus dur) — c\'est lui qui décide de la charge.","Ton biceps principal : le brachial épaissit le bras vu de côté.","Coude collé au corps : seul l\'avant-bras traverse devant le buste."],errs:["Ne pas tourner le buste pour aider.","Ne pas laisser le coude partir vers l\'avant."],img:"hammercurl"},
     {key:"curl_corde",bonus:true,name:"Curl Corde Basse (neutre)",poids:12,unite:"kg",serie:"4×10",rest:120,bless:"Alternative au curl marteau : même prise (paumes face à face), mais la poulie garde la tension tout le long — utile si les haltères sont pris.",cue:"Paumes face à face sur la corde, monte sans tourner les poignets.",tips:["Coudes fixes contre les côtes.","Serre la corde fort, poignets verrouillés dans l'axe.","Descente lente (3s), garde la tension."],errs:["Ne pas tourner les paumes vers le haut (supination).","Ne pas avancer les coudes."],img:"ropecurl"},
     // Élévation latérale RETIRÉE de PULL (04/08, décision Adrien — doublon jugé inutile) :
@@ -478,13 +479,20 @@ var WARMUP = {
   ]}
 };
 
+// Les textes ci-dessus sont sans accents : remis à l'affichage dans le design Premium (Graphite reste tel quel)
+function dacAccents(t){
+  return [[/\bepaule/g,"épaule"],[/\bEtirement/g,"Étirement"],[/\betirement/g,"étirement"],[/arriere/g,"arrière"],[/croisee/g,"croisée"],[/tendu croise\b/g,"tendu croisé"],
+    [/chaque cote\b/g,"chaque côté"],[/\bserie/g,"série"],[/ a poids leger/g," à poids léger"],[/\becartes/g,"écartés"],[/\brelache/g,"relâche"],[/ x 15/g," × 15"],[/(\d)(s|kg)\b/g,"$1\u00A0$2"]]
+    .reduce(function(s,r){ return s.replace(r[0],r[1]); },t);
+}
 function buildWarmup(sid,t){
   var w=WARMUP[t]; if(!w) return "";
+  var A=(typeof dacOn==='function'&&dacOn())?dacAccents:String;
   var steps=w.steps.map(function(s){
     return "<div class=\"warmup-step\"><div class=\"ws-num\">"+s.n+"</div>"
-      +"<div class=\"ws-content\"><div class=\"ws-title\">"+s.title+"</div>"
-      +"<div class=\"ws-detail\">"+s.detail+"</div>"
-      +"<div class=\"ws-time\">"+s.time+"</div></div></div>";
+      +"<div class=\"ws-content\"><div class=\"ws-title\">"+A(s.title)+"</div>"
+      +"<div class=\"ws-detail\">"+A(s.detail)+"</div>"
+      +"<div class=\"ws-time\">"+A(s.time)+"</div></div></div>";
   }).join("");
   return "<button class=\"warmup-btn\" id=\"wubtn-"+sid+"\" onclick=\"toggleWarmup('"+sid+"')\">"
     // DA « Courant » (16/12) : « Échauffement » + « 5 min · 4 mouvements » ; Actuel inchangé (page reconstruite à chaque bascule)

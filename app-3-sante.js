@@ -751,6 +751,7 @@ function openSettings(){
   renderDAPick();
   try{ renderRankPauses(); }catch(e){}
   renderReminderSettings();
+  setPremiumSync();
   document.getElementById('settingsModal').classList.add('open');
 }
 // 16/12 (Adrien) : DA « Courant » validée — bascule Actuel / Courant, propre à l'appareil (localStorage, pas DB).
@@ -760,6 +761,7 @@ function setDA(v){
   try{ localStorage.setItem('massup_da',v==='courant'?'courant':'actuel'); }catch(e){ showToast('\u26A0\uFE0F Réglage du design non enregistré'); }
   if(typeof applyDA==='function') applyDA(); else document.documentElement.classList.toggle('da-courant',v==='courant');
   renderDAPick();
+  try{ renderSettingsSeason(); renderReminderSettings(); setPremiumSync(); if(_currentView==='progression'){ renderMuscleVolume(); renderWeightChart(); renderCal(); } }catch(e){ console.warn('setDA Réglages',e); }
   try{ if(typeof BILAN!=='undefined') BILAN.render(); }catch(e){ console.warn('setDA render',e); }
 }
 function closeSettings(){ document.getElementById('settingsModal').classList.remove('open'); }
@@ -784,6 +786,63 @@ function saveSettings(){
   renderDashboard();
   try{ renderGymGreet(); }catch(e){}
   showToast('\u2705 Profil sauvegardé');
+}
+// ── Réglages, design Premium (r2) : mêmes champs et mêmes fonctions ; seuls la mise en page, les interrupteurs et le Gel sont propres à Premium ──
+var SET_GEL={open:false,type:'vacances',from:'',to:''};
+function setPremiumSync(){
+  var b=document.getElementById('setSave'); if(b) b.disabled=true;
+  var wg=document.getElementById('settingsWeekGoal'), w=document.getElementById('setWeekGoal');
+  if(wg&&w) w.innerHTML=[].map.call(wg.options,function(o){ return '<button type="button" class="'+(o.value===wg.value?'on':'')+'" aria-pressed="'+(o.value===wg.value)+'" onclick="setWeekGoalPick(\''+o.value+'\')">'+o.value+'</button>'; }).join('');
+  setGelRender();
+}
+function setWeekGoalPick(v){ document.getElementById('settingsWeekGoal').value=v; setPremiumSync(); setDirty(); }
+function setDirty(){ var b=document.getElementById('setSave'); if(b) b.disabled=false; }
+// Gel des jours : liste, ajout (addRankPause, par les champs du panneau Mode gel) et retrait annulable
+function setGelRender(){
+  var el=document.getElementById('setGel'); if(!el) return;
+  var ps=((DB.rank&&DB.rank.pauses)||[]), today=todayStr(), G=SET_GEL;
+  var rows=ps.map(function(p,i){ return {p:p,i:i}; }).sort(function(a,b){ return b.p.start.localeCompare(a.p.start); });
+  var h=rows.map(function(r){ var p=r.p, now=p.start<=today&&today<=p.end;
+    return '<div class="set-r'+(p.end<today?' is-past':'')+'"><span class="set-n">'+(p.type==='blessure'?'Blessure':'Vacances')+'<small>'+dacGelSpan(p)+(p.start.slice(0,4)!==today.slice(0,4)?' '+p.start.slice(0,4):'')+(now?' · en cours':'')+'</small></span>'
+      +'<button type="button" class="set-rm" onclick="setGelDel('+r.i+')" aria-label="Retirer ce gel">'+dacIco('x')+'</button></div>'; }).join('');
+  if(G.open) h+='<div class="set-gel"><div class="set-2"><label><span>Du</span><input type="date" id="setGelFrom" value="'+(G.from||today)+'" onchange="SET_GEL.from=this.value;if(SET_GEL.to&&SET_GEL.to<this.value||!SET_GEL.to){SET_GEL.to=this.value;document.getElementById(\'setGelTo\').value=this.value;}"></label><label><span>Au</span><input type="date" id="setGelTo" value="'+(G.to||G.from||today)+'" onchange="SET_GEL.to=this.value"></label></div>'
+    +'<div class="dac-seg set-seg">'+[['vacances','Vacances'],['blessure','Blessure']].map(function(m){ return '<button type="button" class="'+(G.type===m[0]?'on':'')+'" aria-pressed="'+(G.type===m[0])+'" onclick="SET_GEL.type=\''+m[0]+'\';setGelRender()">'+m[1]+'</button>'; }).join('')+'</div>'
+    +'<div class="set-2"><button type="button" class="set-btn" onclick="SET_GEL.open=false;setGelRender()">Annuler</button><button type="button" class="set-btn set-btn--ok" onclick="setGelAdd()">Geler ces jours</button></div></div>';
+  else h+='<button type="button" class="set-r set-act" onclick="SET_GEL.open=true;setGelRender()">'+dacIco('plus')+'Geler des jours</button>';
+  el.innerHTML=h;
+}
+function setGelAdd(){
+  var f=document.getElementById('setGelFrom'), to=document.getElementById('setGelTo'), rt=document.getElementById('rpType'), rs=document.getElementById('rpStart'), re=document.getElementById('rpEnd');
+  if(!f||!to||!rs||!re){ showToast('Gel indisponible'); return; }
+  if(rt) rt.value=SET_GEL.type==='blessure'?'blessure':'vacances';
+  rs.value=f.value; re.value=to.value;
+  addRankPause();
+  if(rs.value===''){ SET_GEL={open:false,type:'vacances',from:'',to:''}; setGelRender(); } // champs vidés = période enregistrée
+}
+function setGelDel(i){
+  var ps=(DB.rank&&DB.rank.pauses)||[], p=ps[i]; if(!p) return;
+  ps.splice(i,1); saveDB(); setGelRender(); try{ renderCal(); }catch(e){ console.warn('[MASSUP] gel retiré, calendrier :',e); }
+  showToast('Gel retiré',function(){ DB.rank.pauses.push(p); DB.rank.pauses.sort(function(a,b){return a.start.localeCompare(b.start);}); saveDB(); setGelRender(); try{ renderCal(); }catch(e){ console.warn('[MASSUP] gel remis, calendrier :',e); } });
+}
+// Rappels : un interrupteur par rappel, ses heures dessous quand il est allumé (mêmes fonctions que l'ancien panneau)
+function setRemindersHtml(r,perm){
+  var sw=function(lbl,on,act,sub){ return '<label class="set-r"><span class="set-n">'+lbl+(sub?'<small>'+sub+'</small>':'')+'</span><input type="checkbox" class="set-sw" '+(on?'checked':'')+' onchange="'+act+'"></label>'; };
+  var tm=function(lbl,v,act){ return '<label class="set-r set-sub"><span class="set-n">'+lbl+'</span><input type="time" class="set-time" value="'+v+'" onchange="'+act+'"></label>'; };
+  var clk=function(lbl,k,d){ return tm(lbl,reminderTimeValue(r[k],d),"setReminderClock('"+k+"',this.value)"); };
+  var h=sw('Activer les rappels',r.enabled,'toggleReminders(this.checked)'); if(!r.enabled) return h;
+  var ps=_pushState&&_pushState.state, st='', btn='';
+  if(perm==='unsupported') st='Notifications non gérées par ce navigateur';
+  else if(perm==='denied') st='Bloquées : à réactiver dans Réglages iOS › MASSUP';
+  else if(!isStandaloneWebApp()&&/iPhone|iPad|iPod/i.test(navigator.userAgent)) st='Ouvre l’app depuis l’écran d’accueil pour les recevoir';
+  else { var ok=perm==='granted'&&ps!=='lost'; st=ok?'Actives sur cet iPhone':perm==='granted'?'Abonnement perdu : réactive-les':'Pas encore activées';
+    btn='<button type="button" class="set-btn" onclick="enablePushNotifications()">'+(ok?'Actualiser':'Activer')+'</button>'+(perm==='granted'?'<button type="button" class="set-btn" onclick="disablePushNotifications()">Couper</button>':''); }
+  h+='<div class="set-r"><span class="set-n">Notifications<small>'+st+'</small></span>'+btn+'</div>';
+  h+='<div class="set-rem">'+sw('Boire de l’eau',r.hydrationEnabled,"setReminderFlag('hydrationEnabled',this.checked)")
+    +'<div class="set-6 set-sub">'+r.hydrationTimes.map(function(t,i){ return '<input type="time" class="set-time" aria-label="Heure du rappel eau '+(i+1)+'" value="'+reminderTimeValue(t,['08:30','11:00','14:30','17:00','19:00','21:00'][i]||'08:30')+'" onchange="setHydrationTime('+i+',this.value)">'; }).join('')+'</div></div>';
+  h+='<div class="set-rem">'+sw('Séance du jour',r.workoutEnabled,"setReminderFlag('workoutEnabled',this.checked)")+clk('Proposition','workoutNoonTime','12:00')+clk('Relance si pas commencée','workoutEveningTime','18:00')+'</div>';
+  h+='<div class="set-rem">'+sw('Noter le sommeil',r.sleepLogEnabled,"setReminderFlag('sleepLogEnabled',this.checked)")+clk('Le matin','sleepLogTime','08:30')+'</div>';
+  h+='<div class="set-rem">'+sw('Coucher',r.bedtimeEnabled,"setReminderFlag('bedtimeEnabled',this.checked)")+clk('Heure','bedtimeTime','23:30')+'</div>';
+  return h;
 }
 // ══════════════════════════════════════════════════
 // RAPPELS (notifications séance + shaker + inactivité)
@@ -1005,6 +1064,7 @@ function renderReminderSettings(){
   initReminders();
   var r=DB.reminders;
   var perm=notifSupported()?Notification.permission:'unsupported';
+  if(dacOn()){ el.innerHTML=setRemindersHtml(r,perm); return; }
   var html='';
   html+='<label class="rem-toggle"><input type="checkbox" '+(r.enabled?'checked':'')+' onchange="toggleReminders(this.checked)"> Activer les rappels</label>';
   if(r.enabled){
@@ -1621,6 +1681,7 @@ function exportCoachDossier(opts){
   function e1rm(w,reps){ return (w>0&&reps>0&&reps<=20)?w*(1+reps/30):null; }
   function sessionLabel(l){
     if(l.sport) return l.sport==='course'?'Course':'Autre sport';
+    if(cardioOnlyLog(l)) return 'Cardio';
     var names=[], exoOnly=true;
     (l.sessions||[]).forEach(function(sid){
       if(sid.indexOf('exo:')===0) return;
@@ -1683,7 +1744,7 @@ function exportCoachDossier(opts){
     ['Nutrition','Depuis le 02/11/2026 : totaux du jour notés dans Yazio (via l\'app Santé), onglet « Nutrition ». Un jour absent = rien noté dans Yazio ce jour-là (Adrien ne l\'a pas utilisé tous les jours avant fin octobre 2026). Objectifs : 3 000 kcal depuis le 06/11 (avant : 2 900 kcal) ; glucides 400 g et protéines 160 g depuis le 29/11 (410 g et 150 g du 06/11 au 28/11, 360 g avant) ; lipides 75 g max dès le 01/12 (85 avant). Les recettes du module nutrition de l\'app ne sont pas exportées. Onglets : « Nutrition » (jour par jour : macros, % des kcal, g/kg, micros dont calcium), « Nutrition semaines » (moyennes, jours au-dessus des seuils, créatine / plats maison / vitamine D3 / collagène DÉCLARÉS à la semaine) et « Nutrition synthèse » (7 / 15 / 30 / 90 jours / tout, semaine vs week-end). Une journée « envoyée en cours de journée » est incomplète : exclue des moyennes. Calcium et potassium : Yazio ne les connaît que pour une partie des aliments, le total est sous-estimé.'],
     ['Charges','En kg. Haltères : kg par main (« kg/main », « kg/côté »). Exos au poids du corps ou en temps : la « charge » est l\'objectif (reps, s, min).'],
     ['Assistance','Traction assistée et Dips assistée : la charge est l\'ASSISTANCE de la machine → moins = plus fort (colonne « Assistance (moins = mieux) »).'],
-    ['Ressenti','Par série : facile = 4 reps ou plus en réserve · ok = 2-3 en réserve · dur = 1 en réserve · echec = plus une seule possible. Un raté se lit dans « Écart cible » < 0.'],
+    ['Ressenti','Par série : facile = 4 reps ou plus en réserve · ok = 3 en réserve · dur = 1 ou 2 en réserve · echec = 0 (plus une seule possible). Un raté se lit dans « Écart cible » < 0.'],
     ['Système de charge (28/10/2026)','Même charge sur toutes les séries, 1-2 séries d\'échauffement non comptées. Chaque exo a une fourchette (ex. 8-10). Consigne par série : série 1 = ok, séries intermédiaires = dur, dernière = echec (max de reps) ; à charge égale, la fatigue fait passer de ok à dur. La charge monte d\'un cran quand TOUTES les séries atteignent le haut de la fourchette (ex. 10-10-10-11 en 8-10) sans échec en série 1 ni 2 ; série 1 en échec sous le bas = charge trop lourde. « Cible » = bas de la fourchette. Indicateur clé : % de séries 1 en échec (cible < 10 %).'],
     ['Note /20','Note de séance calculée par l\'app sur l\'exécution des exos principaux (séries faites, reps vs cible, charge vs référence). Note /5 = même chose par exercice. Depuis le 28/10/2026 : seule la série 1 en échec coûte (exo plafonné à 4/5) ; la dernière série, menée au max, compte pleine. Les notes /20 déjà enregistrées ne changent jamais.'],
     ['Note de semaine','Note de l\'app : assiduité, exécution, objectifs hebdo de l\'app (dont des objectifs non sportifs) et pas. Pour le sport seul, lire « Exécution moyenne ».'],
