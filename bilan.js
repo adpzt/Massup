@@ -578,10 +578,10 @@ var BILAN=(function(){
       // 16/12 (Adrien) : Shaker (créatine, collagène, lait : pas de compteur « shaker ») · Nourriture · Soin · Courir
       var by={}; rows.forEach(function(r){ by[r[0]]=r; });
       var grp=function(ico,n,h){ return '<div class="bl-grp"><span class="bl-obj__e" aria-hidden="true">'+ico+'</span><span class="bl-grp__n">'+n+'</span></div><div class="bl-kids">'+h+'</div>'; };
-      var rn=function(k,e,l,n){ var r=by[k]||[k,e,l,nutWeekCount(k,mon),nutTapMax(k),true]; r=r.slice(); if(n) r[2]=n; return one(r); };
+      var rn=function(k,e,l,n){ var r=by[k]||[k,e,l,nutWeekCount(k,mon),nutTapMax(k),true]; r=r.slice(); if(e) r[1]=e; if(n) r[2]=n; return one(r); };
       list=grp('🥤','Shaker',creaRow(mon)+shakerSubHtml(mon,'colla')+shakerSubHtml(mon,'lait'))
-        +grp('🍽️','Nourriture',rn('maison')+shakerSubHtml(mon,'kiwi')+rn('vitd','☀️','Vitamine D3','Huile (vitamine D3)'))
-        +grp('🧖','Soin',rn('skinM','☀️','Skincare matin')+rn('skinS','🌙','Skincare soir')+curaRow()+rn('dents','🪥','Brossage de dents')+rn('taie','🛏️','Taie d’oreiller')+rn('zinc'))
+        +grp('🍽️','Nourriture',rn('maison')+shakerSubHtml(mon,'kiwi')+rn('vitd','🫒','Vitamine D3','Huile (vitamine D3)'))
+        +grp('🧖','Soin',rn('dents','🪥','Brossage de dents')+rn('skinM','☀️','Skincare matin')+rn('skinS','🌙','Skincare soir')+curaRow()+rn('zinc')+rn('taie','🛏️','Taie d’oreiller')) // ordre d'Adrien (16/12) : la taie en dernier (1 par semaine)
         +rows.filter(function(r){ return ['maison','zinc','vitd','shaker'].indexOf(r[0])<0; }).map(one).join('');
     } else list=creaRow(mon)+rows.map(one).join('');
     return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'<div id="blObj">'+creaHtml()+list+'</div></section>';
