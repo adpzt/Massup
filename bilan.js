@@ -21,7 +21,7 @@ var BILAN=(function(){
   var NEWS=[
     {id:'2026-12-16d',t:'Skincare matin et soir (16 décembre)',items:[
       ['🧴','Objectifs › Soin : « Skincare matin » et « Skincare soir ». Touche le nom pour voir quoi mettre et dans quel ordre.'],
-      ['🌙','Curaspot : touche « Je l’ai » le jour où tu l’achètes. Les consignes changent toutes seules au bout de 10 soirs.'],
+      ['🌙','Curaspot et crème solaire : touche « Je l’ai » le jour où tu les achètes. Les consignes changent toutes seules au bout de 10 soirs.'],
       ['🛏️','Taie d’oreiller : 1 fois par semaine, le dimanche, avec les draps une semaine sur deux.']
     ]},
     {id:'2026-12-16c',t:'Premium peaufiné (16 décembre)',items:[
@@ -502,9 +502,11 @@ var BILAN=(function(){
     }).join('')+'</div>';
   }
   // Curaspot (16/12) : comme le lait Alpro, éteint jusqu'au jour où Adrien l'a ; ensuite il vit dans « Skincare soir »
+  // Crème solaire (demande d'Adrien, même soir) : même bouton, elle s'ajoute en dernier dans « Skincare matin ».
+  function spfGot(){ var p=DB.profile&&DB.profile.suppl; return !!(p&&p.spf); }
   function curaRow(){
-    if(curaState()) return '';
-    return '<div class="bl-shk bl-shk--solo"><div class="bl-shk__r is-off"><span aria-hidden="true">🧴</span><span class="bl-shk__n">Curaspot <span class="bl-shk__h">· à acheter</span></span><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.curaGo()" aria-label="Curaspot : je l’ai, démarrer">Je l’ai</button></div></div>';
+    var r=function(k,e,n,a){ return '<div class="bl-shk bl-shk--solo"><div class="bl-shk__r is-off"><span aria-hidden="true">'+e+'</span><span class="bl-shk__n">'+n+' <span class="bl-shk__h">· à acheter</span></span><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.skinGot(\''+k+'\')" aria-label="'+a+' : je l’ai, démarrer">Je l’ai</button></div></div>'; };
+    return (curaState()?'':r('cura','🧴','Curaspot','Curaspot'))+(spfGot()?'':r('spf','🧴','SPF50','Crème solaire SPF50'));
   }
   function curaHint(){ var c=curaState(); if(!c) return ''; return 'prochain : '+(c.tonight?'avec':'sans')+' Curaspot'; }
   function skinSheetHtml(k,head){
@@ -512,13 +514,13 @@ var BILAN=(function(){
     if(m){
       st.push(['Gel moussant SVR','Sous la douche, sur le visage et le haut du dos. Masse 30 secondes, puis rince.']);
       if(c&&c.stage===2) st.push(['Curaspot, haut du dos','Sèche un peu la zone, étale une couche fine, attends 2 à 5 minutes, puis rince bien.']);
-      st.push(['Crème solaire SPF50',c?'Sur le visage et le cou, en dernier.':'Dès que tu as le Curaspot. D’ici là, ce n’est pas urgent en hiver.']);
-      note='Sèche en tamponnant, sans frotter.';
+      if(spfGot()) st.push(['Crème solaire SPF50','En dernier, sur peau bien sèche, avant de sortir. Visage et cou : deux longueurs de doigt.']);
+      note='Sèche en tamponnant, sans frotter.'+(spfGot()?'':c?' Il te manque la crème solaire : elle est recommandée avec le Curaspot.':' La crème solaire s’ajoutera en dernier, dès que tu toucheras « Je l’ai ».');
     } else {
       st.push(['Gel moussant SVR','Masse 30 secondes, rince, puis sèche bien en tamponnant.']);
       if(c) st.push(c.tonight?['Curaspot',c.stage===1?'Couche fine sur la mâchoire seulement. Attends 1 à 2 minutes, puis rince bien.':'Couche fine sur tout le bas du visage. Attends 2 à 5 minutes, puis rince bien.']:['Pas de Curaspot cette fois','Un soir sur deux pour commencer, le temps que ta peau s’habitue.',1]);
       st.push(['Crème SVR Mat+Pores','Couche fine sur tout le visage, sur peau sèche.']);
-      note=c?'Évite les yeux, les lèvres et les narines. Serviette blanche : il décolore le tissu. Si ça brûle ou si ça pèle, saute 2 ou 3 soirs.':'Le Curaspot s’ajoutera entre les deux, dès que tu toucheras « Je l’ai ».';
+      note=c?'Évite les yeux, les lèvres et les narines. Serviette blanche : il décolore le tissu. Un léger picotement est normal au début. Si ça pèle, saute 2 ou 3 soirs. Si ça brûle fort ou si ça gonfle, arrête.':'Le Curaspot s’ajoutera entre les deux, dès que tu toucheras « Je l’ai ».';
     }
     var sub=c?(c.stage===1?'Étape 1 sur 2 · encore '+c.left+' soir'+(c.left>1?'s':'')+' avant l’étape 2':'Étape 2 sur 2 · '+c.n+' soirs faits'):'';
     var full=nutWeekCount(k,rankMonday(today()))>=7;
@@ -1217,10 +1219,12 @@ var BILAN=(function(){
       if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
       DB.profile.suppl[k]=today(); saveDB(); render();
     },
-    curaGo:function(){
-      if(!confirm('Tu as le Curaspot ?\nÉtape 1 : mâchoire seulement, un soir sur deux, pendant 10 soirs. Le détail est dans « Skincare soir ».')) return;
+    skinGot:function(k){
+      var q={cura:'Tu as le Curaspot ?\nÉtape 1 : mâchoire seulement, un soir sur deux, pendant 10 soirs. Le détail est dans « Skincare soir ».',
+        spf:'Tu as la crème solaire ?\nElle s’ajoute dans « Skincare matin », en dernier.'}[k]; if(!q||!confirm(q)) return;
       if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
-      DB.profile.suppl.cura=today(); DB.profile.suppl.curaB=nutWeekCount('skinS',rankMonday(today())); saveDB(); render();
+      DB.profile.suppl[k]=today(); if(k==='cura') DB.profile.suppl.curaB=nutWeekCount('skinS',rankMonday(today()));
+      saveDB(); render();
     },
     skinDone:function(k){ close(); inc(k); showToast(OBJ_LBL[k]+' : fait'); },
     startDone:function(k){

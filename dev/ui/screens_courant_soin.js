@@ -8,6 +8,8 @@ module.exports = [
   ['c_soin_cura', [DA + N(3) + "nutWeekFill('skinM',rankMonday(todayStr()),3);nutWeekFill('taie',rankMonday(todayStr()),1);" + OPEN, SC]],
   ['c_soin_matin', [DA + OPEN, "BILAN.sheet('skinM')"]],
   ['c_soin_matin2', [DA + N(11) + OPEN, "BILAN.sheet('skinM')"]],
+  ['c_soin_matin_spf', [DA + N(3) + "DB.profile.suppl.spf=todayStr();" + OPEN, "BILAN.sheet('skinM')"]],
+  ['c_soin_got', [DA + "window.confirm=function(){return true;};" + OPEN + "BILAN.skinGot('cura');BILAN.skinGot('spf');if(!DB.profile.suppl.spf||!curaState()||/à acheter/.test(document.querySelector('#bilanPage').textContent))throw new Error('ECHEC Je l’ai');", SC]],
   ['c_soin_soir', [DA + OPEN, "BILAN.sheet('skinS')"]],
   ['c_soin_soir_on', [DA + N(2) + OPEN, "BILAN.sheet('skinS')"]],
   ['c_soin_soir_off', [DA + N(3) + OPEN, "BILAN.sheet('skinS')"]],
