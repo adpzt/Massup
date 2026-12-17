@@ -115,16 +115,19 @@ function nutPerDay(field){ return field==='maison'||field==='dents'?2:1; }
 function nutTapMax(field){ return field==='run'?3:field==='taie'?1:7*nutPerDay(field); }
 // ── Skincare matin / soir (16/12, Adrien : « skincare matin, skincare soir, avec un bouton info ») ──
 // skinM / skinS = 1 par jour, taie = 1 par semaine (DB.nutrition), hors de toute note. `skin` (1 par jour) n'a jamais servi.
-// Curaspot : DB.profile.suppl.cura = jour où Adrien touche « Je l'ai » ; curaB = soirs déjà cochés cette semaine-là.
+// Gels (17/12, remplacent le Curaspot) : adapalène le soir, Cutacnyl le matin, jamais au même moment.
+// DB.profile.suppl.gels = jour où Adrien touche « Je l'ai » ; gelsS / gelsM = soirs / matins déjà cochés cette semaine-là.
 // Les coches remplissent la semaine du lundi au dimanche (pas de vraie date) → on compte les SOIRS faits depuis le départ,
-// jamais des jours. Soirs 1 à 10 : mâchoire, un soir sur deux. Dès le 11e : tout le bas du visage, chaque soir.
-var CURA_SOIRS=10;
-function curaState(){
-  var p=DB.profile&&DB.profile.suppl; if(!p||!p.cura) return null;
-  var n=-(Number(p.curaB)||0), cur=rankMonday(todayStr());
-  for(var w=rankMonday(p.cura);w<=cur;w=rankAddDays(w,7)) n+=nutWeekCount('skinS',w);
-  n=Math.max(0,n);
-  return {n:n,stage:n<CURA_SOIRS?1:2,tonight:n>=CURA_SOIRS||n%2===0,left:Math.max(0,CURA_SOIRS-n)};
+// jamais des jours. Soirs 1-14 : adapalène un soir sur deux · 15-28 : chaque soir · 29-42 : + Cutacnyl un matin sur deux ·
+// ensuite : + Cutacnyl chaque matin. (`cura` / `curaB`, ancien plan Curaspot, ne sont plus lus.)
+var GELS_PALIER=14;
+function gelsState(){
+  var p=DB.profile&&DB.profile.suppl; if(!p||!p.gels) return null;
+  var n=-(Number(p.gelsS)||0), m=-(Number(p.gelsM)||0), cur=rankMonday(todayStr());
+  for(var w=rankMonday(p.gels);w<=cur;w=rankAddDays(w,7)){ n+=nutWeekCount('skinS',w); m+=nutWeekCount('skinM',w); }
+  n=Math.max(0,n); m=Math.max(0,m);
+  var st=Math.min(4,1+Math.floor(n/GELS_PALIER));
+  return {n:n,stage:st,soir:st>1||n%2===0,matin:st===4||(st===3&&m%2===0),left:st<4?st*GELS_PALIER-n:0};
 }
 // ── Ongles (16/12, Adrien) : « Tu t'es rongé les ongles ? » Non / Oui → nombre de doigts + intensité (3 niveaux) ──
 // DB.ongles[date]={n,i,at} ; hors de toute note, aucun compteur de jours d'affilée. Un jour sans réponse reste vide :

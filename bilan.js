@@ -19,6 +19,11 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-17d',t:'Nouvelle routine skincare (17 décembre)',items:[
+      ['🧴','Objectifs › Soin : touche « Je l’ai » quand tu as les 2 gels, la crème hydratante et la SPF50. Le Curaspot est retiré.'],
+      ['🌙','Soir : adapalène un soir sur deux pendant 14 soirs, puis chaque soir. Le Mat+Pores est en pause.'],
+      ['☀️','Matin : le Cutacnyl arrive après 28 soirs, un matin sur deux, puis chaque matin. L’app te dit quoi mettre.']
+    ]},
     {id:'2026-12-17c',t:'Calories de la stabilisation (17 décembre)',items:[
       ['🎯','2 900 kcal jusqu’à dimanche, 2 800 la semaine du 21, 2 650 la semaine du 28. Lipides inchangés : 75, 70, puis 65 g.'],
       ['🍚','Glucides : 385 g, 380 g, puis 355 g. Protéines : toujours 160 g.']
@@ -531,28 +536,35 @@ var BILAN=(function(){
       return '<div class="bl-shk__r'+(off?' is-off':'')+(later?' is-later':'')+'"><span aria-hidden="true">'+x[1]+'</span><span class="bl-shk__n">'+lbl+'</span>'+val+btn+'</div>';
     }).join('')+'</div>';
   }
-  // Curaspot (16/12) : comme le lait Alpro, éteint jusqu'au jour où Adrien l'a ; ensuite il vit dans « Skincare soir »
-  // Crème solaire (demande d'Adrien, même soir) : même bouton, elle s'ajoute en dernier dans « Skincare matin ».
-  function spfGot(){ var p=DB.profile&&DB.profile.suppl; return !!(p&&p.spf); }
-  function curaRow(){
-    var r=function(k,e,n,a){ return '<div class="bl-shk bl-shk--solo"><div class="bl-shk__r is-off"><span aria-hidden="true">'+e+'</span><span class="bl-shk__n">'+n+' <span class="bl-shk__h">· à acheter</span></span><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.skinGot(\''+k+'\')" aria-label="'+a+' : je l’ai, démarrer">Je l’ai</button></div></div>'; };
-    return (curaState()?'':r('cura','🧴','Curaspot','Curaspot'))+(spfGot()?'':r('spf','🧴','SPF50','Crème solaire SPF50'));
+  // Gels adapalène + Cutacnyl (17/12, remplacent le Curaspot) : éteints jusqu'au jour où Adrien les a ; ensuite ils vivent
+  // dans « Skincare soir » et « Skincare matin » (paliers : gelsState, app-7). Crème hydratante et SPF50 : même bouton.
+  function skinHas(k){ var p=DB.profile&&DB.profile.suppl; return !!(p&&p[k]); }
+  function skinBuyRow(){
+    var r=function(k,n,a){ return skinHas(k)?'':'<div class="bl-shk bl-shk--solo"><div class="bl-shk__r is-off"><span aria-hidden="true">🧴</span><span class="bl-shk__n">'+n+' <span class="bl-shk__h">· à acheter</span></span><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.skinGot(\''+k+'\')" aria-label="'+a+' : je l’ai, démarrer">Je l’ai</button></div></div>'; };
+    return r('gels','Les 2 gels','Gels adapalène et Cutacnyl')+r('hydra','Hydratante','Crème hydratante')+r('spf','SPF50','Crème solaire SPF50');
   }
-  function curaHint(){ var c=curaState(); if(!c) return ''; return 'prochain : '+(c.tonight?'avec':'sans')+' Curaspot'; }
+  function skinHint(k){
+    var c=gelsState(); if(!c) return '';
+    if(k==='skinS') return c.stage===1?'prochain '+(c.soir?'avec':'sans')+' adapalène':'';
+    return c.stage===3?'prochain '+(c.matin?'avec':'sans')+' Cutacnyl':'';
+  }
   function skinSheetHtml(k,head){
-    var c=curaState(), st=[], m=k==='skinM', note;
+    var c=gelsState(), st=[], m=k==='skinM', note;
     if(m){
       st.push(['Gel moussant SVR','Sous la douche, sur le visage et le haut du dos. Masse 30 secondes, puis rince.']);
-      if(c&&c.stage===2) st.push(['Curaspot, haut du dos','Sèche un peu la zone, étale une couche fine, attends 2 à 5 minutes, puis rince bien.']);
-      if(spfGot()) st.push(['Crème solaire SPF50','En dernier, sur peau bien sèche, avant de sortir. Visage et cou : deux longueurs de doigt.']);
-      note='Sèche en tamponnant, sans frotter.'+(spfGot()?'':c?' Il te manque la crème solaire : elle est recommandée avec le Curaspot.':' La crème solaire s’ajoutera en dernier, dès que tu toucheras « Je l’ai ».');
+      if(c&&c.stage>2) st.push(c.matin?['Cutacnyl','Sur peau bien sèche : couche fine sur tout le bas du visage, masse jusqu’à ce qu’il pénètre. Ne se rince pas. Lave-toi les mains.']:['Pas de Cutacnyl ce matin','Un matin sur deux pour commencer, le temps que ta peau s’habitue.',1]);
+      if(skinHas('hydra')) st.push(['Crème hydratante','Une couche fine, si ta peau tire.']);
+      if(skinHas('spf')) st.push(['Crème solaire SPF50','En dernier, avant de sortir. Visage et cou : deux longueurs de doigt.']);
+      note='Sèche en tamponnant, sans frotter.'+(c&&c.matin?' Le Cutacnyl décolore le tissu : laisse-le sécher avant de t’habiller.':'')+(skinHas('spf')?'':c?' Il te manque la crème solaire : elle est importante avec ces gels.':' La crème solaire s’ajoutera en dernier, dès que tu toucheras « Je l’ai ».');
     } else {
       st.push(['Gel moussant SVR','Masse 30 secondes, rince, puis sèche bien en tamponnant.']);
-      if(c) st.push(c.tonight?['Curaspot',c.stage===1?'Couche fine sur la mâchoire seulement. Attends 1 à 2 minutes, puis rince bien.':'Couche fine sur tout le bas du visage. Attends 2 à 5 minutes, puis rince bien.']:['Pas de Curaspot cette fois','Un soir sur deux pour commencer, le temps que ta peau s’habitue.',1]);
-      st.push(['Crème SVR Mat+Pores','Couche fine sur tout le visage, sur peau sèche.']);
-      note=c?'Évite les yeux, les lèvres et les narines. Serviette blanche : il décolore le tissu. Un léger picotement est normal au début. Si ça pèle, saute 2 ou 3 soirs. Si ça brûle fort ou si ça gonfle, arrête.':'Le Curaspot s’ajoutera entre les deux, dès que tu toucheras « Je l’ai ».';
+      if(c) st.push(c.soir?['Adapalène','La taille d’un petit pois pour tout le bas du visage, sur peau bien sèche. Ne se rince pas. Lave-toi les mains.']:['Pas d’adapalène ce soir','Un soir sur deux pour commencer, le temps que ta peau s’habitue.',1]);
+      if(!c) st.push(['Crème SVR Mat+Pores','Couche fine sur tout le visage, sur peau sèche.']);
+      else if(skinHas('hydra')) st.push(['Crème hydratante','Une couche fine sur tout le visage.']);
+      note=c?'Évite les yeux, les lèvres et les narines. Mat+Pores en pause : trop irritant avec ce gel. Au début, ça peut picoter, peler, ou faire sortir des boutons. Si ça pèle beaucoup, saute 2 ou 3 soirs. Si ça brûle fort ou si ça gonfle, arrête.'+(skinHas('hydra')?'':' Il te manque la crème hydratante.')
+        :'L’adapalène remplacera le Mat+Pores dès que tu toucheras « Je l’ai ».';
     }
-    var sub=c?(c.stage===1?'Étape 1 sur 2 · encore '+c.left+' soir'+(c.left>1?'s':'')+' avant l’étape 2':'Étape 2 sur 2 · '+c.n+' soirs faits'):'';
+    var sub=c?'Étape '+c.stage+' sur 4 · '+(c.left?'encore '+c.left+' soir'+(c.left>1?'s':'')+' avant la suite':c.n+' soirs faits'):'';
     var full=nutWeekCount(k,rankMonday(today()))>=7;
     return head((m?'☀️':'🌙')+' '+OBJ_LBL[k])+(sub?'<p class="bl-ski__sub">'+sub+'</p>':'')
       +'<ol class="bl-ski">'+st.map(function(x){ return '<li'+(x[2]?' class="is-off"':'')+'><b>'+x[0]+'</b><span>'+x[1]+'</span></li>'; }).join('')+'</ol><p class="bl-ski__note">'+note+'</p>'
@@ -592,7 +604,7 @@ var BILAN=(function(){
       var nm=k==='shaker'&&!DAC?'<button type="button" class="bl-obj__n bl-obj__nb" aria-expanded="'+S.shk+'" aria-controls="blShk" onclick="BILAN.toggle(\'shk\')">'+r[2]+'<span class="bl-fold__i" aria-hidden="true">›</span><span class="bl-sr"> : voir lait, kiwi, collagène</span></button>'
         :k==='skinM'||k==='skinS'?'<button type="button" class="bl-obj__n bl-obj__nb" onclick="BILAN.sheet(\''+k+'\')">'+r[2]+'<span class="bl-inf" aria-hidden="true">i</span><span class="bl-sr"> : quoi mettre et dans quel ordre</span></button>'
         :'<div class="bl-obj__n">'+r[2]+'</div>';
-      var hint=k==='skinS'?curaHint():k==='taie'?(drapsWeek(mon)?'dimanche, avec les draps':'dimanche'):'';
+      var hint=k==='skinS'||k==='skinM'?skinHint(k):k==='taie'?(drapsWeek(mon)?'dimanche, avec les draps':'dimanche'):'';
       var sub=k==='shaker'&&S.shk&&!DAC?shakerSubHtml(mon):'';
       // 27/11 (Adrien) : Shaker désactivé tant que lait Alpro + collagène ne sont pas là — ni +, ni note ; le kiwi reste dans le dépliant
       if(r[5]==='off') return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-obj__s">'+(supplGot('lait')&&supplGot('colla')?'compte dès lundi '+dshort(supplStartOf('lait')>supplStartOf('colla')?supplStartOf('lait'):supplStartOf('colla')):'désactivé · en attente')+'</div></div></div>'+sub;
@@ -613,7 +625,7 @@ var BILAN=(function(){
       var rn=function(k,e,l,n){ var r=by[k]||[k,e,l,nutWeekCount(k,mon),nutTapMax(k),true]; r=r.slice(); if(e) r[1]=e; if(n) r[2]=n; return one(r); };
       list=grp('🥤','Shaker',creaRow(mon)+shakerSubHtml(mon,'colla')+shakerSubHtml(mon,'lait'))
         +grp('🍽️','Nourriture',rn('maison')+shakerSubHtml(mon,'kiwi')+rn('vitd','🫒','Vitamine D3','Huile (vitamine D3)'))
-        +grp('🧖','Soin',rn('dents','🪥','Brossage de dents')+rn('skinM','☀️','Skincare matin')+rn('skinS','🌙','Skincare soir')+curaRow()+rn('zinc')+rn('taie','🛏️','Taie d’oreiller')) // ordre d'Adrien (16/12) : la taie en dernier (1 par semaine)
+        +grp('🧖','Soin',rn('dents','🪥','Brossage de dents')+rn('skinM','☀️','Skincare matin')+rn('skinS','🌙','Skincare soir')+skinBuyRow()+rn('zinc')+rn('taie','🛏️','Taie d’oreiller')) // ordre d'Adrien (16/12) : la taie en dernier (1 par semaine)
         +rows.filter(function(r){ return ['maison','zinc','vitd','shaker'].indexOf(r[0])<0; }).map(one).join('');
     } else list=creaRow(mon)+rows.map(one).join('');
     return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'<div id="blObj">'+creaHtml()+list+'</div></section>';
@@ -1290,10 +1302,12 @@ var BILAN=(function(){
       DB.profile.suppl[k]=today(); saveDB(); render();
     },
     skinGot:function(k){
-      var q={cura:'Tu as le Curaspot ?\nÉtape 1 : mâchoire seulement, un soir sur deux, pendant 10 soirs. Le détail est dans « Skincare soir ».',
+      var q={gels:'Tu as les deux gels, adapalène et Cutacnyl ?\nOn commence par l’adapalène seul, un soir sur deux. Le Cutacnyl arrive après 28 soirs. Le détail est dans « Skincare soir ».',
+        hydra:'Tu as la crème hydratante ?\nElle s’ajoute dans « Skincare matin » et « Skincare soir ».',
         spf:'Tu as la crème solaire ?\nElle s’ajoute dans « Skincare matin », en dernier.'}[k]; if(!q||!confirm(q)) return;
       if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
-      DB.profile.suppl[k]=today(); if(k==='cura') DB.profile.suppl.curaB=nutWeekCount('skinS',rankMonday(today()));
+      var s=DB.profile.suppl, w=rankMonday(today());
+      s[k]=today(); if(k==='gels'){ s.gelsS=nutWeekCount('skinS',w); s.gelsM=nutWeekCount('skinM',w); }
       saveDB(); render();
     },
     ong:function(d,a){

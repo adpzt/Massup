@@ -80,25 +80,27 @@ test("jours ne contenant que skincare matin, soir ou taie : gardés", () => {
   assert.equal(run("Object.keys(DB.nutrition).length"), 3);
 });
 
-test("Curaspot : rien avant « Je l'ai » ; un soir sur deux pendant 10 soirs, puis chaque soir", () => {
-  run("todayStr=function(){return '2026-12-16';}; DB.nutrition={}; DB.profile.suppl={}; nutWeekFill('skinS','2026-12-14',2)");
-  assert.equal(run("curaState()"), null);
-  run("DB.profile.suppl={cura:'2026-12-16',curaB:nutWeekCount('skinS','2026-12-14')}");
-  const st = () => JSON.parse(run("JSON.stringify(curaState())"));
-  assert.deepEqual(st(), { n: 0, stage: 1, tonight: true, left: 10 }, "les soirs d'avant l'achat ne comptent pas");
-  run("nutWeekFill('skinS','2026-12-14',3)");
-  assert.deepEqual(st(), { n: 1, stage: 1, tonight: false, left: 9 });
-  run("nutWeekFill('skinS','2026-12-14',7); todayStr=function(){return '2026-12-23';}; nutWeekFill('skinS','2026-12-21',4)");
-  assert.equal(st().stage, 1); assert.equal(st().n, 9); assert.equal(st().tonight, false);
-  run("nutWeekFill('skinS','2026-12-21',5)");
-  assert.deepEqual(st(), { n: 10, stage: 2, tonight: true, left: 0 });
-  run("nutWeekFill('skinS','2026-12-21',6)");
-  assert.equal(st().tonight, true, "étape 2 : chaque soir");
+test("gels : rien avant « Je l'ai » ; adapalène 1 soir sur 2, puis chaque soir, puis Cutacnyl 1 matin sur 2, puis chaque matin", () => {
+  run("todayStr=function(){return '2026-12-17';}; DB.nutrition={}; DB.profile.suppl={cura:'2026-12-16',curaB:0}; nutWeekFill('skinS','2026-12-14',2); nutWeekFill('skinM','2026-12-14',3)");
+  assert.equal(run("gelsState()"), null, "l'ancien Curaspot ne démarre rien");
+  run("DB.profile.suppl={gels:'2026-12-17',gelsS:2,gelsM:3}");
+  const st = () => JSON.parse(run("JSON.stringify(gelsState())"));
+  const at = (day, weeks) => { run("todayStr=function(){return '" + day + "';}"); weeks.forEach(([f, w, n]) => run(`nutWeekFill('${f}','${w}',${n})`)); return st(); };
+  assert.deepEqual(st(), { n: 0, stage: 1, soir: true, matin: false, left: 14 }, "les soirs d'avant l'achat ne comptent pas");
+  assert.deepEqual(at("2026-12-18", [["skinS", "2026-12-14", 3]]), { n: 1, stage: 1, soir: false, matin: false, left: 13 });
+  assert.deepEqual(at("2026-12-31", [["skinS", "2026-12-14", 7], ["skinS", "2026-12-21", 7], ["skinS", "2026-12-28", 2]]), { n: 14, stage: 2, soir: true, matin: false, left: 14 });
+  assert.equal(at("2027-01-01", [["skinS", "2026-12-28", 3]]).soir, true, "étape 2 : chaque soir");
+  let s = at("2027-01-14", [["skinS", "2026-12-28", 7], ["skinS", "2027-01-04", 7], ["skinS", "2027-01-11", 2], ["skinM", "2026-12-14", 3]]);
+  assert.deepEqual(s, { n: 28, stage: 3, soir: true, matin: true, left: 14 });
+  assert.equal(at("2027-01-14", [["skinM", "2027-01-11", 1]]).matin, false, "étape 3 : un matin sur deux");
+  assert.equal(at("2027-01-14", [["skinM", "2027-01-11", 2]]).matin, true);
+  s = at("2027-01-28", [["skinS", "2027-01-11", 7], ["skinS", "2027-01-18", 7], ["skinS", "2027-01-25", 2], ["skinM", "2027-01-11", 1]]);
+  assert.deepEqual(s, { n: 42, stage: 4, soir: true, matin: true, left: 0 }, "étape 4 : chaque matin");
 });
 
-test("Curaspot démarré sur un autre appareil : la fusion le garde, sans écraser une date locale", () => {
-  run("DB.profile.suppl={colla:'2026-12-14'}; mergeBackupIntoDB({profile:{suppl:{colla:'2026-12-01',cura:'2026-12-18',curaB:3}}})");
-  assert.deepEqual(JSON.parse(run("JSON.stringify(DB.profile.suppl)")), { colla: "2026-12-14", cura: "2026-12-18", curaB: 3 });
+test("gels démarrés sur un autre appareil : la fusion les garde, sans écraser une date locale", () => {
+  run("DB.profile.suppl={colla:'2026-12-14'}; mergeBackupIntoDB({profile:{suppl:{colla:'2026-12-01',gels:'2026-12-18',gelsS:3,gelsM:4}}})");
+  assert.deepEqual(JSON.parse(run("JSON.stringify(DB.profile.suppl)")), { colla: "2026-12-14", gels: "2026-12-18", gelsS: 3, gelsM: 4 });
 });
 
 test("draps une semaine sur deux, en comptant depuis le 14/12 (changement d'heure compris)", () => {

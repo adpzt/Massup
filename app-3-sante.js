@@ -1383,7 +1383,7 @@ function mergeBackupIntoDB(bk){
   }
   // Profil : le snapshot ne remplace que ce qui est vide localement
   if(bk.profile){ Object.keys(bk.profile).forEach(function(k){ if(DB.profile[k]===undefined||DB.profile[k]===''||DB.profile[k]===0) DB.profile[k]=bk.profile[k]; });
-    // Compléments et soins démarrés (Alpro, collagène, Curaspot) : union par clé, la date locale reste
+    // Compléments et soins démarrés (Alpro, collagène, gels) : union par clé, la date locale reste
     if(bk.profile.suppl&&DB.profile.suppl) Object.keys(bk.profile.suppl).forEach(function(k){ if(DB.profile.suppl[k]==null) DB.profile.suppl[k]=bk.profile.suppl[k]; }); }
   if(bk.reminders&&!DB.reminders) DB.reminders=bk.reminders;
   // Rank : merge fin (pauses / déclarations hebdo / snapshots mensuels)
