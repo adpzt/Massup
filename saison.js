@@ -1,6 +1,9 @@
 "use strict";
 /* ═══ 🗓️ SAISONS — source unique (04/11/2026, demande Adrien : « construis la sèche en backup, rien ne change maintenant ») ═══
    Prise de masse jusqu'au dimanche 3 janvier 2027 · SÈCHE du lundi 4 janvier au 1er juin 2027 (décisions 12/10, 19/10, 02/11).
+   STABILISATION (17/12/2026, décision d'Adrien) : du 17/12 au 03/01, dernière partie de la masse. Objectifs par PALIERS
+   (PALIERS ci-dessous : 2 800 → 2 700 kcal, lipides 75 → 70 → 65), poids à tenir entre 75,5 et 76,5 kg. L'id reste « masse » :
+   note de semaine, gravures et règles de séance ne bougent pas ; cfg(d).stab dit si la date est en stabilisation.
    Une saison ne change QUE les objectifs et la notation, jamais les données (décision 02/11).
 
    Ce que la Sèche change (cadre : contexte/adrien.md › Sèche 2027) :
@@ -30,6 +33,18 @@ var SAISON=(function(){
       nut:{kcal:{goal:2300,max:2500,kind:'target'},glu:{goal:275,low:200},prot:{goal:160,low:140},lip:{goal:62,max:70}},
       note:{kcalLo:2100,kcalHi:2500,protDay:150},seances:null,abdos:3,legsEach:true,rate:[-0.55,-0.35]}
   };
+  // Paliers datés (17/12) : chaque ligne remplace des objectifs à partir de sa date, jusqu'au palier suivant ou à la fin de la saison.
+  // Ajouter ici les paliers de la sèche quand le coach aura fait le tableau semaine par semaine (4-10/01).
+  // kcal : low-max = la zone tenue (orange en dehors) ; lipides : goal = la MOYENNE de la semaine à ne pas dépasser (avgMax),
+  // max = un jour seul au-dessus duquel ça passe en orange. Plat = par portion (cuisine.js).
+  var STAB={lbl:'Stabilisation',banner:'STABILISATION',start:'2026-12-17',end:'2027-01-03',poids:[75.5,76.5],plat:{kMin:1000,kMax:1100,lVise:20,lMax:25}};
+  function pal(k,lo,hi,l){ return {kcal:{goal:k,low:lo,max:hi,kind:'target'},glu:{goal:360,low:280},prot:{goal:160,low:140},lip:{goal:l,max:l+10,avgMax:l}}; }
+  var PALIERS=[
+    {from:'2026-12-17',nut:pal(2800,2700,2900,75)},
+    {from:'2026-12-21',nut:pal(2700,2600,2800,70)},
+    {from:'2026-12-28',nut:pal(2700,2600,2800,65),txt:'2 650 kcal passe aussi.'}
+  ];
+  function palierAt(d){ var p=null; PALIERS.forEach(function(x){ if(x.from<=d) p=x; }); return p; }
   function today(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
   function monday(s){ var d=new Date(s+'T12:00:00'), w=d.getDay(); d.setDate(d.getDate()-(w===0?6:w-1));
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
@@ -44,11 +59,18 @@ var SAISON=(function(){
   function realIdAt(d){ return (d||today())>=START?'seche':'masse'; }
   // Saison AFFICHÉE : la réelle, ou la Sèche en aperçu à partir de la semaine en cours
   function idAt(d){ d=d||today(); if(d>=START) return 'seche'; if(preview()&&d>=monday(today())) return 'seche'; return 'masse'; }
-  function cfg(d){ return CFG[idAt(d)]; }
+  function cfg(d){
+    d=d||today(); var id=idAt(d), c=CFG[id];
+    if(id!=='masse'||d<STAB.start) return c;
+    var p=palierAt(d), o={}; Object.keys(c).forEach(function(k){ o[k]=c[k]; });
+    o.lbl=STAB.lbl; o.banner=STAB.banner; o.stab=true; o.poids=STAB.poids; o.plat=STAB.plat; o.from=p.from; o.txt=p.txt||''; o.nut=p.nut;
+    return o;
+  }
+  function stab(d){ return !!cfg(d).stab; }
   function is(id,d){ return idAt(d)===id; }
   // Aperçu en jeu pour cette date (affichage Sèche alors que la vraie saison est la masse)
   function previewAt(d){ return idAt(d)==='seche'&&realIdAt(d)==='masse'; }
   // Objectif de séances de salle d'une semaine : 3 en Sèche (3 muscu + 1 course), sinon celui du profil
   function weekGoal(ws,base){ var c=cfg(ws); return c.seances||base; }
-  return {START:START,END:END,CFG:CFG,preview:preview,setPreview:setPreview,idAt:idAt,realIdAt:realIdAt,cfg:cfg,is:is,previewAt:previewAt,weekGoal:weekGoal,_monday:monday};
+  return {STAB:STAB,PALIERS:PALIERS,stab:stab,START:START,END:END,CFG:CFG,preview:preview,setPreview:setPreview,idAt:idAt,realIdAt:realIdAt,cfg:cfg,is:is,previewAt:previewAt,weekGoal:weekGoal,_monday:monday};
 })();

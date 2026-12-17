@@ -11,6 +11,7 @@
 var INTAKE=(function(){
   var A=null, $=function(id){ return document.getElementById(id); };
   var LS='massup_intake';
+  // Valeurs de secours seulement (17/12) : les vrais objectifs viennent de saison.js, par date (goalAt / syncGoals).
   // Objectifs : 3 000 kcal depuis le 06/11 (Adrien : poids à plat ~74,2 kg depuis le 14/10 avec ~2 780 kcal de moyenne ;
   // +200 kcal en glucides → 410 G ; avant : 2 900 kcal du 24/08, confirmé 02/11, avec 360 G) · 150 P · lipides 75 visés (dès 60 c'est très bien), 85 = le gros
   // max acceptable un jour de fast-food — c'est la MOYENNE qui compte, pas un jour (Adrien, 02/11 soir)
@@ -18,10 +19,10 @@ var INTAKE=(function(){
   // Potassium : simple repère (info) — Yazio ne le renseigne pas pour beaucoup d'aliments, le total est sous-estimé.
   // low = sous ce seuil, la journée est « pas bonne » (chiffre en orange) — ex. protéines : 150 c'est bien, ~140 ça va, < 130 non (Adrien, 02/11)
   var NUT=[
-    {k:'kcal',lbl:'Calories',pick:'G\u00e9n\u00e9ral',short:'kcal',u:'kcal',goal:3000,low:2600,kind:'min',col:'kcal'},
-    {k:'glu',lbl:'Glucides',short:'G',u:'g',goal:410,low:300,kind:'min',col:'glu'},
-    {k:'prot',lbl:'Protéines',short:'P',u:'g',goal:150,low:130,kind:'min',col:'prot'},
-    {k:'lip',lbl:'Lipides',short:'L',u:'g',goal:75,max:85,kind:'target',col:'lip'}
+    {k:'kcal',lbl:'Calories',pick:'G\u00e9n\u00e9ral',short:'kcal',u:'kcal',goal:2700,low:2600,max:2800,kind:'target',col:'kcal'},
+    {k:'glu',lbl:'Glucides',short:'G',u:'g',goal:360,low:280,kind:'min',col:'glu'},
+    {k:'prot',lbl:'Protéines',short:'P',u:'g',goal:160,low:140,kind:'min',col:'prot'},
+    {k:'lip',lbl:'Lipides',short:'L',u:'g',goal:70,max:80,kind:'target',col:'lip'}
     // 23/11 (Adrien : « avec Yazio, tant de fois les aliments n'ont pas d'infos autres que glucides, protéines, lipides ») :
     // fibres (30 g min), sucres (130 g max), graisses saturées (30 g max) et sodium (2 300 mg max) RETIRÉS de l'affichage
     // et des conseils, comme le calcium et le potassium le 18/11. Toujours reçus (nu_fib, nu_sucre, nu_sat, nu_sodium) et exportés.
@@ -32,14 +33,22 @@ var INTAKE=(function(){
   // Objectifs de la SAISON affichée (04/11, saison.js) : masse 3 000 kcal (06/11) · 400 G · 160 P (29/11) · lipides 75/85 ; Sèche 2 250 kcal (2 600 max, 29/11) ·
   // 160 P · lipides 65/75. Les valeurs de NUT ci-dessus = la masse ; syncGoals les ajuste avant chaque rendu (aperçu compris).
   var BASE={}; NUT.forEach(function(n){ BASE[n.k]={goal:n.goal,low:n.low,max:n.max,kind:n.kind}; });
-  function syncGoals(){
-    var c=(typeof SAISON!=='undefined')?SAISON.cfg().nut:null;
-    NUT.forEach(function(n){
-      var b=BASE[n.k], o=(c&&c[n.k])||{};
-      n.goal=o.goal!=null?o.goal:b.goal; n.kind=o.kind||b.kind;
-      n.low=('low' in o)?o.low:(o.kind&&o.kind!==b.kind?undefined:b.low);
-      n.max=('max' in o)?o.max:(o.kind&&o.kind!==b.kind?undefined:b.max);
-    });
+  function fillGoals(n,d){
+    var c=(typeof SAISON!=='undefined')?SAISON.cfg(d).nut:null, b=BASE[n.k], o=(c&&c[n.k])||{};
+    n.goal=o.goal!=null?o.goal:b.goal; n.kind=o.kind||b.kind;
+    n.low=('low' in o)?o.low:(o.kind&&o.kind!==b.kind?undefined:b.low);
+    n.max=('max' in o)?o.max:(o.kind&&o.kind!==b.kind?undefined:b.max);
+    n.avgMax=o.avgMax;
+    return n;
+  }
+  function syncGoals(){ NUT.forEach(function(n){ fillGoals(n); }); }
+  // Mesure k avec ses objectifs À CETTE DATE (17/12 : les paliers changent chaque semaine, un jour passé garde les siens).
+  // mean = on juge une moyenne : le maximum de lipides est alors celui de la semaine (avgMax), pas celui d'un jour seul.
+  function goalAt(k,d,mean){
+    var n={}, s=BY[k]; if(!s) return null; Object.keys(s).forEach(function(x){ n[x]=s[x]; }); fillGoals(n,d);
+    if(mean&&n.avgMax!=null) n.max=n.avgMax;
+    if(!mean&&d===today()) n.live=1; // journée en cours : jamais « en dessous », elle n'est pas finie
+    return n;
   }
   var MACROS=['glu','prot','lip'];
   var cache={days:{},syncAt:0}, _pullAt=0, _status=null, _refreshUntil=0;
@@ -204,6 +213,7 @@ var INTAKE=(function(){
   function status(n,v){
     if(v==null) return {txt:'non noté',ok:false};
     if(n.kind==='max') return v<=n.goal?{txt:'✓ sous le max',ok:true}:{txt:'au-dessus du max',ok:false};
+    if(n.kind==='target'&&n.low!=null&&v<n.low) return {txt:'sous la zone',ok:false};
     if(n.kind==='target') return v<=n.goal?{txt:'✓ dans la cible',ok:true}:v<=n.max?{txt:'✓ sous les '+n.max+' g',ok:true}:{txt:'au-dessus de '+n.max+' g',ok:false};
     return v>=n.goal?{txt:'✓ objectif',ok:true}:{txt:Math.round(v/n.goal*100)+' % de l’objectif',ok:false};
   }
@@ -218,11 +228,14 @@ var INTAKE=(function(){
   function nb(n){ return fmt(n).replace(/\s/g,NB); }
   function un(t){ return '<span class="bl-unit">'+t+'</span>'; }
   function cvar(n){ return n.col==='kcal'?'var(--acc2)':'var(--in-'+n.col+')'; }
-  function refOf(n){ return n.kind==='target'?n.max:n.goal; }
+  function refOf(n){ return n.kind==='target'&&!zoned(n)?n.max:n.goal; }
+  // Zone à tenir des deux côtés (kcal en stabilisation : 2 700-2 900) : ni trop, ni trop peu
+  function zoned(n){ return n.kind==='target'&&n.low!=null&&n.max!=null; }
   // [texte, classe du texte, classe de la valeur, classe de la jauge]
   // Étiquettes COURTES (02/11 soir, Adrien : « pas de phrases trop longues ») — [texte, classe texte, classe valeur, classe jauge]
   function tagOf(n,v){
     if(n.kind==='max') return v>n.goal?['au-dessus','bl-warn','bl-warn','is-warn']:['\u2713 sous le max','bl-pos','',''];
+    if(zoned(n)) return v>n.max?['au-dessus','bl-warn','bl-warn','is-warn']:v<n.low?(n.live?[Math.round(v/n.goal*100)+NB+'%','bl-mut','','']:['en dessous','bl-warn','bl-warn','is-warn']):['\u2713 dans la zone','bl-pos','',''];
     if(n.kind==='target') return v>n.max?['au-dessus','bl-warn','bl-warn','is-warn']:v>n.goal?['\u2713 acceptable','bl-pos','','']:['\u2713 dans la cible','bl-pos','',''];
     return v>=n.goal?['\u2713 objectif','bl-pos','','']:[Math.round(v/n.goal*100)+NB+'%','bl-mut','',''];
   }
@@ -276,10 +289,13 @@ var INTAKE=(function(){
     else if(IN.pickDate){ pts.forEach(function(p,i){ if(p.start===IN.pickDate) IN.selected=i; }); IN.pickDate=null; }
     return {pts:pts,start:start,end:end};
   }
+  // Jour dont on prend les objectifs pour juger une période : son dernier jour, ou aujourd'hui si elle est en cours
+  function refDay(end){ var t=today(); return end<t?end:t; }
   // État d'une valeur du jour : ok (objectif tenu) · mid (un peu court) · bad (« pas bien » : sous le seuil low ou au-dessus du max)
   function stateOf(n,v){
     if(v==null) return 'na';
     if(n.kind==='max') return v<=n.goal?'ok':'bad';
+    if(zoned(n)) return v>n.max?'bad':v>=n.low?'ok':n.live?'mid':'bad';
     if(n.kind==='target') return v<=n.goal?'ok':v<=n.max?'mid':'bad';
     return v>=n.goal?'ok':(n.low!=null&&v<n.low)?'bad':'mid';
   }
@@ -293,7 +309,7 @@ var INTAKE=(function(){
   // Le jour touché (v3, 02/11 soir) : en haut la mesure choisie du jour (+ ses kcal à droite), puis 4 carrés —
   // la mesure choisie en premier, mise en avant. « Général » = les kcal en avant + G · P · L, et le reste en une ligne.
   function dayHtml(d){
-    var e=day(d), n=BY[IN.metric], gen=n.k==='kcal';
+    var e=day(d), n=goalAt(IN.metric,d), gen=n.k==='kcal';
     var lbl=new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
     var h='<div class="in-day" aria-live="polite"><div class="in-day__h"><div style="min-width:0"><div class="bl-lbl">'+lbl+(gen?'':' · '+n.lbl)+(e&&e._m?' · ✏️ à la main':'')+'</div>';
     var manBtn='<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm in-day__man" onclick="INTAKE.manual(\''+d+'\')">✏️ '+(e&&e._m?'Modifier la saisie':'Saisir à la main')+'</button>';
@@ -303,7 +319,7 @@ var INTAKE=(function(){
       +(gen?'':'<div class="in-day__k"><span>Calories</span><b class="bl-num">'+nb(e.kcal)+un('kcal')+'</b></div>')
       +'<button type="button" class="bl-ib" onclick="INTAKE._select(-1)" aria-label="Fermer le détail du jour">✕</button></div>';
     var order=[n.k].concat(['kcal','glu','prot','lip'].filter(function(k){ return k!==n.k; })).slice(0,4);
-    h+='<div class="in-sqs">'+order.map(function(k,i){ return sqHtml(BY[k],e[k]>0?e[k]:null,i===0); }).join('')+'</div>';
+    h+='<div class="in-sqs">'+order.map(function(k,i){ return sqHtml(goalAt(k,d),e[k]>0?e[k]:null,i===0); }).join('')+'</div>';
     if(gen){
       var mic=NUT.filter(function(x){ return x.col==='mic'&&e[x.k]>0; }).map(function(x){ var b=stateOf(x,e[x.k])==='bad'; return '<span class="'+(b?'bl-warn':'')+'">'+(x.k==='sat'?'Gr. sat.':x.lbl)+' <b>'+nb(e[x.k])+' '+x.u+'</b>'+'</span>'; }).join('');
       if(mic) h+='<div class="in-day__mic">'+mic+'</div>';
@@ -312,8 +328,8 @@ var INTAKE=(function(){
   }
   // Bloc du bas (v3) : les 15 derniers jours en UNE carte compacte — kcal + G · P · L en avant, le reste en petite liste
   function fifteenHtml(){
-    var w=last15(), kc=avg(w.start,w.end,'kcal'), n=BY.kcal;
-    var cell=function(k){ var x=BY[k], a=avg(w.start,w.end,k), t=a.v!=null?tagOf(x,a.v):null;
+    var w=last15(), kc=avg(w.start,w.end,'kcal'), n=goalAt('kcal',null,true);
+    var cell=function(k){ var x=goalAt(k,null,true), a=avg(w.start,w.end,k), t=a.v!=null?tagOf(x,a.v):null;
       return '<div class="in-f__m"><span><i class="bl-dot" style="background:'+cvar(x)+'"></i>'+x.lbl+'</span><b class="bl-num '+(t?t[2]:'bl-mut')+'">'+(a.v==null?'—':nb(a.v))+un('/'+x.goal+' g')+'</b>'
         +'<i class="in-sq__t"><i class="'+(t?t[3]:'')+'" style="width:'+(a.v==null?0:Math.min(100,a.v/refOf(x)*100)).toFixed(0)+'%;'+(t&&t[3]?'':'background:'+cvar(x))+'"></i></i></div>'; };
     var kt=kc.v!=null?tagOf(n,kc.v):null;
@@ -327,22 +343,22 @@ var INTAKE=(function(){
   }
   function historyHtml(){
     if(dac()) return dcdHistory();
-    var n=BY[IN.metric], D=periodData(), pts=D.pts, wk=IN.mode==='week';
+    var D=periodData(), n=goalAt(IN.metric,refDay(D.end)), nm=goalAt(IN.metric,refDay(D.end),true), pts=D.pts, wk=IN.mode==='week';
     var title=wk?dshort(D.start)+' → '+dshort(D.end):IN.mode==='month'?new Date(D.start+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }):D.start.slice(0,4);
     var pick='<label class="bl-pick"><span>'+(n.pick||n.lbl)+'</span><span aria-hidden="true">▾</span>'
       +'<select aria-label="Mesure affichée" onchange="INTAKE._metric(this.value)">'+NUT.map(function(x){ return '<option value="'+x.k+'"'+(x.k===IN.metric?' selected':'')+'>'+(x.pick||x.lbl)+'</option>'; }).join('')+'</select></label>';
     var seg='<div class="bl-seg bl-seg--sm" role="tablist" style="margin-top:12px">'+[['week','Semaine'],['month','Mois'],['year','An']].map(function(x){ return '<button type="button" role="tab" aria-selected="'+(IN.mode===x[0])+'" onclick="INTAKE._mode(\''+x[0]+'\')">'+x[1]+'</button>'; }).join('')+'</div>';
     var nav='<div class="bl-nav"><button type="button" class="bl-ib" onclick="INTAKE._page(-1)" aria-label="Période précédente">‹</button><span>'+title+'</span><button type="button" class="bl-ib" onclick="INTAKE._page(1)" aria-label="Période suivante"'+(D.end>=today()?' disabled':'')+'>›</button></div>';
     // En haut : la MOYENNE de la période (jours notés seulement) ; un jour non noté = un trou dans les barres
-    var a=avg(D.start,D.end<today()?D.end:today(),n.k), tg=a.v!=null?tagOf(n,a.v):null;
+    var a=avg(D.start,D.end<today()?D.end:today(),n.k), tg=a.v!=null?tagOf(nm,a.v):null;
     var head='<div class="bl-detail" style="padding-bottom:0"><div class="bl-lbl">Moyenne '+(wk?'de la semaine':IN.mode==='month'?'du mois':'de l’année')+'</div>'
       +'<div class="bl-detail__row"><span class="bl-num bl-detail__v '+(tg?tg[2]:'bl-mut')+'">'+(a.v==null?'—':nb(a.v)+un(goalTxt(n)))+'</span>'+(tg?'<span class="'+tg[1]+'" style="font-size:11px;font-weight:800;white-space:nowrap">'+tg[0]+'</span>':'')+'</div></div>';
     var vals=pts.filter(function(p){ return !p.fut&&p.v!=null; });
     var topv=Math.max(refOf(n)*1.15,Math.max.apply(null,[0].concat(vals.map(function(p){ return p.v; }))));
     var gp=(refOf(n)/topv*100).toFixed(1);
-    var bars='<div class="bl-bars"><i class="bl-bars__goal" style="bottom:'+gp+'%"></i><span class="bl-bars__gl" style="bottom:'+gp+'%">'+(n.kind==='min'?'objectif ':'max ')+nb(refOf(n))+'</span>'
+    var bars='<div class="bl-bars"><i class="bl-bars__goal" style="bottom:'+gp+'%"></i><span class="bl-bars__gl" style="bottom:'+gp+'%">'+(n.kind==='min'||zoned(n)?'objectif ':'max ')+nb(refOf(n))+'</span>'
       +pts.map(function(p,i){
-        var na=!p.fut&&p.v==null, over=p.v!=null&&(n.kind==='max'?p.v>n.goal:n.kind==='target'?p.v>n.max:false);
+        var na=!p.fut&&p.v==null, pn=IN.mode==='year'?n:goalAt(n.k,p.start), over=p.v!=null&&(pn.kind==='max'?p.v>pn.goal:pn.kind==='target'?p.v>pn.max:false);
         var bar='<i style="height:'+(p.fut||p.v==null?0:Math.max(2,p.v/topv*100)).toFixed(1)+'%;background:'+(over?'var(--x-orange)':cvar(n))+'"></i>';
         var cls='bl-bars__b'+(na?' is-gap':'');
         return IN.mode!=='year'?'<button type="button" class="'+cls+'" aria-pressed="'+(i===IN.selected)+'" onclick="INTAKE._select('+i+')" aria-label="'+p.detail+(p.v==null?' · non noté':' · '+fmt(p.v)+' '+n.u)+'"'+(p.fut?' disabled':'')+'>'+bar+'</button>':'<span class="'+cls+'" aria-hidden="true">'+bar+'</span>';
@@ -361,9 +377,9 @@ var INTAKE=(function(){
   function dfr(d,o){ return new Date(d+'T12:00:00').toLocaleDateString('fr-FR',o).replace(/^./,function(c){ return c.toUpperCase(); }); }
   function sgn(n){ return (n>=0?'+':'−')+nb(Math.abs(n)); }
   function dcdChart(){
-    var D=DACD, n=BY[IN.metric], pts=periodData().pts, yr=IN.mode==='year', t=today(), ref=refOf(n), si=!yr&&IN.selected!=null&&pts[IN.selected]?IN.selected:-1;
+    var D=DACD, P=periodData(), n=goalAt(IN.metric,refDay(P.end)), pts=P.pts, yr=IN.mode==='year', t=today(), ref=refOf(n), si=!yr&&IN.selected!=null&&pts[IN.selected]?IN.selected:-1;
     var topv=Math.max(ref*1.15,Math.max.apply(null,[0].concat(pts.map(function(p){ return p.fut||p.v==null?0:p.v; }))));
-    var B=pts.map(function(p,i){ return {h:p.fut||p.v==null?0:Math.max(3,p.v/topv*100),bad:stateOf(n,p.v)==='bad',sel:i===si,now:p.start<=t&&p.end>=t,na:!p.fut&&p.v==null,s:p.start,e:p.end,
+    var B=pts.map(function(p,i){ return {h:p.fut||p.v==null?0:Math.max(3,p.v/topv*100),bad:stateOf(yr?n:goalAt(n.k,p.start),p.v)==='bad',sel:i===si,now:p.start<=t&&p.end>=t,na:!p.fut&&p.v==null,s:p.start,e:p.end,
       on:!yr&&!p.fut?'INTAKE._select('+i+')':null,lbl:p.detail+(p.v==null?' · non noté':' · '+fmt(p.v)+' '+n.u)}; });
     return D.slide(B,pts.map(function(p){ return p.l; }),{goal:ref/topv*100,goalLab:nb(ref),sel:si,selLab:IN.mode==='month'&&si>=0?String(si+1):null});
   }
@@ -377,7 +393,7 @@ var INTAKE=(function(){
   // Panneau commun au jour choisi et aux 15 derniers jours : la mesure en grand, sa jauge, puis les 3 autres
   function dcdPanel(o){
     var n=o.n, v=o.get(n.k), tg=v!=null?tagOf(n,v):null, g=DCD_G[n.k]||DCD_G.kcal;
-    var cell=function(k){ var x=BY[k], a=o.get(k), pc=a==null?null:Math.round(a/x.goal*100), over=stateOf(x,a)==='bad'&&x.kind!=='min', ok=stateOf(x,a)==='ok';
+    var cell=function(k){ var x=goalAt(k,o.at,o.mean), a=o.get(k), pc=a==null?null:Math.round(a/x.goal*100), over=stateOf(x,a)==='bad'&&x.kind!=='min', ok=stateOf(x,a)==='ok';
       return '<div class="dcd-mac" style="--c:'+(over?'#FFA94D':DCD_C[k]||DCD_C.kcal)+'"><span>'+x.lbl+'</span><b>'+DACD.num(a==null?'—':nb(a),a==null?null:Math.round(a),'int',o.key+k)+'<small>/'+nb(x.goal)+(x.u==='kcal'?'':NB+x.u)+'</small></b>'
         +'<div class="dcd-trk"><i style="width:'+(a==null?0:Math.min(100,a/refOf(x)*100)).toFixed(0)+'%"></i></div><em'+(over?' class="over"':'')+'>'+(pc==null?'non noté':pc+NB+'%'+(ok?' ✓':''))+'</em></div>'; };
     return '<div class="dcd-card dcd-nut" data-dcd-b="'+o.key+'" style="--g1:'+g[0]+';--g2:'+g[1]+'"><div class="dcd-ch"><h3 data-dcd-t="'+o.key+'t">'+o.title+'</h3><small>'+o.meta+'</small>'+(o.close?'<button type="button" class="dcd-ib dcd-ib--sm" onclick="INTAKE._select(-1)" aria-label="Revenir à la moyenne">'+DACD.ico('x')+'</button>':'')+'</div>'
@@ -388,31 +404,31 @@ var INTAKE=(function(){
   }
   // Le jour touché : tout ce qui est sous le graphique parle de CE jour (Adrien, 16/12)
   function dcdDay(d,a,pts){
-    var D=DACD, e=day(d), n=BY[IN.metric], now=d===today(), v=e&&e[n.k]>0?e[n.k]:null;
+    var D=DACD, e=day(d), n=goalAt(IN.metric,d), now=d===today(), v=e&&e[n.k]>0?e[n.k]:null;
     var edit=D.list([{lead:'<span class="dcd-chip" style="--c:#A3AAB8">'+D.ico('pencil')+'</span>',n:e&&e._m?'Modifier la saisie':'Saisir ce jour à la main',sub:e&&e._m?'saisi à la main':'remplace Yazio pour ce jour',on:"INTAKE.manual('"+d+"')",ic:'chev'}],'','man');
     var ttl=dfr(d,{weekday:'long',day:'numeric',month:'long'});
     if(!e) return '<div class="dcd-card dcd-nut" data-dcd-b="day"><div class="dcd-ch"><h3 data-dcd-t="dayt">'+ttl+'</h3><button type="button" class="dcd-ib dcd-ib--sm" onclick="INTAKE._select(-1)" aria-label="Revenir à la moyenne">'+D.ico('x')+'</button></div><p class="dcd-sub">Rien de noté ce jour-là.</p></div>'+edit;
     var dv=v!=null&&a.v!=null?Math.round(v-a.v):null, P=e.prot>0?e.prot/bwAt(d):null, rk=pts.filter(function(p){ return !p.fut&&p.v!=null; }), r=rk.filter(function(p){ return p.v>v; }).length+1;
-    return dcdPanel({key:'day',n:n,title:ttl,meta:now?'en cours':e._m?'à la main':'',close:1,get:function(k){ return e[k]>0?e[k]:null; }})
+    return dcdPanel({key:'day',n:n,at:d,title:ttl,meta:now?'en cours':e._m?'à la main':'',close:1,get:function(k){ return e[k]>0?e[k]:null; }})
       +D.stats([['Vs moyenne',dv==null?'—':sgn(dv),dv==null||n.u==='kcal'?'':n.u,dv,'sg'],['Protéines',P==null?'—':String(Math.round(P*10)/10).replace('.',','),P==null?'':'g/kg',P==null?null:Math.round(P*10)/10,'d1'],['Rang',v==null?'—':String(r),v==null?'':'/ '+rk.length,v==null?null:r,'int']])+edit;
   }
   function dcdHistory(){
-    var D=DACD, n=BY[IN.metric], P=periodData(), pts=P.pts, wk=IN.mode==='week', yr=IN.mode==='year', t=today(), g=DCD_G[n.k]||DCD_G.kcal;
+    var D=DACD, P=periodData(), n=goalAt(IN.metric,refDay(P.end)), nm=goalAt(IN.metric,refDay(P.end),true), pts=P.pts, wk=IN.mode==='week', yr=IN.mode==='year', t=today(), g=DCD_G[n.k]||DCD_G.kcal;
     var title=wk?dshort(P.start)+' – '+dshort(P.end):IN.mode==='month'?dfr(P.start,{month:'long',year:'numeric'}):P.start.slice(0,4);
     var pick='<label class="dcd-pick" style="--c:'+(DCD_C[n.k]||DCD_C.kcal)+'"><i aria-hidden="true"></i><span>'+(n.pick||n.lbl)+'</span>'+D.ico('down')
       +'<select aria-label="Mesure affichée" onchange="INTAKE._metric(this.value)">'+NUT.map(function(x){ return '<option value="'+x.k+'"'+(x.k===IN.metric?' selected':'')+'>'+(x.pick||x.lbl)+'</option>'; }).join('')+'</select></label>';
     var ctl='<div class="dcd-ctl">'+pick+D.seg([['week','Semaine',wk,"INTAKE._mode('week')"],['month','Mois',IN.mode==='month',"INTAKE._mode('month')"],['year','An',yr,"INTAKE._mode('year')"]],'sm')+'</div>';
-    var a=avg(P.start,P.end<t?P.end:t,n.k), tg=a.v!=null?tagOf(n,a.v):null, vals=pts.filter(function(p){ return !p.fut&&p.v!=null; });
+    var a=avg(P.start,P.end<t?P.end:t,n.k), tg=a.v!=null?tagOf(nm,a.v):null, vals=pts.filter(function(p){ return !p.fut&&p.v!=null; });
     var out=ctl+D.hero('<div class="dcd-hero__h"><span class="dcd-lab">Moyenne · '+(wk?'semaine':yr?'année':'mois')+(n.k==='kcal'?'':' · '+n.lbl.toLowerCase())+'</span></div>'
       +'<div class="dcd-hero__v">'+D.big(a.v==null?'—':nb(a.v),a.v==null?null:Math.round(a.v),'int',a.v==null?'':n.u)
       +(tg?'<span class="dcd-delta '+(tg[1]==='bl-pos'?'up':tg[1]==='bl-warn'?'dn':'lab')+'" data-dcd-t="dl">'+tg[0]+' <small>'+(n.kind==='min'?'de ':n.kind==='max'?'max ':'cible ')+nb(n.goal)+'</small></span>':'')+'</div>'
       +D.chart(dcdChart(),'in-swipe')+D.nav(title,'INTAKE._page(-1)','INTAKE._page(1)',P.end<t),'--g1:'+g[0]+';--g2:'+g[1]);
     if(!yr&&IN.selected!=null&&pts[IN.selected]) return out+dcdDay(pts[IN.selected].start,a,pts);
-    var past=pts.filter(function(p){ return !p.fut&&p.start<=t; }).length, ok=vals.filter(function(p){ return stateOf(n,p.v)==='ok'; }).length;
+    var past=pts.filter(function(p){ return !p.fut&&p.start<=t; }).length, ok=vals.filter(function(p){ return stateOf(yr?n:goalAt(n.k,p.start),p.v)==='ok'; }).length;
     var hi=vals.length?Math.max.apply(null,vals.map(function(p){ return p.v; })):null, w=last15(), c15=avg(w.start,w.end,'kcal');
     out+=D.stats([[yr?'Mois notés':'Jours notés',String(vals.length),'/ '+past,vals.length,'int'],[n.kind==='min'?'Objectif tenu':n.kind==='max'?'Sous le max':'Dans la cible',String(ok),'/ '+vals.length,ok,'int'],
       [yr?'Meilleur mois':'Plus haut',hi==null?'—':nb(hi),hi==null||n.u==='kcal'?'':n.u,hi==null?null:Math.round(hi),'int']]);
-    out+=dcdPanel({key:'d15',n:BY.kcal,title:'15 derniers jours',meta:c15.n+'/15 notés',get:function(k){ return avg(w.start,w.end,k).v; }});
+    out+=dcdPanel({key:'d15',n:goalAt('kcal',null,true),mean:true,title:'15 derniers jours',meta:c15.n+'/15 notés',get:function(k){ return avg(w.start,w.end,k).v; }});
     if(_status==='err') out+='<div class="bl-errbar dcd-err" data-dcd-b="err">La synchro Yazio a échoué · réessaie avec ↻ sur le Bilan</div>';
     return out+D.list([{lead:'<span class="dcd-chip" style="--c:#A3AAB8">'+D.ico('pencil')+'</span>',n:'Saisir une journée à la main',sub:'si Yazio n’a rien envoyé',on:'INTAKE.manual()',ic:'chev'},
       {lead:'<span class="dcd-chip" style="--c:#FF9F5A">'+D.ico('pot')+'</span>',n:'Cuisine',sub:'plats de la semaine',on:'INTAKE.close();nutriAOpen()',ic:'chev'}],'','liens');
@@ -499,9 +515,9 @@ var INTAKE=(function(){
   function dayCardHtml(d){
     syncGoals();
     var e=day(d); if(!e) return '';
-    var n=BY.kcal, pct=Math.round(e.kcal/n.goal*100);
+    var n=goalAt('kcal',d), pct=Math.round(e.kcal/n.goal*100);
     var mac=MACROS.map(function(k){
-      var m=BY[k], v=e[k]>0?e[k]:null;
+      var m=goalAt(k,d), v=e[k]>0?e[k]:null;
       if(v==null) return '<div class="bl-macro"><div class="bl-macro__n"><i class="bl-dot" style="background:'+cvar(m)+'"></i>'+m.lbl+'</div><div class="bl-num bl-macro__v bl-mut">—</div><div class="bl-trk"></div></div>';
       var t=tagOf(m,v);
       return '<div class="bl-macro"><div class="bl-macro__n"><i class="bl-dot" style="background:'+cvar(m)+'"></i>'+m.lbl+'</div>'
@@ -510,14 +526,14 @@ var INTAKE=(function(){
     }).join('');
     return '<button type="button" class="bl-daycard bl-daycard--c" onclick="INTAKE.open(\''+d+'\')" aria-label="Voir dans Nutrition">'
       +'<div class="bl-daycard__h"><span class="bl-daycard__t">🍽️ Nutrition</span><span class="bl-num bl-daycard__k">'+nb(e.kcal)+un('/'+nb(n.goal)+' kcal')
-      +' <small class="'+(pct>=100?'bl-pos':'bl-mut')+'">'+pct+NB+'%</small></span><span class="bl-daycard__go" aria-hidden="true">›</span></div>'
+      +' <small class="'+(stateOf(n,e.kcal)==='ok'?'bl-pos':'bl-mut')+'">'+pct+NB+'%</small></span><span class="bl-daycard__go" aria-hidden="true">›</span></div>'
       +'<div class="bl-macros">'+mac+'</div>'
       +'</button>';
   }
 
   function init(adapter){ A=adapter; load(); }
   // ready() : la lecture serveur de CETTE session a réussi (la gravure de la note v5 l'attend — 03/11)
-  return {capOf:capOf,capVal:capVal,PROT_CAP_GKG:PROT_CAP_GKG,init:init,ready:function(){ return _status==='ok'; },syncAt:function(){ return cache.syncAt||0; },seenAt:function(d){ return (cache.days[d]||{})._u||0; },complete:complete,renderCard:renderCard,open:open,close:close,refresh:refresh,pull:pull,day:day,val:val,avg:avg,last7:last7,last15:last15,NUT:NUT,syncGoals:syncGoals,
+  return {capOf:capOf,capVal:capVal,PROT_CAP_GKG:PROT_CAP_GKG,init:init,ready:function(){ return _status==='ok'; },syncAt:function(){ return cache.syncAt||0; },seenAt:function(d){ return (cache.days[d]||{})._u||0; },complete:complete,renderCard:renderCard,open:open,close:close,refresh:refresh,pull:pull,day:day,val:val,avg:avg,last7:last7,last15:last15,NUT:NUT,goalAt:goalAt,zoned:zoned,syncGoals:syncGoals,
     dayCardHtml:dayCardHtml,days:function(){ return cache.days; },
     manual:manualOpen,saveManual:saveManual,_manSet:manualSet,_manDate:manualDate,_manSave:manualSave,_manClear:manualClear,_manClose:manualClose,
     _metric:setMetric,_mode:setMode,_select:select,_page:function(d){ if(dac()) DACD.turn(DCD_PG,d); else page(d); }};

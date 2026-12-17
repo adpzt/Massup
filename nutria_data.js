@@ -12,7 +12,7 @@ var NUTA=(function(){
 /* Cibles révisées 24/08 (2e vague) : journée idéale = 360 g gluc · 150 g prot · 80 g lip */
 /* 29/11 : valeurs de départ seulement — cuisine.js (CUISINE.applyTo) les remplace à chaque ouverture par les cibles du jour
    (palier lipides 01/12, sèche 04/01) ou celles de la semaine importée. */
-var CIBLES={kcal:3000,pMin:160,pMax:160,pFloor:140,gMin:400,gMax:400,lMax:85,platKMin:1150,platKMax:1400,platLMax:35,platGMin:130,platPMin:50};
+var CIBLES={kcal:2700,pMin:160,pMax:160,pFloor:140,gMin:360,gMax:360,lMax:70,platKMin:1000,platKMax:1100,platLMax:25,platGMin:130,platPMin:50};
 
 /* Base SANS le beurre — le beurre est une option à cocher dans la Journée.
    parts = éléments sélectionnables un à un dans la Journée (retour Adrien 24/08 :

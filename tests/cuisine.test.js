@@ -97,6 +97,9 @@ test("cibles par date : lipides 85 → 75 le 01/12, sèche le 04/01/2027", () =>
   assert.equal(run("CUISINE.ciblesDate('2026-12-01').lipides"), 75);
   assert.equal(run("CUISINE.ciblesDate('2026-12-01').platLMax"), 30);
   assert.equal(run("CUISINE.ciblesDate('2026-12-01').glucides"), 400);
+  // 17/12 : stabilisation (paliers de saison.js)
+  assert.deepEqual(JSON.parse(run("JSON.stringify(['2026-12-16','2026-12-17','2026-12-21','2026-12-28'].map(function(d){var c=CUISINE.ciblesDate(d);return [c.kcal,c.glucides,c.lipides,c.platKMin,c.platLMax];}))")),
+    [[3000, 400, 75, 1150, 30], [2800, 360, 75, 1000, 25], [2700, 360, 70, 1000, 25], [2700, 360, 65, 1000, 25]]);
   assert.equal(run("CUISINE.ciblesDate('2027-01-04').kcal"), 2300); // 13/12
   assert.equal(run("CUISINE.ciblesDate('2027-01-04').platLMax"), 25);
 });

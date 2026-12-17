@@ -364,3 +364,7 @@ html.da-courant .bl-ong__w th,html.da-courant .bl-ong__w td{font-weight:500}
 html.da-courant .bl-ong__w thead th{font-weight:400}
 html.da-courant .bl-ong__dr{font-size:15px;font-weight:500}
 html.da-courant .bl-ong__dr em{font-weight:400}
+/* 17/12 : stabilisation, la zone de poids à tenir (pdsGoal) */
+html.da-courant .pds-zone{position:relative;height:6px;margin:18px 0 12px;border-radius:3px;background:var(--bl-track)}
+html.da-courant .pds-zone>i{position:absolute;top:0;bottom:0;left:25%;right:25%;border-radius:3px;background:var(--cb-grad)}
+html.da-courant .pds-zone>u{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:var(--txt);border:3px solid var(--bl-page)}

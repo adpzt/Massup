@@ -121,3 +121,11 @@ test("sleep summary only averages complete nights", () => {
 
   assert.deepEqual(JSON.parse(JSON.stringify(result)), { count: 2, total: 900, avg: 450, best: 480 });
 });
+
+test("lever proposé : maintenant − 15 min, seulement le matin et pour la nuit qui vient de finir", () => {
+  const g = (now, key) => setup(now).SLEEP._wakeGuess(key);
+  assert.equal(g("2026-12-17T09:00:00", "2026-12-16"), "08:45");
+  assert.equal(g("2026-12-17T07:12:00", "2026-12-16"), "06:55");
+  assert.equal(g("2026-12-17T09:00:00", "2026-12-15"), "");
+  assert.equal(g("2026-12-17T18:00:00", "2026-12-16"), "");
+});

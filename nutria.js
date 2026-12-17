@@ -22,7 +22,7 @@ var NUTRIA=(function(){
   function renderProfil(){
     var h='';
     h+='<div class="card hero">'
-      +'<p class="eyebrow">Les calories · prise de masse</p>'
+      +'<p class="eyebrow">Les calories'+(typeof SAISON!=='undefined'?' · '+SAISON.cfg().lbl.toLowerCase():'')+'</p>'
       +'<div class="na-kbig"><b class="num">'+C.kcal+'</b><span>kcal / jour</span></div>'
       +'<div class="na-sub">~0,7 à 1 kg/mois jusqu’au 1er janvier — pas de sèche avant. Une journée haute isolée n’est rien : c’est la <b>moyenne de la semaine</b> qui compte. Ton vrai risque : <b>ne pas manger assez</b>.</div>'
       +'<div class="tg">'
@@ -406,7 +406,7 @@ var NUTRIA=(function(){
   function noteJour(t){
     var n=10, ex=[];
     var dk=C.kcal-t.k;
-    if(dk>200){ n-=Math.ceil((dk-200)/150); ex.push({ok:false,t:'Il te manque '+dk+' kcal sur les '+C.kcal+'. C’est TON risque n°1 : les journées où tu ne manges pas assez. Un snack glucides ou le shaker filet de sécurité règle ça.'}); }
+    if(dk>200){ n-=Math.ceil((dk-200)/150); ex.push({ok:false,t:'Il te manque '+dk+' kcal sur les '+C.kcal+'. Un snack glucides ou le shaker règle ça.'}); }
     else if(t.k>3400){ n-=1; ex.push({ok:false,t:'Journée haute ('+t.k+' kcal). Isolée, ce n’est rien — c’est la moyenne de la semaine qui compte. Ne compense pas demain.'}); }
     else ex.push({ok:true,t:'Calories au niveau ('+t.k+' / '+C.kcal+').'});
     var gLo=C.gMin-30;
@@ -585,10 +585,10 @@ var NUTRIA=(function(){
     var pcl=t.p>=C.platPMin?'ok':'low';
     var vcl,vico,vtxt;
     if(t.l>C.platLMax){ vcl='v-high';vico='−';vtxt='<b>'+t.l+' g de lipides — au-dessus des '+C.platLMax+' g/plat.</b> Change de sauce (soja, déglacée, tomate : 0–2 g), retire l’huile, ou passe sur une protéine plus maigre.'; }
-    else if(t.k<C.platKMin){ vcl='v-low';vico='＋';vtxt='<b>Il manque '+(C.platKMin-t.k)+' kcal pour un vrai plat de masse.</b> Le réflexe : monte le féculent — c’est ton levier, pas le gras.'; }
+    else if(t.k<C.platKMin){ vcl='v-low';vico='＋';vtxt='<b>Il manque '+(C.platKMin-t.k)+' kcal pour un plat complet.</b> Le réflexe : monte le féculent — c’est ton levier, pas le gras.'; }
     else if(t.g<C.platGMin){ vcl='v-low';vico='＋';vtxt='<b>'+t.g+' g de glucides seulement.</b> Le plat tient en kcal mais pas en glucides — monte le féculent (jusqu’à 200 g sec si le plat s’y prête).'; }
     else { vcl='v-ok';vico='✓';vtxt='<b>Plat validé :</b> dans la zone '+C.platKMin+'–'+C.platKMax+' kcal, lipides sous '+C.platLMax+' g, glucides au niveau. Tu peux cuisiner.'; }
-    var kem=t.k<C.platKMin?('encore '+(C.platKMin-t.k)+' kcal à trouver'):(t.k>C.platKMax+100?'au-dessus de la zone plat':'dans la zone plat de masse');
+    var kem=t.k<C.platKMin?('encore '+(C.platKMin-t.k)+' kcal à trouver'):(t.k>C.platKMax+100?'au-dessus de la zone plat':'dans la zone');
     h+='<div class="card" style="margin-top:14px"><p class="eyebrow">Ton plat</p>'
       +'<div class="jhero" style="margin:4px 0 8px"><div class="jkcal '+kcl+'"><b class="num">'+t.k+'</b><span>/ '+C.platKMin+'–'+C.platKMax+' kcal</span><em>'+kem+'</em></div></div>'
       +'<div class="jmacros">'

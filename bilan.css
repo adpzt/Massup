@@ -489,3 +489,5 @@
 .bl-ong__e{padding:4px 0 16px}
 .bl-ong__x{margin-top:12px}
 .bl-ong__w small{font-size:12.5px;font-weight:600;color:var(--mut)}
+/* 17/12 : consigne sous les heures de la nuit */
+.bl-sheet .bl-night-tip{margin:18px auto 0;max-width:36ch;text-align:center;line-height:1.45;white-space:normal}

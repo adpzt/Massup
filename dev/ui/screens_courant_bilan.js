@@ -20,6 +20,8 @@ module.exports = [
   ['c_bilan_pesee', [DA, "BILAN.sheet('pesee')"]],
   ['c_bilan_mensu', [DA, MEAS + ";BILAN.sheet('mensu');BILAN.step('bras',0.5)"]],
   ['c_bilan_nuit', [DA, "BILAN.sheet('nuit')"]],
+  // (17/12) « Ton cap de la semaine » (cap.js) : chaque page figée, chiffres posés
+  ...[['17', '2026-12-17', 7], ['21', '2026-12-21', 7], ['04', '2027-01-04', 8]].flatMap(([n, k, m]) => Array.from({ length: m }, (_, i) => ['c_cap_' + n + '_' + i, [DA, `CAP.open('${k}');CAP._show(Math.min(${i},CAP._n()-1));new Promise(r=>setTimeout(r,2300))`]])),
   ['c_bilan_crea', [DA, "DB.profile=DB.profile||{};DB.profile.creaStart={date:rankAddDays(todayStr(),-50),pct:60};for(var i=50;i>=0;i--)if(i%3)ensureNutriDay(rankAddDays(todayStr(),-i)).crea=i>30?10:5;BILAN.sheet('crea')"], { scroll: '.bl-sheet' }],
   ['c_bilan_poids', [DA, MEAS + ";BILAN.go('poids')"], { scroll: '#blScreen' }],
   // Page Poids : tout déplié (historique, confirmations), point touché, longue saison, préparation de la sèche, une seule ou aucune pesée

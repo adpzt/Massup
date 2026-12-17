@@ -730,7 +730,7 @@ function renderBilanNotes(){
   var B0=bilanNoteWeek(curWs);
   var c0=note20Cls(B0.note);
   var h='<div class="bn-card bn-v2">';
-  h+='<div class="bn-season"><span class="bn-season-t">PRISE DE MASSE</span></div>';
+  h+='<div class="bn-season"><span class="bn-season-t">'+(typeof SAISON!=='undefined'?SAISON.cfg(today).banner:'PRISE DE MASSE')+'</span></div>';
   h+='<div class="bn-hero" onclick="wrOpen(\''+curWs+'\',true)">'
     +'<div class="bn-hero-note '+c0+'"><span class="bn-hero-v">'+String(B0.note).replace('.',',')+'</span><span class="bn-hero-sur">/20</span></div>'
     +'<div class="bn-hero-side"><span class="bn-hero-lbl">Cette semaine</span>'
@@ -800,6 +800,8 @@ function wrClose(){
   try{ renderSante(); }catch(e){}
 }
 function wrSetCount(field,v){ WR[field]=v; wrRender(); }
+// 17/12 (Adrien) : après le verdict, l'animation « Ton cap de la semaine » (cap.js) enchaîne sur la semaine qui commence
+function wrToCap(){ var ws=WR&&WR.week; wrClose(); if(ws&&typeof CAP!=='undefined') CAP.open(rankAddDays(ws,7)); }
 function wrMissing(){ if(WR.v5) return false; return WR.v3?(WR.maison===null||WR.shaker===null):(WR.pdj===null||WR.shaker===null); }
 function wrSubmit(){
   if(wrMissing()){ showToast('R&#xE9;ponds aux deux questions !'); return; }
@@ -994,12 +996,13 @@ function wrBwInfo(A){
   // Fin de prise de masse (v3, 12/10) : le poids doit rester STABLE jusqu'à la sèche du 4 janvier
   // Sèche (04/11) : la zone utile est −0,35 à −0,55 kg/sem ; plateau = cardio salle, trop rapide = remonter un peu
   var _szW=typeof SAISON!=='undefined'&&SAISON.is('seche',WR.week);
+  if(typeof WK!=='undefined'&&WK.stabOn(WR.week)&&A.bwEnd){ var sp=WK.stabPoids(WK.bwMean(WR.week,rankAddDays(WR.week,6))||parseFloat(A.bwEnd.weight_kg)); return {rate:rate,msg:sp.msg,cls:sp.good?'ok':'warn'}; } // stabilisation (17/12)
   var rMsg=_szW?(rate>-0.15?'&#x1F50E; Poids qui ne baisse pas &#x2014; si &#xE7;a dure 2 semaines&#x202F;: + 20 &#xE0; 30 min de cardio salle apr&#xE8;s la muscu.':
     rate>-0.35?'&#x1F642; &#xC7;a baisse, un peu lentement (zone : &#x2212;0,35 &#xE0; &#x2212;0,55 kg/sem). Les plats maison font la diff&#xE9;rence.':
     rate>=-0.55?'&#x2705; Pile dans la zone de s&#xE8;che (&#x2212;0,35 &#xE0; &#x2212;0,55 kg/sem). Continue exactement pareil.':
     rate>=-0.8?'&#x26A0; Un peu rapide &#x2014; v&#xE9;rifie tes 160 g de prot&#xE9;ines pour garder le muscle.':
     '&#x1F6A8; Trop rapide (&#x2212;0,8 kg/sem ou plus) &#x2014; remonte d\'environ 150 kcal : on veut perdre du gras, pas du muscle.')
-    :WR.v3?(rate>0.3?'&#x26A0; &#xC7;a monte encore &#x2014; on est en fin de prise de masse : l\'objectif est un poids STABLE (73-74 kg max) jusqu\'&#xE0; la s&#xE8;che du 4 janvier.':
+    :WR.v3?(rate>0.3?'&#x26A0; &#xC7;a monte encore &#x2014; on est en fin de prise de masse : l\'objectif est un poids stable jusqu\'&#xE0; la s&#xE8;che du 4 janvier.':
     rate>=-0.25?'&#x2705; Poids stable &#x2014; exactement l\'objectif de fin de prise : on garde la force, on ne prend plus.':
     '&#x1F50E; Poids en baisse &#x2014; pas encore la s&#xE8;che : il manque des calories (plats maison + shaker).')
     :rate>0.55?'&#x26A0; Rythme au-dessus de la zone utile (0,25-0,4 kg/sem) &#x2014; si &#xE7;a se r&#xE9;p&#xE8;te 2-3 semaines, on enl&#xE8;ve ~200 kcal.':
@@ -1196,7 +1199,7 @@ function wrRender(){
         +'</div>';
       if(B.note>=18) h+='<div class="wr-badge gold">&#x1F451; Semaine en or</div>';
       else if(B.note>=14) h+='<div class="wr-badge blue">&#x1F4AA; Le standard MASSUP</div>';
-      h+='<div class="wr-hook">'+(B.note>=18?'C\'est exactement &#xE7;a, une semaine de prise de masse r&#xE9;ussie.':B.note>=14?'Grosse semaine. On encha&#xEE;ne.':B.note>=11?'Semaine solide. La marche au-dessus se joue sur les d&#xE9;tails ci-dessous.':B.note>=8?'Semaine en retrait &#x2014; identifie LE maillon faible et corrige-le d&#xE8;s lundi.':'Semaine rat&#xE9;e. Pas de discours&#x202F;: une s&#xE9;ance programm&#xE9;e MAINTENANT et on repart.')+'</div>';
+      h+='<div class="wr-hook">'+(B.note>=18?'C\'est exactement &#xE7;a, une semaine r&#xE9;ussie.':B.note>=14?'Grosse semaine. On encha&#xEE;ne.':B.note>=11?'Semaine solide. La marche au-dessus se joue sur les d&#xE9;tails ci-dessous.':B.note>=8?'Semaine en retrait &#x2014; identifie LE maillon faible et corrige-le d&#xE8;s lundi.':'Semaine rat&#xE9;e. Pas de discours&#x202F;: une s&#xE9;ance programm&#xE9;e MAINTENANT et on repart.')+'</div>';
       // v5 (03/11) : les 3 piliers et les malus, dans le même détail que l'écran « pourquoi j'ai X » du Bilan
       if(B.v===5){ var _D=noteWeekDetail(B), _f=function(x){ return String(Math.round(x*10)/10).replace('.',','); };
         h+='<div class="wr-breakdown">'+_D.pil.map(function(P){ if(P.off) return '<div class="wr-b-row"><span>'+P.i+' '+P.l+'</span><span>hors note</span></div>'; return '<div class="wr-b-row"><span>'+P.i+' '+P.l+' &#x2014; '+P.c.map(function(c){ return c[1]; }).join(' &#xB7; ')+'</span><span>'+_f(P.p)+' /'+P.m+'</span></div>'; }).join('')
@@ -1394,6 +1397,9 @@ var _mrDir='fwd';
 function mrGoto(i){ _mrDir=i<MR.idx?'back':'fwd'; MR.idx=Math.max(0,Math.min(4,i)); mrRender(); }
 // Poids du mois : classe et phrase (partagées par l'écran actuel et sa version Courant)
 function mrBwInfo(A,_om){
+  // Mois qui finit en stabilisation (décembre 2026) : jugé sur les pesées depuis le 17/12
+  if(typeof WK!=='undefined'&&typeof SAISON!=='undefined'&&SAISON.stab(A.mEnd)){ var m=WK.bwMean(SAISON.STAB.start,A.mEnd);
+    if(m!=null){ var sp=WK.stabPoids(m); return {cls:sp.good?'ok':'warn',msg:'Depuis le 17 d&#xE9;cembre : '+sp.msg.replace(/^M/,'m')}; } }
   return {cls:((typeof SAISON!=='undefined'&&SAISON.is('seche',A.mEnd))?(A.bwDelta<=-1.5&&A.bwDelta>=-2.4?'ok':'warn'):(A.bwDelta>2.2?'warn':A.bwDelta>=0.6?'ok':'warn')),
     msg:((typeof SAISON!=='undefined'&&SAISON.is('seche',A.mEnd))?(A.bwDelta>-0.6?'&#x1F50E; Le poids n\'a presque pas boug&#xE9; ce mois &#x2014; ajoute du cardio salle et serre les plats maison.':A.bwDelta>-1.5?'&#x1F642; &#xC7;a descend, un peu lentement (vise &#x2212;1,5 &#xE0; &#x2212;2,4 kg par mois).':A.bwDelta>=-2.4?'&#x2705; Mois de s&#xE8;che parfait : pile dans la zone (&#x2212;1,5 &#xE0; &#x2212;2,4 kg).':'&#x26A0; Plus de 2,4 kg perdus en un mois &#x2014; remonte un peu les calories pour garder le muscle.'):_om.v===3?(A.bwDelta>1?'&#x26A0; Plus d\'1 kg sur le mois &#x2014; en fin de prise, le poids doit rester stable jusqu\'&#xE0; la s&#xE8;che du 4 janvier.':A.bwDelta>=-1?'&#x2705; Poids stable &#x2014; la fin de prise se passe comme pr&#xE9;vu : la force monte, le poids ne bouge plus.':'&#x1F50E; Poids en baisse avant la s&#xE8;che &#x2014; il manque des calories : plats maison et shaker d\'abord.'):A.bwDelta>2.2?'&#x26A0; Plus de 2 kg sur un mois&#x202F;: une partie part en gras. Vise 1 &#xE0; 1,7 kg/mois &#x2014; l&#xE8;ve un peu le pied sur le surplus.':A.bwDelta>=0.6?'&#x2705; Rythme de prise propre (1-1,7 kg/mois = la zone). Continue pareil.':'&#x1F50E; Prise trop lente pour un bulk &#x2014; il manque des calories quelque part (petits-d&#xE9;j&#x202F;?).')};
 }
@@ -1503,7 +1509,7 @@ function mrRender(){
       var M=bilanNoteMonth(A.mk);
       if(M){
         h+='<div class="wr-note20 '+note20Cls(M.note)+'"><span class="wr-note20-v" data-cu="'+M.note+'"'+(M.note%1?' data-cu-dec="1"':'')+'>0</span><span class="wr-note20-sur">/20</span></div>';
-        h+='<div class="wr-hook">'+(M.note>=18?'Mois en OR &#x2014; encadre-le, et refais pareil.':M.note>=14?'Gros mois. La prise de masse se construit exactement comme &#xE7;a.':M.note>=11?'Mois solide &#x2014; la marche au-dessus est &#xE0; port&#xE9;e.':M.note>=8?'Mois en retrait &#x2014; UNE priorit&#xE9; pour le prochain, pas cinq.':'Mois &#xE0; oublier. On repart sur une semaine simple&#x202F;: '+getWeekGoal()+' s&#xE9;ances, point.')+'</div>';
+        h+='<div class="wr-hook">'+(M.note>=18?'Mois en OR &#x2014; encadre-le, et refais pareil.':M.note>=14?'Gros mois. &#xC7;a se construit exactement comme &#xE7;a.':M.note>=11?'Mois solide &#x2014; la marche au-dessus est &#xE0; port&#xE9;e.':M.note>=8?'Mois en retrait &#x2014; UNE priorit&#xE9; pour le prochain, pas cinq.':'Mois &#xE0; oublier. On repart sur une semaine simple&#x202F;: '+getWeekGoal()+' s&#xE9;ances, point.')+'</div>';
         h+='<div class="as-rep-note" style="text-align:center;">Moyenne des '+M.weeks+' semaines du mois (assiduit&#xE9; 8 &#xB7; ex&#xE9;cution 8 &#xB7; nutrition 4).</div>';
       }
     }

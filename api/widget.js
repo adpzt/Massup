@@ -16,7 +16,8 @@ const STEP_GOAL = 8000; // objectif du jour (steps.js : 8 000 vert, 10 000 gold)
 const HEALTH_SHORTCUT = "shortcuts://run-shortcut?name=" + encodeURIComponent("MASSUP Santé");
 // Saisons : copie de saison.js (SAISON) — à garder en phase si les dates changent.
 const SEASONS = [
-  { id: "masse", label: "Prise de masse", start: "2026-03-01", end: "2027-01-03" },
+  { id: "masse", label: "Prise de masse", start: "2026-03-01", end: "2026-12-16" },
+  { id: "stab", label: "Stabilisation", start: "2026-12-17", end: "2027-01-03" },
   { id: "seche", label: "Sèche", start: "2027-01-04", end: "2027-06-01" }
 ];
 const SESSION_NAMES = { s1: "PUSH", s2: "PULL", s3: "LEGS" };

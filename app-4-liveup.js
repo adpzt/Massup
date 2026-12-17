@@ -4154,7 +4154,7 @@ function asAnalyzeExo(x){
     out.tone='good';
     out.lines.push(asPickFresh([
       '&#x1F4AA; S&#xE9;ries pleines en allant chercher l\'&#xE9;chec &#x2014; c\'est EXACTEMENT l&#xE0; que le muscle se construit. Poids parfaitement calibr&#xE9;, encore 1-2 s&#xE9;ances comme &#xE7;a et on monte.',
-      '&#x1F4AA; Cible atteinte ET &#xE9;chec touch&#xE9; en fin d\'exo&#x202F;: le sc&#xE9;nario id&#xE9;al d\'une s&#xE9;rie de prise de masse. On consolide, la hausse arrive vite.',
+      '&#x1F4AA; Cible atteinte ET &#xE9;chec touch&#xE9; en fin d\'exo&#x202F;: le sc&#xE9;nario id&#xE9;al d\'une s&#xE9;rie. On consolide, la hausse arrive vite.',
       '&#x1F4AA; Le combo parfait&#x202F;: toutes les reps, et l\'&#xE9;chec touch&#xE9; sur la fin. Ce poids travaille pour toi &#x2014; encore un passage comme &#xE7;a et on monte.',
       '&#x1F4AA; Cible remplie, &#xE9;chec en fin d\'exo &#x2014; z&#xE9;ro rep laiss&#xE9;e dans le sac. Exactement le travail qui fait grossir.']));
   } else if(fullSets&&!hitAll&&nearAll&&!hardFails&&!softFails){
@@ -4384,7 +4384,7 @@ function asAnalyzeSession(){
     else if(e.energy<=2&&e.feeling<=2) notes.push(asPick(['&#x1F634; Jour sans, &#xE7;a arrive. V&#xE9;rifie sommeil + repas d\'avant-s&#xE9;ance (glucides 1-2h avant). Tu es quand m&#xEA;me venu&#x202F;: respect.','&#x1F634; &#xC9;nergie et ressenti au plancher &#x2014; surveille ton sommeil et tes apports du jour. Une s&#xE9;ance moyenne faite bat une s&#xE9;ance parfaite annul&#xE9;e.']));
     else if(e.energy>=4&&e.feeling>=4) notes.push(asPick(['&#x1F525; Plein d\'&#xE9;nergie + s&#xE9;ance top&#x202F;: c\'est le moment de pousser les hausses de poids sugg&#xE9;r&#xE9;es.','&#x1F525; Grosse forme aujourd\'hui &#x2014; note ce que tu as mang&#xE9;/dormi hier, c\'est ta recette gagnante.']));
     else if(e.energy>=4&&e.feeling<=2) notes.push('&#x1F914; Bonne &#xE9;nergie mais s&#xE9;ance ressentie difficile &#x2014; souvent un signe que les charges ont mont&#xE9; trop vite quelque part. Le d&#xE9;tail par exo suit.');
-    else notes.push(asPick(['&#x1F44C; S&#xE9;ance solide dans l\'ensemble &#x2014; c\'est la r&#xE9;gularit&#xE9; de ces s&#xE9;ances &#xAB;&#x202F;normales&#x202F;&#xBB; qui fait la prise de masse.','&#x1F44C; Rien d\'exceptionnel, rien de rat&#xE9;&#x202F;: une brique de plus au mur. C\'est comme &#xE7;a qu\'on construit.']));
+    else notes.push(asPick(['&#x1F44C; S&#xE9;ance solide dans l\'ensemble &#x2014; c\'est la r&#xE9;gularit&#xE9; de ces s&#xE9;ances &#xAB;&#x202F;normales&#x202F;&#xBB; qui fait la progression.','&#x1F44C; Rien d\'exceptionnel, rien de rat&#xE9;&#x202F;: une brique de plus au mur. C\'est comme &#xE7;a qu\'on construit.']));
   }
 
   if(e.context==='temps') notes.push('&#x23F0; S&#xE9;ance sous contrainte de temps &#x2014; not&#xE9;. Les exos pass&#xE9;s ne co&#xFB;tent rien aujourd\'hui&#x202F;: venir quand m&#xEA;me, c\'est d&#xE9;j&#xE0; la victoire.');

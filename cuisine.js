@@ -46,17 +46,22 @@ var CUISINE=(function(){
 
   /* ───────── Cibles (le brief §2 : plus en dur, elles changent tous les 1–2 mois) ───────── */
   // Source : Prise2mass/nutrition.md §3. Prise jusqu'au 03/01 (lipides ≤ 85 jusqu'au 30/11, ≤ 75 dès le 01/12),
+  // stabilisation du 17/12 au 03/01 (paliers de saison.js : kcal, glucides, lipides, par plat),
   // sèche dès le 04/01/2027 (~2 250 kcal · 160 P · 60–65 L, glucides = le reste).
   function ciblesDate(d){
     d=d||today();
     if(d>='2027-01-04') return {kcal:2300,glucides:275,proteines:160,lipides:62,pPlancher:140,lPlancher:55,platKMin:800,platKMax:950,platLMax:25,saison:'sèche'};
+    if(typeof SAISON!=='undefined'&&d>=SAISON.STAB.start){ var s=SAISON.cfg(d); if(s.stab) return {kcal:s.nut.kcal.goal,glucides:s.nut.glu.goal,proteines:s.nut.prot.goal,lipides:s.nut.lip.goal,pPlancher:s.nut.prot.low,lPlancher:55,
+      platKMin:s.plat.kMin,platKMax:s.plat.kMax,platLMax:s.plat.lMax,platLVise:s.plat.lVise,saison:'stabilisation',from:s.from}; }
     var l=d>='2026-12-01'?75:85;
     return {kcal:3000,glucides:400,proteines:160,lipides:l,pPlancher:140,lPlancher:55,platKMin:1150,platKMax:1400,platLMax:d>='2026-12-01'?30:35,saison:'prise'};
   }
-  // Les cibles d'une semaine importée priment (kcal, glucides, protéines, lipides) tant qu'elle est en cours.
+  // Les cibles d'une semaine importée priment (kcal, glucides, protéines, lipides), sauf si elle date d'avant le palier en cours
+  // (17/12 : la semaine du 29/11 imposait encore 3 000 kcal). 2 jours de marge : une semaine de plats commence le dimanche.
   function cibles(){
     var c=ciblesDate(), w=weekOf(currentKey());
-    if(w&&w.cibles){ ['kcal','glucides','proteines','lipides'].forEach(function(k){ var v=+w.cibles[k]; if(v>0) c[k]=v; }); c.src='semaine'; }
+    var old=c.from&&w&&(w.semaine_du||'')<addD(c.from,-2);
+    if(w&&w.cibles&&!old){ ['kcal','glucides','proteines','lipides'].forEach(function(k){ var v=+w.cibles[k]; if(v>0) c[k]=v; }); c.src='semaine'; }
     return c;
   }
   // Pousse les cibles dans l'objet CIBLES de nutria_data (simulateur de journée, calcul de plat, fiches).
@@ -219,16 +224,16 @@ var CUISINE=(function(){
   }
 
   function basesHtml(c){
-    var se=c.saison==='sèche';
-    return '<p class="cu-bt">Cibles '+(se?'sèche':'prise de masse')+(c.src==='semaine'?' (semaine importée)':'')+'</p>'
+    var se=c.saison==='sèche', st=c.saison==='stabilisation';
+    return '<p class="cu-bt">Cibles '+(se?'sèche':st?'stabilisation':'prise de masse')+(c.src==='semaine'?' (semaine importée)':'')+'</p>'
       +'<div class="macros"><div class="m t c"><b>'+num(c.kcal)+'</b><small>kcal</small></div><div class="m t a"><b>'+c.glucides+'</b><small>gluc.</small></div><div class="m t b"><b>'+c.proteines+'</b><small>prot.</small></div><div class="m t d"><b>'+c.lipides+'</b><small>lip. max</small></div></div>'
-      +'<p class="hint cu-hint">Protéines : plancher '+c.pPlancher+' g. Lipides : jamais sous '+c.lPlancher+' g sur la semaine. Plat : '+(se?'~850 kcal':'≥ 1 150 kcal')+', ≤ '+c.platLMax+' g de lipides.</p>'
+      +'<p class="hint cu-hint">Protéines : plancher '+c.pPlancher+' g. Lipides : jamais sous '+c.lPlancher+' g sur la semaine. Plat : '+(se?'~850 kcal':st?num(c.platKMin)+' à '+num(c.platKMax)+' kcal':'≥ 1 150 kcal')+', '+(st?c.platLVise+' g de lipides visés, '+c.platLMax+' au maximum':'≤ '+c.platLMax+' g de lipides')+'.</p>'
       +'<p class="cu-bt">🥤 Shaker (V3, 29/11)</p>'
       +'<div class="li">300 ml boisson soja enrichie en calcium (Alpro)</div><div class="li">1 banane (~115 g) · 40–50 g fruits rouges surgelés</div><div class="li">25 g flocons d’avoine · 30 g whey framboise · 5 g créatine</div><div class="li">+ 1 dose de collagène · 1 kiwi à part</div>'
       +'<div class="macros"><div class="m t c"><b>~460</b><small>kcal</small></div><div class="m t a"><b>~65</b><small>gluc.</small></div><div class="m t b"><b>~36</b><small>prot.</small></div><div class="m t d"><b>~8</b><small>lip.</small></div></div>'
       +'<p class="hint cu-hint">Le shaker fait le petit-déj. Jour sans shaker : 5 g de créatine + collagène dans l’eau, 1 kiwi.</p>'
       +'<p class="cu-bt">Règles</p>'
-      +'<div class="li">Surplus en glucides (pâtes, riz, miel), pas en gras.</div>'
+      +'<div class="li">'+(st?'Lipides : '+c.lipides+' g en moyenne sur la semaine. Une commande par semaine passe.':se?'Les lipides baissent en premier, les protéines jamais.':'Surplus en glucides (pâtes, riz, miel), pas en gras.')+'</div>'
       +'<div class="li">Sauce crémeuse : 1×/semaine, coupée au skyr.</div>'
       +'<div class="li">Jamais : fromage, beurre de cacahuète, chocolat, lait de vache, dinde, plats froids.</div>';
   }

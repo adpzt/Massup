@@ -1750,14 +1750,18 @@ function exportCoachDossier(opts){
 
   // ── Lisez-moi ──
   var last=bw.length?bw[bw.length-1]:null;
+  var _ph=SAISON.realIdAt(today)==='seche'?'seche':today>=SAISON.STAB.start?'stab':'masse';
+  var _palTxt=SAISON.PALIERS.map(function(x){ return x.nut.kcal.goal.toLocaleString('fr-FR').replace(/\s/g,' ')+' kcal et '+x.nut.lip.goal+' g de lipides dès le '+x.from.slice(8,10)+'/'+x.from.slice(5,7); }).join(', ');
   var readme=[
     ['Qui','Adrien, '+(p.age||DEFAULT_AGE)+' ans, '+(p.height||172)+' cm, ectomorphe. Musculation depuis le 28/02/2026, salle à 1 min, séances tôt le matin depuis le 27/10/2026 (avant : le soir). Objectif '+getWeekGoal()+' séances de salle par semaine.'],
-    ['Phase actuelle','Fin de prise de masse « propre » jusqu\'au 3 janvier 2027 : poids stable (73-74 kg max), on garde et on pousse la force.'],
-    ['Phase suivante','Sèche du lundi 4 janvier au 1er juin 2027 : cible ~12 % de gras (~68 kg), 3 séances de muscu + 1 course par semaine, charges lourdes conservées.'],
+    ['Phase actuelle',_ph==='seche'?'Sèche du 4 janvier au 1er juin 2027 : perdre −0,35 à −0,55 kg par semaine en gardant les charges.'
+      :_ph==='stab'?'Stabilisation du 17 décembre 2026 au 3 janvier 2027 : prise de masse terminée. Poids à tenir autour de 76 kg (75,5 à 76,5 kg de moyenne) : un poids stable est une réussite.'
+      :'Prise de masse jusqu\'au 16 décembre 2026.'],
+    ['Phase suivante','Sèche du lundi 4 janvier au 1er juin 2027 : cible ~12 % de gras (~68 kg), '+getWeekGoal()+' séances de salle + 1 course par semaine, charges lourdes conservées.'],
     ['Poids','Départ '+(bw[0]?bw[0].weight_kg+' kg le '+bw[0].date:'?')+' · dernier '+(last?last.weight_kg+' kg le '+last.date:'?')+'. Composition (borne de salle, 31/08/2026, conditions non standardisées) : 21,3 % de gras affiché (fourchette réaliste 17-22 %), jambes à 97 % de la norme, bras au-dessus.'],
-    ['Blessures','Poignet gauche : ancienne fracture de la styloïde ulnaire → prises neutres, pas de supination jusqu\'à ~novembre 2026. Genou : douleur en flexion chargée par épisodes. Coude gauche : douleur interne signalée fin septembre / début octobre. Détail daté : onglet Douleurs.'],
+    ['Blessures','Poignet gauche : ancienne fracture de la styloïde ulnaire → prises neutres de juillet à novembre 2026 ; supination reprise depuis le 28/11/2026 (poignet guéri). Genou : douleur en flexion chargée par épisodes. Coude gauche : douleur interne signalée fin septembre / début octobre. Détail daté : onglet Douleurs.'],
     ['Programme','Rotation PUSH / PULL / LEGS + exos « à la carte ». Règles de l\'app : depuis le 27/10/2026, 1 exo jambes (PUSH/PULL) et 1 exo abdo ne sont obligatoires que si la séance précédente n\'en avait pas (exo du jour alors principal) ; 5 exos minimum. Détail : onglet Exercices.'],
-    ['Nutrition','Depuis le 02/11/2026 : totaux du jour notés dans Yazio (via l\'app Santé), onglet « Nutrition ». Un jour absent = rien noté dans Yazio ce jour-là (Adrien ne l\'a pas utilisé tous les jours avant fin octobre 2026). Objectifs : 3 000 kcal depuis le 06/11 (avant : 2 900 kcal) ; glucides 400 g et protéines 160 g depuis le 29/11 (410 g et 150 g du 06/11 au 28/11, 360 g avant) ; lipides 75 g max dès le 01/12 (85 avant). Les recettes du module nutrition de l\'app ne sont pas exportées. Onglets : « Nutrition » (jour par jour : macros, % des kcal, g/kg, micros dont calcium), « Nutrition semaines » (moyennes, jours au-dessus des seuils, créatine / plats maison / vitamine D3 / collagène DÉCLARÉS à la semaine) et « Nutrition synthèse » (7 / 15 / 30 / 90 jours / tout, semaine vs week-end). Une journée « envoyée en cours de journée » est incomplète : exclue des moyennes. Calcium et potassium : Yazio ne les connaît que pour une partie des aliments, le total est sous-estimé.'],
+    ['Nutrition','Depuis le 02/11/2026 : totaux du jour notés dans Yazio (via l\'app Santé), onglet « Nutrition ». Un jour absent = rien noté dans Yazio ce jour-là (Adrien ne l\'a pas utilisé tous les jours avant fin octobre 2026). Objectifs depuis le 17/12 (stabilisation) : '+_palTxt+' ; glucides 360 g, protéines 160 g (plancher 140). Lipides = moyenne de la semaine (plancher 55 g), un jour peut dépasser. Sèche dès le 04/01 : 2 300 kcal, 275 g de glucides, 160 g de protéines, 62 g de lipides. Avant le 17/12 : 3 000 kcal depuis le 06/11 (avant : 2 900 kcal) ; glucides 400 g et protéines 160 g depuis le 29/11 (410 g et 150 g du 06/11 au 28/11, 360 g avant) ; lipides 75 g max dès le 01/12 (85 avant). Une journée sous 800 kcal est presque vide (oubli de saisie) : signalée et exclue des moyennes. Une journée saisie à la main dans l\'app remplace Yazio. Les recettes du module nutrition de l\'app ne sont pas exportées. Onglets : « Nutrition » (jour par jour : macros, % des kcal, g/kg, micros dont calcium), « Nutrition semaines » (moyennes, jours au-dessus des seuils, créatine / plats maison / vitamine D3 / collagène DÉCLARÉS à la semaine) et « Nutrition synthèse » (7 / 15 / 30 / 90 jours / tout, semaine vs week-end). Une journée « envoyée en cours de journée » est incomplète : exclue des moyennes. Calcium et potassium : Yazio ne les connaît que pour une partie des aliments, le total est sous-estimé.'],
     ['Charges','En kg. Haltères : kg par main (« kg/main », « kg/côté »). Exos au poids du corps ou en temps : la « charge » est l\'objectif (reps, s, min).'],
     ['Assistance','Traction assistée et Dips assistée : la charge est l\'ASSISTANCE de la machine → moins = plus fort (colonne « Assistance (moins = mieux) »).'],
     ['Ressenti','Par série : facile = 4 reps ou plus en réserve · ok = 3 en réserve · dur = 1 ou 2 en réserve · echec = 0 (plus une seule possible). Un raté se lit dans « Écart cible » < 0.'],
@@ -1821,8 +1825,10 @@ function exportCoachDossier(opts){
   if(st.length) add('Pas moyens par jour',Math.round(avg(st)),'pas','30 jours',st.length+' jours renseignés');
   var sl=[]; Object.keys(DB.sleepLog||{}).forEach(function(n){ if(n>=d30){ var m=sleepMinutes(DB.sleepLog[n]); if(m) sl.push(m); } });
   if(sl.length) add('Sommeil moyen',r1(avg(sl)/60),'h','30 jours',sl.length+' nuits renseignées');
-  var runs=logs.filter(function(l){return l.sport==='course'&&l.run;});
-  add('Courses enregistrées',runs.length,'sorties','depuis le 12/10/2026',runs.length?r1(runs.reduce(function(s,l){return s+(l.run.km||0);},0))+' km au total':'objectif 1 par semaine');
+  // 17/12 : course sur tapis (cardio d'un LiveUp) comptée aussi, comme l'objectif « Courir » de l'app
+  function runKm(l){ var k=l.sport==='course'&&l.run?(l.run.km||0):0; ((l.live&&l.live.exos)||[]).forEach(function(x){ if(x.cardio&&x.cardio.type==='course'&&(x.sets||[]).length){ var r=x.cardio.res||cardioCalc(x.cardio,getProfileBodyWeight()); k+=r.km||0; } }); return k; }
+  var runs=logs.filter(function(l){ return l.sport==='course'?!!l.run:cardioLogHasRun(l); });
+  add('Courses enregistrées',runs.length,'sorties','depuis le 12/10/2026',runs.length?r2(runs.reduce(function(s,l){return s+runKm(l);},0))+' km au total (dehors et tapis)':'objectif 1 par semaine');
   sheets.push({name:'Synthèse',cols:[{h:'Indicateur',w:52},{h:'Valeur',w:10},{h:'Unité',w:12},{h:'Période',w:34},{h:'Détail',w:90,wrap:true}],rows:S});
 
   // ── Semaines ──
@@ -1835,7 +1841,7 @@ function exportCoachDossier(opts){
     var stp=[]; for(var di=0;di<7;di++){ var sv2=stepsAt(rankAddDays(ws,di)); if(sv2) stp.push(sv2); }
     var bwk=null; bw.forEach(function(b){ if(b.date>=ws&&b.date<=we) bwk=b.weight_kg; });
     var slp=[]; for(var dj=0;dj<7;dj++){ var mm=sleepMinutes((DB.sleepLog||{})[rankAddDays(ws,dj)]); if(mm) slp.push(mm); }
-    var rk=wl.filter(function(l){return l.sport==='course'&&l.run;});
+    var rk=wl.filter(function(l){ return l.sport==='course'?!!l.run:cardioLogHasRun(l); });
     var bn=null; try{ bn=bilanNoteWeek(ws).note; }catch(e){}
     var gel=0; try{ gel=gelDaysInWeek(ws); }catch(e){}
     var wsr=setRows.filter(function(r){return r[0]>=ws&&r[0]<=we&&r[6]==='principal';});
@@ -1843,7 +1849,7 @@ function exportCoachDossier(opts){
     var wS1=pctF(wsr.filter(function(r){return r[23]==='série 1';})), wNl=pctF(wsr.filter(function(r){return r[23]==='série 1'||r[23]==='intermédiaire';}));
     W.push([ws,ws===curMon?'oui':'',weekValue(wl),getWeekGoal(),notes.length?r1(avg(notes)):null,notes.length,bn]
       .concat(GROUPS.map(function(g){return r1(vol[g]||0);}))
-      .concat([r1(tot),Math.round(ton)||null,stp.length?Math.round(avg(stp)):null,rk.length,rk.length?r1(rk.reduce(function(s,l){return s+(l.run.km||0);},0)):null,bwk,slp.length?r1(avg(slp)/60):null,gel||null,wS1,wNl]));
+      .concat([r1(tot),Math.round(ton)||null,stp.length?Math.round(avg(stp)):null,rk.length,rk.length?r2(rk.reduce(function(s,l){return s+runKm(l);},0)):null,bwk,slp.length?r1(avg(slp)/60):null,gel||null,wS1,wNl]));
   }
   sheets.push({name:'Semaines',cols:[{h:'Semaine du (lundi)',w:13},{h:'Semaine en cours',w:8},{h:'Séances de salle',w:10},{h:'Objectif',w:9},{h:'Exécution moyenne /20',w:12},{h:'Séances notées',w:9},{h:'Note de semaine /20 (app)',w:12}]
     .concat(GROUPS.map(function(g){return {h:'Séries dures '+g,w:10};}))
@@ -1916,18 +1922,22 @@ function exportCoachDossier(opts){
   var nuDays=Object.keys(NU).filter(function(d){ return NU[d]&&NU[d].kcal>0; }).sort();
   // 18/11 (demande Adrien : « grosse partie nutrition » pour son coach) : jour par jour + semaines + synthèse.
   // Créatine / plats maison / D3 / collagène sont des COMPTEURS DE SEMAINE (le + remplit lun→dim) : jamais lus jour par jour.
-  function nzDone(d){ if(d>=today) return false; try{ return INTAKE.complete(d); }catch(e){ return true; } }
-  function nzKGoal(d){ return d>='2026-11-06'?3000:2900; }
+  var NZ_VIDE=800; // 17/12 : sous 800 kcal, la journée est presque vide (repas non notés) → signalée, hors moyennes
+  function nzVide(d){ var k=nu(d,'kcal'); return d<today&&k!=null&&k<NZ_VIDE; }
+  function nzDone(d){ if(d>=today||nzVide(d)) return false; try{ return INTAKE.complete(d); }catch(e){ return true; } }
+  function nzCfg(d){ return d>=SAISON.STAB.start?SAISON.cfg(d).nut.kcal:null; } // objectifs par palier dès le 17/12 (saison.js)
+  function nzKGoal(d){ var c=nzCfg(d); return c?c.goal:d>='2026-11-06'?3000:2900; }
+  function nzKOk(d){ var k=nu(d,'kcal'), c=nzCfg(d); if(k==null) return false; return c?k>=(c.low!=null?c.low:SAISON.cfg(d).note.kcalLo)&&k<=c.max:k>=nzKGoal(d); } // zone à tenir dès le 17/12, minimum avant
   function nzBw(d){ var v=null; bw.forEach(function(b){ if(b.date<=d) v=b.weight_kg; }); return v; }
   function nzPct(d,k,f){ var kc=nu(d,'kcal'), v=nu(d,k); return kc&&v!=null?Math.round(v*f/kc*100):null; }
   function nzBwDay(d){ var v=null; bw.forEach(function(b){ if(b.date===d) v=b.weight_kg; }); return v; }
   var NZK=['kcal','glu','prot','lip','fib','sucre','sat','sodium','potassium','calcium'];
   var NZL={kcal:'Calories (kcal)',glu:'Glucides (g)',prot:'Protéines (g)',lip:'Lipides (g)',fib:'Fibres (g)',sucre:'Sucres (g)',sat:'Graisses saturées (g)',sodium:'Sodium (mg)',potassium:'Potassium (mg)',calcium:'Calcium (mg)'};
-  var NZG={kcal:'3 000 (2 900 avant le 06/11) · seuil 2 600',glu:'400 depuis le 29/11 (410 du 06/11 au 28/11, 360 avant) · seuil 300',prot:'160 depuis le 29/11 (150 avant) · seuil 140',lip:'75 max dès le 01/12 (85 avant)',fib:'30 · seuil 20',sucre:'130 max (sucres totaux)',sat:'30 max',sodium:'2 300 max',potassium:'3 500 (repère, Yazio le sous-estime)',calcium:'1 000 (orange sous 800 ; Yazio le sous-estime)'};
+  var NZG={kcal:'2 800 le 17/12, 2 700 dès le 21/12, à 100 kcal près (3 000 minimum du 06/11 au 16/12, 2 900 avant) · 2 300 dès le 04/01',glu:'360 depuis le 17/12 · 275 dès le 04/01 (400 du 29/11 au 16/12, 410 du 06/11 au 28/11, 360 avant) · seuil 300',prot:'160 depuis le 29/11 (150 avant) · seuil 140',lip:'moyenne de semaine : 75 le 17/12, 70 dès le 21/12, 65 dès le 28/12, 62 dès le 04/01 · plancher 55 (75 max dès le 01/12, 85 avant)',fib:'30 · seuil 20',sucre:'130 max (sucres totaux)',sat:'30 max',sodium:'2 300 max',potassium:'3 500 (repère, Yazio le sous-estime)',calcium:'1 000 (orange sous 800 ; Yazio le sous-estime)'};
   sheets.push({name:'Nutrition',cols:[{h:'Date',w:11},{h:'Jour',w:6},{h:'Journée complète',w:9},{h:'Calories (kcal)',w:10},{h:'Glucides (g)',w:9},{h:'Protéines (g)',w:9},{h:'Lipides (g)',w:9},{h:'% kcal glucides',w:8},{h:'% kcal protéines',w:8},{h:'% kcal lipides',w:8},{h:'Protéines (g/kg)',w:8},{h:'Fibres (g)',w:8},{h:'Sucres (g)',w:8},{h:'Graisses saturées (g)',w:10},{h:'Sodium (mg)',w:9},{h:'Potassium (mg)',w:10},{h:'Calcium (mg)',w:9},{h:'Objectif kcal du jour',w:9},{h:'Objectif kcal atteint',w:9},{h:'Écart à l\'objectif (kcal)',w:9},{h:'Protéines ≥ 135 g',w:9},{h:'Poids du jour (kg)',w:9}],
     rows:nuDays.map(function(d){ var kc=nu(d,'kcal'), pr=nu(d,'prot'), w=nzBw(d), g=nzKGoal(d);
-      return [d,jour(d),d>=today?'en cours':nzDone(d)?'oui':'envoyée en cours de journée',kc,nu(d,'glu'),pr,nu(d,'lip'),nzPct(d,'glu',4),nzPct(d,'prot',4),nzPct(d,'lip',9),pr!=null&&w?Math.round(pr/w*100)/100:null,
-        nu(d,'fib'),nu(d,'sucre'),nu(d,'sat'),nu(d,'sodium'),nu(d,'potassium'),nu(d,'calcium'),g,kc>=g?'oui':'non',kc!=null?Math.round(kc-g):null,pr>=135?'oui':'non',nzBwDay(d)]; })});
+      return [d,jour(d),d>=today?'en cours':nzVide(d)?'presque vide (moins de 800 kcal) : exclue des moyennes':nzDone(d)?'oui':'envoyée en cours de journée',kc,nu(d,'glu'),pr,nu(d,'lip'),nzPct(d,'glu',4),nzPct(d,'prot',4),nzPct(d,'lip',9),pr!=null&&w?Math.round(pr/w*100)/100:null,
+        nu(d,'fib'),nu(d,'sucre'),nu(d,'sat'),nu(d,'sodium'),nu(d,'potassium'),nu(d,'calcium'),g,nzKOk(d)?'oui':'non',kc!=null?Math.round(kc-g):null,pr>=135?'oui':'non',nzBwDay(d)]; })});
 
   // Colonnes créatine d'une semaine : mode, réserve lundi 0 h / dimanche soir, jours gelés, notes (gravées si la semaine l'est)
   function creaWeekCols(ws){
@@ -1950,7 +1960,7 @@ function exportCoachDossier(opts){
       var wb=bw.filter(function(b){ return b.date>=nws&&b.date<=nwe; }).map(function(b){ return b.weight_kg; }), wbm=wb.length?r1(avg(wb)):null;
       var row=[nws,nws===rankMonday(today)?'oui':'',dd.length];
       NZK.forEach(function(k){ row.push(mean(k)); });
-      row.push(dd.filter(function(d){ return nu(d,'kcal')>=2600; }).length, dd.filter(function(d){ return nu(d,'kcal')>=nzKGoal(d); }).length,
+      row.push(dd.filter(function(d){ return nu(d,'kcal')>=2600; }).length, dd.filter(nzKOk).length,
         dd.filter(function(d){ return nu(d,'prot')>=130; }).length, dd.filter(function(d){ return nu(d,'prot')>=150; }).length,
         shakerWeekDays(nws), nutWeekCount('maison',nws), nutWeekCount('vitd',nws), nutWeekCount('colla',nws), nutWeekCount('zinc',nws), nutWeekCount('lait',nws), nutWeekCount('kiwi',nws), wbm, wbm!=null&&nzPrevBw!=null?r1(wbm-nzPrevBw):null);
       row=row.concat(creaWeekCols(nws));
@@ -1983,6 +1993,8 @@ function exportCoachDossier(opts){
   var nz30=nzAll.filter(function(d){ return d>=d30; });
   function nzSplit(k,we){ var a=nz30.filter(function(d){ var j=new Date(d+'T12:00:00').getDay(); return we?(j===0||j===6):(j>0&&j<6); }).map(function(d){ return nu(d,k); }).filter(function(v){ return v!=null; }); return a.length?Math.round(avg(a)):null; }
   ['kcal','prot'].forEach(function(k){ NZS.push(['30 derniers jours · semaine (lun-ven)',NZL[k],nzSplit(k,false),null,null,null,null,'comparer au week-end']); NZS.push(['30 derniers jours · week-end (sam-dim)',NZL[k],nzSplit(k,true),null,null,null,null,'']); });
+  var nzV=nuDays.filter(nzVide);
+  if(nzV.length) NZS.push(['Tout l\'historique','Journées presque vides (moins de 800 kcal)',nzV.length,null,null,null,null,'Exclues de toutes les moyennes : '+nzV.join(', ')]);
   var nzCa=nzAll.filter(function(d){ return d>=rankAddDays(today,-90); }), nzCa0=nzCa.filter(function(d){ return nu(d,'calcium')==null; }).length;
   if(nzCa.length) NZS.push(['90 derniers jours','Calcium : jours à 0 ou non renseignés',nzCa0,null,null,null,nzCa.length,'Yazio ne connaît le calcium que d\'une partie des aliments : le vrai apport est plus haut que le chiffre, mais reste bas (peu de laitages)']);
   sheets.push({name:'Nutrition synthèse',cols:[{h:'Période (journées complètes)',w:30},{h:'Mesure',w:22},{h:'Moyenne',w:10},{h:'Min',w:9},{h:'Max',w:9},{h:'Jours renseignés',w:9},{h:'Jours notés',w:9},{h:'Objectif / repère',w:44,wrap:true}],rows:NZS});

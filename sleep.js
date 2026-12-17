@@ -31,6 +31,14 @@ var SLEEP=(function(){
     for(var i=count-1;i>=0;i--)out.push(record(addDays(end,-i)));
     return out;
   }
+  // 17/12 (Adrien : « l'horaire de réveil, tu mets l'horaire actuel moins 15 minutes ») : lever proposé pour la nuit qui vient
+  // de finir, si elle n'est pas encore notée, entre 5 h et 14 h (après, l'heure actuelle ne dit plus rien). Arrondi à 5 min.
+  function wakeGuess(key){
+    var n=new Date(), h=n.getHours();
+    if(key!==currentNight()||h<5||h>=14||validTime(entry(key).wake))return '';
+    var m=Math.round((h*60+n.getMinutes()-15)/5)*5;
+    return pad(Math.floor(m/60))+':'+pad(m%60);
+  }
   function saveNight(key,bed,wake){
     if(!/^\d{4}-\d{2}-\d{2}$/.test(key))return false;
     var valid=/^(?:[01]\d|2[0-3]):[0-5]\d$/;
@@ -104,7 +112,7 @@ var SLEEP=(function(){
       +'<details class="slp-quick"'+(mins==null?' open':'')+'><summary>'+(mins!=null?'Couch&#xE9; '+hhmm(b)+' &#x2192; lev&#xE9; '+hhmm(b+mins)+'<span>Modifier</span>':'Noter ta nuit<span>&#xFF0B;</span>')+'</summary>'
       +'<form class="slp-times" onsubmit="SLEEP._saveHome();return false;">'
       +'<label>Couch&#xE9;<input id="slp-bed" type="time" value="'+validTime(e.bed)+'"></label>'
-      +'<label>Lev&#xE9;<input id="slp-wake" type="time" value="'+validTime(e.wake)+'"></label>'
+      +'<label>Lev&#xE9;<input id="slp-wake" type="time" value="'+(validTime(e.wake)||wakeGuess(key))+'"></label>'
       +'<button class="slp-save" type="submit">OK</button></form></details>'
       +'</section>';
   }
@@ -178,7 +186,7 @@ var SLEEP=(function(){
       +'<details class="wn-card st-sec st-manual slp-manual"><summary>Modifier une nuit <small>('+fmtDate(sel.date,{weekday:'short',day:'numeric',month:'short'})+')</small></summary>'
       +'<p class="st-sub">Touche une barre pour choisir la nuit. Heures saisies &#xE0; la main : une estimation, pas une mesure.</p>'
       +'<div class="slp-times"><label>Couch&#xE9;<input id="slp-edit-bed" type="time" value="'+validTime(sel.data.bed)+'"></label>'
-      +'<label>Lev&#xE9;<input id="slp-edit-wake" type="time" value="'+validTime(sel.data.wake)+'"></label>'
+      +'<label>Lev&#xE9;<input id="slp-edit-wake" type="time" value="'+(validTime(sel.data.wake)||wakeGuess(sel.date))+'"></label>'
       +'<button type="button" class="slp-save" onclick="SLEEP._saveSelected()">OK</button></div></details>'
       +'</div>';
     bindSwipe();
@@ -251,7 +259,7 @@ var SLEEP=(function(){
     EK=key; var d=record(key).data;
     DACD.sheet($('sleepOverlay'),'slpDcdSheet',record(key).minutes==null?'Noter une nuit':'Modifier une nuit',
       DACD.dayNav(nightLabel(key,{weekday:'short',day:'numeric'}),"SLEEP._dcdEdit('"+addDays(key,-1)+"')",key<currentNight()?"SLEEP._dcdEdit('"+addDays(key,1)+"')":'')
-      +'<div class="dcd-times">'+DACD.time({id:'slp-edit-bed',lbl:'Coucher',val:validTime(d.bed),on:'SLEEP._dcdLive()'})+DACD.time({id:'slp-edit-wake',lbl:'Lever',val:validTime(d.wake),on:'SLEEP._dcdLive()'})+'</div>'
+      +'<div class="dcd-times">'+DACD.time({id:'slp-edit-bed',lbl:'Coucher',val:validTime(d.bed),on:'SLEEP._dcdLive()'})+DACD.time({id:'slp-edit-wake',lbl:'Lever',val:validTime(d.wake)||wakeGuess(key),on:'SLEEP._dcdLive()'})+'</div>'
       +'<div class="dcd-dur" id="slpDcdDur" aria-live="polite"></div>'
       +'<button type="button" class="dcd-cta" onclick="SLEEP._dcdSave()">Enregistrer</button>','SLEEP._dcdClose()');
     dcdLive();
@@ -283,5 +291,5 @@ var SLEEP=(function(){
   function pageBtn(dir){ if(dac()) return DACD.turn(DCD_PG,dir); if(typeof STEPS!=='undefined'&&STEPS.slideGo) STEPS.slideGo(chartEl,page,dir); else page(dir); }
   return {init:function(adapter){A=adapter;},renderCard:renderCard,open:open,close:close,
     _saveHome:saveHome,_saveSelected:saveSelected,_save:saveNight,_cancelEdit:cancelEdit,_select:select,_range:setRange,_page:page,_pageBtn:pageBtn,_duration:duration,_dcdEdit:dcdEdit,_dcdLive:dcdLive,_dcdSave:dcdSave,_dcdClose:dcdClose,
-    _night:currentNight,_summary:summary};
+    _night:currentNight,_wakeGuess:wakeGuess,_summary:summary};
 })();

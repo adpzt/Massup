@@ -19,6 +19,11 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-17a',t:'Stabilisation (17 décembre)',items:[
+      ['🎯','Prise de masse terminée. Jusqu’au 3 janvier, tu te stabilises autour de 76 kg : 2 800 kcal jusqu’à dimanche, puis 2 700. Lipides en moyenne sur la semaine : 75 g, puis 70, puis 65.'],
+      ['🎬','Nouveau : « Ton cap de la semaine », une animation qui montre ce qui change. Elle s’ouvre à la fin du bilan du lundi. La première t’attend en haut du Bilan.'],
+      ['😴','Saisie de la nuit : l’heure de lever proposée est l’heure actuelle moins 15 minutes.']
+    ]},
     {id:'2026-12-16f',t:'Ongles (16 décembre)',items:[
       ['✋','Tout en bas du Bilan : « Tu t’es rongé les ongles ? ». Non : un seul toucher. Oui : le nombre de doigts et l’intensité.'],
       ['🔔','Rappel à 22 h, seulement si tu n’as pas encore répondu. Il se règle avec les autres rappels.'],
@@ -226,10 +231,15 @@ var BILAN=(function(){
 
   function saison(d){ d=d||today(); var id=(typeof SAISON!=='undefined')?SAISON.idAt(d):(d>=SAISONS[1].start?'seche':'masse'); return id==='seche'?SAISONS[1]:SAISONS[0]; }
   function seche(){ return saison().id==='seche'; }
+  // Stabilisation (17/12 → 03/01, saison.js) : même saison « masse », mais le nom affiché et le sens du poids changent
+  function stab(){ return typeof SAISON!=='undefined'&&SAISON.stab(today()); }
+  function saisonLbl(){ return stab()?SAISON.STAB.lbl:saison().lbl; }
+  function zoneTxt(){ var z=SAISON.STAB.poids; return fr(z[0],1)+' à '+fr(z[1],1)+' kg'; }
   // Couleurs du poids selon la saison (04/11) : en masse, monter = vert ; en Sèche, baisser = vert, et le rythme
   // est vert dans la zone −0,35 à −0,55 kg/sem (gris un peu lent, rouge hors zone : plateau ou trop rapide)
-  function dCls(d){ if(d==null) return ''; return seche()?(d<=0?'bl-pos':'bl-neg'):(d>=0?'bl-pos':'bl-neg'); }
-  function rCls(r){ if(r==null) return ''; if(!seche()) return r>=0?'bl-pos':'bl-neg'; var z=SAISON.CFG.seche.rate; return r>=z[0]&&r<=z[1]?'bl-pos':(r>z[1]&&r<=-0.15)?'bl-mut':'bl-neg'; }
+  // Stabilisation : un écart de 0,5 kg ou moins = stable = vert ; au-delà, gris (une pesée bouge d'un jour à l'autre)
+  function dCls(d){ if(d==null) return ''; if(stab()) return Math.abs(d)<=0.5?'bl-pos':'bl-mut'; return seche()?(d<=0?'bl-pos':'bl-neg'):(d>=0?'bl-pos':'bl-neg'); }
+  function rCls(r){ if(r==null) return ''; if(stab()) return Math.abs(r)<=0.25?'bl-pos':'bl-mut'; if(!seche()) return r>=0?'bl-pos':'bl-neg'; var z=SAISON.CFG.seche.rate; return r>=z[0]&&r<=z[1]?'bl-pos':(r>z[1]&&r<=-0.15)?'bl-mut':'bl-neg'; }
   function weights(){ return (DB.bodyWeight||[]).filter(function(b){ return b&&b.date&&parseFloat(b.weight_kg)>0; }); }
 
   /* ══════════ DA « Courant » (Premium) : rendu calqué sur la maquette refonte_2026-12/v6.html (V.bilan) ══════════
@@ -259,7 +269,7 @@ var BILAN=(function(){
   function edge(t,w){ return typeof DACD!=='undefined'?' style="'+DACD.edge(t,w)+'"':''; } // bord gauche optique (steps.js, DACD.edge)
   function cbTrk(pct,g,cls){ return '<div class="cb-trk'+(cls?' '+cls:'')+'"><i style="width:'+Math.max(0,Math.min(100,pct)).toFixed(0)+'%;background:'+g+'"></i></div>'; }
   // Liste du haut : une alerte qui ouvre un écran = flèche ; une alerte qui fait quelque chose = petit bouton à droite
-  var CBA={'🔕':['bell','#A3AAB8'],'👁':['eye','#A3AAB8'],'🏃':['run','#D7F25A'],'🫀':['heart','#FF7B72'],'📸':['camera','#A3AAB8'],'⚖️':['scale','#3FD9FF'],'📏':['ruler','#A3AAB8'],'📊':['chart','#4D9DFF',1],'🍳':['pot','#FF9F5A',1],'🗓️':['cal','#9B8CFF',1]};
+  var CBA={'🔕':['bell','#A3AAB8'],'👁':['eye','#A3AAB8'],'🏃':['run','#D7F25A'],'🫀':['heart','#FF7B72'],'📸':['camera','#A3AAB8'],'⚖️':['scale','#3FD9FF'],'📏':['ruler','#A3AAB8'],'📊':['chart','#4D9DFF',1],'🍳':['pot','#FF9F5A',1],'🎯':['flag','#71FFB4',1],'🗓️':['cal','#9B8CFF',1]};
   function alertsDac(L){
     return '<nav class="cb-card cb-rows" aria-label="Alertes">'+L.map(function(a){
       var m=CBA[a[0]]||['chart','#A3AAB8'], t=a[1], s=a[2];
@@ -406,6 +416,8 @@ var BILAN=(function(){
       if(!ss.photo) L.push(['📸','Départ sèche : photos','Faites',"BILAN.startDone('photo')"]);
     }
     var wk=null; try{ wk=wrPendingWeek(); }catch(e){}
+    var cp=null; try{ cp=typeof CAP!=='undefined'?CAP.pending():null; }catch(e){ console.warn('[MASSUP] cap :',e); }
+    if(cp) L.push(['🎯','Ton cap de la semaine',cp.sub,"CAP.open('"+cp.k+"')"]);
     if(wk) L.push(['📊','Bilan de la semaine prêt',dshort(wk),"wrOpen('"+wk+"')"]);
     else { var ww=null; try{ ww=wrWaitWeek(); }catch(e){} if(ww){ var wi=wrWaitInfo(ww); L.push(['📊','Bilan de la semaine',wi.lbl,wi.act]); } } // 09/11 · 23/11 : nuit du dimanche puis ↻
     // 29/11 : plat de la semaine prévu ce soir (cuisine.js) → ouvre directement sa fiche
@@ -427,12 +439,12 @@ var BILAN=(function(){
       ? '<button type="button" class="bl-hero__it" onclick="BILAN.go(\'poids\')"><div class="bl-lbl">⚖️ Poids</div><div class="bl-num bl-hero__v"><span class="bl-hero-txt">'+fr(parseFloat(last.weight_kg),1)+'</span>'+u('kg')+'</div><div class="bl-hero__s">'
         +(prev?'<span class="'+dCls(last.weight_kg-prev.weight_kg)+'">'+sgn(last.weight_kg-prev.weight_kg,1)+' kg</span> ':'')+'<span class="bl-mut">· '+dshort(last.date)+'</span></div></button>'
       : '<div class="bl-hero__it"><div class="bl-lbl">⚖️ Poids</div><button type="button" class="bl-btn bl-btn--primary bl-btn--sm" style="margin-top:12px" onclick="BILAN.sheet(\'pesee\')">+ 1re pesée</button></div>';
-    var kc=null, goal=3000;
+    var kc=null, goal=2700;
     if(typeof INTAKE!=='undefined'){ var w=INTAKE.last15(); kc=INTAKE.avg(w.start,w.end,'kcal').v; goal=INTAKE.NUT[0].goal; }
     var kcal=kc!=null
       ? '<button type="button" class="bl-hero__it" onclick="INTAKE.open()"><div class="bl-lbl">🍽️ kcal · 15 jours</div><div class="bl-num bl-hero__v"><span class="bl-hero-txt">'+nf(kc)+'</span><span class="bl-unit dac-only">kcal</span></div><div class="bl-hero__s bl-mut"><span class="daa-only">sur '+nf(goal)+' · '+Math.round(kc/goal*100)+NB+'%</span><span class="dac-only">moyenne sur 15 jours</span></div></button>'
       : '<div class="bl-hero__it"><div class="bl-lbl">🍽️ kcal · 15 jours</div><div class="bl-num bl-hero__v bl-mut">—</div><div class="bl-hero__s bl-mut">rien de Yazio</div></div>';
-    return '<section class="bl-sit"><span class="dac-bord" aria-hidden="true"><i></i></span><div class="bl-sit__top"><h1 class="bl-sit__name">'+esc(name)+'</h1><span class="bl-pill">'+(prv?sa.lbl+' · aperçu':'<span class="daa-only">'+sa.lbl+' · </span>J-'+j)+'</span></div><div class="bl-hero">'+poids+kcal+'</div></section>';
+    return '<section class="bl-sit"><span class="dac-bord" aria-hidden="true"><i></i></span><div class="bl-sit__top"><h1 class="bl-sit__name">'+esc(name)+'</h1><span class="bl-pill">'+(prv?sa.lbl+' · aperçu':'<span class="daa-only">'+saisonLbl()+' · </span>J-'+j)+'</span></div><div class="bl-hero">'+poids+kcal+'</div></section>';
   }
 
   // 23/11 (Adrien : « attendre pour collagène et vitamine D3, je n'ai pas encore reçu ») : chaque complément démarre le
@@ -601,7 +613,7 @@ var BILAN=(function(){
   // Étiquette d'une macro (règles d'INTAKE : min, cible 70 g / 80 g max pour les lipides, max)
   function macroTag(n,v){
     if(n.kind==='max') return v>n.goal?['au-dessus','bl-warn','is-warn']:['✓ sous le max','bl-pos',''];
-    if(n.kind==='target') return v>n.max?['au-dessus','bl-warn','is-warn']:v>n.goal?['✓ acceptable','bl-pos','']:['✓ cible','bl-pos',''];
+    if(n.kind==='target') return v>n.max?['au-dessus','bl-warn','is-warn']:v>n.goal&&n.avgMax==null?['✓ acceptable','bl-pos','']:['✓ cible','bl-pos',''];
     return v>=n.goal?['✓ objectif','bl-pos','']:[Math.round(v/n.goal*100)+NB+'%','',''];
   }
   function macroCell(n,v){
@@ -615,7 +627,7 @@ var BILAN=(function(){
     var head='<div class="bl-sec__head"><h2 class="bl-sec__t"><span aria-hidden="true">🍽️</span>Nutrition</h2><button type="button" class="bl-ib" onclick="INTAKE.open()" aria-label="Ouvrir la page Nutrition">›</button></div>';
     var seg='<div class="bl-seg" role="tablist" style="margin-top:10px"><button type="button" role="tab" aria-selected="'+(S.tab==='today')+'" onclick="BILAN.tab(\'today\')">Aujourd’hui</button><button type="button" role="tab" aria-selected="'+(S.tab==='15j')+'" onclick="BILAN.tab(\'15j\')">15 derniers jours</button></div>';
     if(typeof INTAKE==='undefined') return '';
-    var N=INTAKE.NUT, BY={}; N.forEach(function(x){ BY[x.k]=x; });
+    var N=INTAKE.NUT, BY={}; N.forEach(function(x){ BY[x.k]=INTAKE.goalAt?INTAKE.goalAt(x.k,today(),S.tab==='15j'):x; }); // 15 jours : jugés comme une moyenne
     var body, any=Object.keys(INTAKE.days()).length>0;
     var vals={}, meta='';
     if(S.tab==='15j'){ var w=INTAKE.last15(); ['kcal','glu','prot','lip'].forEach(function(k){ var a=INTAKE.avg(w.start,w.end,k); vals[k]=a.v; if(k==='kcal') meta=a.n+'/15 jours'; }); }
@@ -851,7 +863,7 @@ var BILAN=(function(){
       +(prev?'<div style="font-size:13px;font-weight:800;margin-top:10px"><span class="'+dCls(cur-prev.weight_kg)+'">'+sgn(cur-prev.weight_kg,1)+' kg</span> <span class="bl-mut">vs '+dlab(prev.date)+'</span></div>':'')
       +'<div class="bl-stats">'
       +stat('Tendance',fr(tr[tr.length-1].y,1)+u('kg'),'moy. 5 pesées')
-      +stat('Rythme',R?sgn(R.rate,2):'—',(seche()?'kg/sem · vise −0,35 à −0,55':'kg/sem · 4 sem.'),R?rCls(R.rate):'')
+      +stat('Rythme',R?sgn(R.rate,2):'—',(seche()?'kg/sem · vise −0,35 à −0,55':stab()?'vise stable':'kg/sem · 4 sem.'),R?rCls(R.rate):'')
       +stat('Pesées',n7+u('/7 j'),'objectif 3+'+(n7>=3?' ✓':''))
       +stat('30 jours',d30==null?'—':sgn(d30,1)+u('kg'),d30==null?'pas assez de pesées':'au rythme actuel',d30==null?'':dCls(d30))
       +stat('Saison',sgn(tot,1)+u('kg'),'depuis '+dshort(first.date),tot>=0?'bl-pos':'bl-neg')
@@ -896,7 +908,7 @@ var BILAN=(function(){
     if(s) h='<div class="dcd-hero__h"><span class="dcd-lab">'+dlab(s.d)+' · tendance '+fr(s.tr,1)+'</span><button type="button" class="dcd-ib dcd-ib--sm" onclick="BILAN.unpick(\'psel\')" aria-label="Revenir à la tendance">'+D.ico('x')+'</button></div>'
       +'<div class="dcd-hero__v" aria-live="polite">'+D.big(fr(s.v,1),s.v,'d1','kg')+(s.dl?'<span class="dcd-delta lab">'+s.dl+' kg</span>':'')+'</div>';
     else h='<div class="dcd-hero__h"><span class="dcd-lab pds-k'+(two?' is-tr':'')+'">'+(two?'Tendance':'Pesée')+'</span><span class="dcd-lab pds-k is-dot">'+dlab(last.date)+(two?' <b>'+fr(kg,1)+'</b>':'')+'</span></div>'
-      +'<div class="dcd-hero__v">'+D.big(fr(two?trv:kg,1),two?trv:kg,'d1','kg')+(R?'<span class="dcd-delta '+rCls(R.rate)+'">'+sgn(R.rate,2)+NB+'kg / sem.'+(seche()?'<small>vise −0,35 à −0,55</small>':'')+'</span>':'')+'</div>';
+      +'<div class="dcd-hero__v">'+D.big(fr(two?trv:kg,1),two?trv:kg,'d1','kg')+(R?'<span class="dcd-delta '+rCls(R.rate)+'">'+sgn(R.rate,2)+NB+'kg / sem.'+(seche()?'<small>vise −0,35 à −0,55</small>':stab()?'<small>vise stable</small>':'')+'</span>':'')+'</div>';
     return D.hero('<div class="bl-read">'+h+'</div>'+(two?chartDac(md,S.psel,true)+axDac(md,true)
       +'<div class="pds-seg">'+D.seg(PERS.map(function(x){ return [x[0],x[1],S.per===x[0],"BILAN.per('"+x[0]+"')"]; }))+'</div>':'<p class="dcd-sub">Encore une pesée pour tracer la courbe.</p>'));
   }
@@ -905,6 +917,13 @@ var BILAN=(function(){
     var sa=saison(), tr=bwTrend(ws), n=ws.length, trv=tr[n-1].y, up=sa.id==='masse', i0=0, t=today();
     for(var i=0;i<n;i++) if(ws[i].date<=sa.start) i0=i; // départ = la tendance au début de la saison (sinon la 1re pesée)
     var v0=i0||ws[0].date<=sa.start?tr[i0].y:parseFloat(ws[0].weight_kg), left=Math.round((up?sa.cible-trv:trv-sa.cible)*10)/10, span=up?sa.cible-v0:v0-sa.cible;
+    if(stab()){ // tenir une zone, pas atteindre un chiffre : où est la tendance entre les deux bornes
+      var z=SAISON.STAB.poids, rv=Math.round((WK.stabNow()||trv)*10)/10, inz=rv>=z[0]&&rv<=z[1], p=Math.max(2,Math.min(98,(rv-z[0]+0.5)/(z[1]-z[0]+1)*100));
+      return '<div class="dcd-card pds-goal" data-dcd-b="goal"><div class="dcd-ch"><h3>'+SAISON.STAB.lbl+'</h3><small>J-'+days(t,SAISONS[1].start)+'</small></div>'
+        +'<div class="pds-goal__v"><b class="'+(inz?'bl-pos':'')+'">'+(inz?'Dans la zone':rv>z[1]?'Au-dessus':'En dessous')+'</b></div>'
+        +'<div class="pds-zone" aria-hidden="true"><i></i><u style="left:'+p.toFixed(1)+'%"></u></div>'
+        +'<div class="pds-goal__l"><span>moy. 7 jours <b>'+fr(rv,1)+' kg</b></span><span>vise <b>'+zoneTxt()+'</b></span></div></div>';
+    }
     var pct=left<=0?100:span>0?Math.max(0,Math.min(100,(1-left/span)*100)):0, j=up?days(t,SAISONS[1].start):days(t,sa.end);
     return '<div class="dcd-card pds-goal" data-dcd-b="goal"><div class="dcd-ch"><h3>'+sa.lbl+'</h3>'+(j>0?'<small>J-'+j+'</small>':'')+'</div>'
       +'<div class="pds-goal__v">'+(left>0?'<b'+edge(fr(left,1))+'>'+DACD.num(fr(left,1),left,'d1','left')+'<small>kg</small></b><span>avant l’objectif</span>':'<b class="bl-pos">Objectif atteint</b>')+'</div>'
@@ -1141,7 +1160,7 @@ var BILAN=(function(){
         +'<div class="bl-time">'+[['bed','🛏️ Couché'],['wake','☀️ Levé']].map(function(x){
           return '<div class="bl-time__c"><div class="bl-lbl">'+x[1]+'</div><label class="bl-time__v"><span class="bl-sr">'+x[1]+'</span><input type="time" value="'+hh(F[x[0]])+'" onchange="BILAN.time(\''+x[0]+'\',this.value)">'+hh(F[x[0]])+'</label>'
             +'<div class="bl-time__s"><button type="button" class="bl-step" style="width:48px;height:48px" onclick="BILAN.step(\''+x[0]+'\',-5)" aria-label="5 minutes plus tôt">−</button><button type="button" class="bl-step" style="width:48px;height:48px" onclick="BILAN.step(\''+x[0]+'\',5)" aria-label="5 minutes plus tard">+</button></div></div>';
-        }).join('')+'</div><button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="margin-top:26px;min-height:56px;font-size:16px" onclick="BILAN.save()">Enregistrer ✓</button>';
+        }).join('')+'</div><p class="bl-meta bl-night-tip">Levé = ton dernier vrai réveil. Si tu as somnolé ensuite, compte la moitié : réveil à 7'+NB+'h, somnolé jusqu’à 8'+NB+'h'+NB+'30 → 7'+NB+'h'+NB+'45.</p><button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="margin-top:20px;min-height:56px;font-size:16px" onclick="BILAN.save()">Enregistrer ✓</button>';
     }
     return '';
   }
@@ -1162,7 +1181,7 @@ var BILAN=(function(){
   function loadNight(k){
     var e=(DB.sleepLog||{})[k]||{}, b=minOf(e.bed), w=minOf(e.wake);
     var p=null; for(var i=1;i<=14&&!p;i++){ var q=(DB.sleepLog||{})[addD(k,-i)]; if(q&&minOf(q.bed)!=null&&minOf(q.wake)!=null) p=q; }
-    F={night:k,bed:b!=null?b:(p?minOf(p.bed):23*60),wake:w!=null?w:(p?minOf(p.wake):7*60+15)};
+    F={night:k,bed:b!=null?b:(p?minOf(p.bed):23*60),wake:w!=null?w:(SLEEP._wakeGuess&&minOf(SLEEP._wakeGuess(k))!=null?minOf(SLEEP._wakeGuess(k)):(p?minOf(p.wake):7*60+15))}; // 17/12 (Adrien) : lever proposé = maintenant − 15 min
   }
   function openSheet(kind){
     var ws=weights(), last=ws[ws.length-1];
