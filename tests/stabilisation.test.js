@@ -40,6 +40,15 @@ test("paliers : avant le 17/12 rien ne change, la sèche non plus", () => {
   assert.equal(run("SAISON.cfg('2026-12-20').lbl"), "Stabilisation");
 });
 
+test("note : chaque jour jugé sur SON objectif kcal, à 200 près en stabilisation", () => {
+  const ok = (d, k) => run(`SAISON.kcalOk('${d}',${k})`);
+  assert.deepEqual([ok("2026-12-16", 3300), ok("2026-12-16", 2599)], [true, false], "avant le 17/12 : minimum 2 600, pas de plafond");
+  assert.deepEqual([ok("2026-12-17", 2599), ok("2026-12-17", 2600), ok("2026-12-17", 3000), ok("2026-12-17", 3001)], [false, true, true, false]);
+  assert.deepEqual([ok("2026-12-22", 2500), ok("2026-12-22", 2901)], [true, false]);
+  assert.deepEqual([ok("2027-01-05", 2100), ok("2027-01-05", 2501)], [true, false], "sèche inchangée");
+  assert.equal(ok("2026-12-17", null), false);
+});
+
 test("note de semaine : barème de la masse gardé, l'id de saison aussi", () => {
   for (const d of ["2026-12-14", "2026-12-21", "2026-12-28"]) {
     assert.deepEqual(run(`SAISON.cfg('${d}').note`), { kcalLo: 2600, kcalHi: null, protDay: 135 });

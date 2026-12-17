@@ -643,7 +643,7 @@ function bilanNoteWeekV5(ws){
   var kd=0, pd=0;
   for(var d=0;d<7;d++){ var day=rankAddDays(ws,d); if(day>t) break;
     var k=typeof INTAKE!=='undefined'?INTAKE.val(day,'kcal'):null, p=typeof INTAKE!=='undefined'?INTAKE.val(day,'prot'):null;
-    if(k!=null&&k>=NZ.kcalLo&&(NZ.kcalHi==null||k<=NZ.kcalHi)) kd++; if(p!=null&&p>=NZ.protDay) pd++; }
+    if(SZ?SAISON.kcalOk(day,k):k!=null&&k>=NZ.kcalLo) kd++; /* objectif de CE jour (17/12) */ if(p!=null&&p>=NZ.protDay) pd++; }
   var shk=ans?(ans.shaker||0):shakerWeekDays(ws);
   // 26/11 : dès la semaine du 30/11, Créatine /2 (réservoir, creaWeek) + Shaker /1 (objectif 5). Semaine du 23/11
   // (en cours au lancement) : ancien barème, mais un jour de créatine saisi en grammes compte comme avant (avec ou sans shaker).
@@ -673,7 +673,7 @@ function bilanNoteWeekV5(ws){
   var pil=[
     salleOn?{k:'salle',i:'🏋️',l:'Salle',m:10,c:[['Assiduité',fmtSeances(v)+'/'+goal+' séances',pA,5],['Qualité',avg!=null?'moy. '+String(r1(avg)).replace('.',',')+'/20':'pas de note',pQ,5]]}
       :{k:'salle',i:'❄️',l:'Salle · semaine gelée',m:0,off:1,c:[]},
-    {k:'nut',i:'🍽️',l:'Nutrition',m:creaOn?5+(cw?2:0)+(shkOn?1:0):6,c:[[NZ.kcalHi!=null?'Jours dans le déficit ('+NZ.kcalLo.toLocaleString('fr-FR')+'-'+NZ.kcalHi.toLocaleString('fr-FR')+' kcal)':'Jours ≥ '+NZ.kcalLo.toLocaleString('fr-FR')+' kcal',kd+'/7',pK,3],['Jours ≥ '+NZ.protDay+' g de protéines',pd+'/7',pP,2]].concat(creaOn?(cw?[['Créatine',creaLbl,pC,2]]:[]).concat(shkOn?[['Shaker',shk+'/'+CREA.SHK_GOAL,pS,1]]:[]):[['Créatine',shk+'/7',pS,1]])},
+    {k:'nut',i:'🍽️',l:'Nutrition',m:creaOn?5+(cw?2:0)+(shkOn?1:0):6,c:[[SZ&&SAISON.stab(we)?'Jours à l’objectif kcal':NZ.kcalHi!=null?'Jours dans le déficit ('+NZ.kcalLo.toLocaleString('fr-FR')+'-'+NZ.kcalHi.toLocaleString('fr-FR')+' kcal)':'Jours ≥ '+NZ.kcalLo.toLocaleString('fr-FR')+' kcal',kd+'/7',pK,3],['Jours ≥ '+NZ.protDay+' g de protéines',pd+'/7',pP,2]].concat(creaOn?(cw?[['Créatine',creaLbl,pC,2]]:[]).concat(shkOn?[['Shaker',shk+'/'+CREA.SHK_GOAL,pS,1]]:[]):[['Créatine',shk+'/7',pS,1]])},
     {k:'act',i:'👟',l:'Activité',m:stepMax+1+(runOn?1:0),c:[['Pas',sw&&sw.sum?Math.round(sw.sum).toLocaleString('fr-FR')+'/50 000':'non renseignés',pSteps||0,stepMax],['Nuits ≥ 7 h',nights+'/7',pN,1]].concat(runOn?[['Course',(run>=1?1:0)+'/1',pR,1]]:[])}
   ];
   pil.forEach(function(P){ P.c=P.c.map(function(c){ return [c[0],c[1],r1(c[2]),c[3]]; }); P.p=r1(P.c.reduce(function(a,c){ return a+c[2]; },0)); });
@@ -987,7 +987,7 @@ function wrConsigne(ws,A){
     return '<strong>'+e.name+'</strong>&#x202F;: chaque s&#xE9;rie &#xE0; '+(e.reps||'la cible')+(e.reps?' reps':'')+' minimum, ou jusqu\'&#xE0; l\'&#xE9;chec &#x2014; pas d\'arr&#xEA;t entre les deux.';
   }
   if(A.v<A.goal) return 'Cale ta '+(Math.floor(A.v)+1)+'<sup>e</sup> s&#xE9;ance d&#xE8;s maintenant dans ton agenda&#x202F;: l\'assiduit&#xE9; vaut 5 points.';
-  try{ var B=bilanNoteWeek(ws); if(B.v===5){ if(B.kcalDays<5) return 'Calories&#x202F;: '+B.kcalDays+'/7 jours &#xE0; 2&#x202F;600 kcal ou plus &#x2014; vise 5 jours sur 7.'; if(B.protDays<5) return 'Prot&#xE9;ines&#x202F;: '+B.protDays+'/7 jours &#xE0; 135 g ou plus &#x2014; vise 5 jours sur 7.'; } }catch(e2){}
+  try{ var B=bilanNoteWeek(ws); if(B.v===5){ if(B.kcalDays<5) return 'Calories&#x202F;: '+B.kcalDays+'/7 jours &#xE0; l\'objectif &#x2014; vise 5 jours sur 7.'; if(B.protDays<5) return 'Prot&#xE9;ines&#x202F;: '+B.protDays+'/7 jours &#xE0; 135 g ou plus &#x2014; vise 5 jours sur 7.'; } }catch(e2){}
   return 'Rien &#xE0; corriger&#x202F;: m&#xEA;me plan, m&#xEA;mes r&#xE8;gles, et monte d&#xE8;s que le haut de fourchette passe partout.';
 }
 // Poids de la semaine, barèmes d'avant la v5 : classe et phrase (partagées par l'écran actuel et sa version Courant)

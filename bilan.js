@@ -22,6 +22,7 @@ var BILAN=(function(){
     {id:'2026-12-17a',t:'Stabilisation (17 décembre)',items:[
       ['🎯','Prise de masse terminée. Jusqu’au 3 janvier, tu te stabilises autour de 76 kg : 2 800 kcal jusqu’à dimanche, puis 2 700. Lipides en moyenne sur la semaine : 75 g, puis 70, puis 65.'],
       ['🎬','Nouveau : « Ton cap de la semaine », une animation qui montre ce qui change. Elle s’ouvre à la fin du bilan du lundi. La première t’attend en haut du Bilan.'],
+      ['📊','Note de la semaine : chaque jour est jugé sur son propre objectif de calories, à 200 près.'],
       ['😴','Saisie de la nuit : l’heure de lever proposée est l’heure actuelle moins 15 minutes.']
     ]},
     {id:'2026-12-16f',t:'Ongles (16 décembre)',items:[
@@ -1160,7 +1161,7 @@ var BILAN=(function(){
         +'<div class="bl-time">'+[['bed','🛏️ Couché'],['wake','☀️ Levé']].map(function(x){
           return '<div class="bl-time__c"><div class="bl-lbl">'+x[1]+'</div><label class="bl-time__v"><span class="bl-sr">'+x[1]+'</span><input type="time" value="'+hh(F[x[0]])+'" onchange="BILAN.time(\''+x[0]+'\',this.value)">'+hh(F[x[0]])+'</label>'
             +'<div class="bl-time__s"><button type="button" class="bl-step" style="width:48px;height:48px" onclick="BILAN.step(\''+x[0]+'\',-5)" aria-label="5 minutes plus tôt">−</button><button type="button" class="bl-step" style="width:48px;height:48px" onclick="BILAN.step(\''+x[0]+'\',5)" aria-label="5 minutes plus tard">+</button></div></div>';
-        }).join('')+'</div><p class="bl-meta bl-night-tip">Levé = ton dernier vrai réveil. Si tu as somnolé ensuite, compte la moitié : réveil à 7'+NB+'h, somnolé jusqu’à 8'+NB+'h'+NB+'30 → 7'+NB+'h'+NB+'45.</p><button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="margin-top:20px;min-height:56px;font-size:16px" onclick="BILAN.save()">Enregistrer ✓</button>';
+        }).join('')+'</div><button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="margin-top:26px;min-height:56px;font-size:16px" onclick="BILAN.save()">Enregistrer ✓</button>';
     }
     return '';
   }

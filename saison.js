@@ -3,7 +3,7 @@
    Prise de masse jusqu'au dimanche 3 janvier 2027 · SÈCHE du lundi 4 janvier au 1er juin 2027 (décisions 12/10, 19/10, 02/11).
    STABILISATION (17/12/2026, décision d'Adrien) : du 17/12 au 03/01, dernière partie de la masse. Objectifs par PALIERS
    (PALIERS ci-dessous : 2 800 → 2 700 kcal, lipides 75 → 70 → 65), poids à tenir entre 75,5 et 76,5 kg. L'id reste « masse » :
-   note de semaine, gravures et règles de séance ne bougent pas ; cfg(d).stab dit si la date est en stabilisation.
+   gravures et règles de séance ne bougent pas, la note suit l'objectif kcal de chaque jour (noteKcal) ; cfg(d).stab dit si la date est en stabilisation.
    Une saison ne change QUE les objectifs et la notation, jamais les données (décision 02/11).
 
    Ce que la Sèche change (cadre : contexte/adrien.md › Sèche 2027) :
@@ -67,10 +67,14 @@ var SAISON=(function(){
     return o;
   }
   function stab(d){ return !!cfg(d).stab; }
+  // Note de semaine (17/12, Adrien : « se fier à l'objectif de chaque jour ») : bornes de kcal qui font compter CE jour.
+  // Stabilisation : objectif du jour à 200 kcal près, la même marge que la sèche ; les jours d'avant gardent leur minimum de 2 600.
+  function noteKcal(d){ var c=cfg(d); return c.stab?{lo:c.nut.kcal.goal-200,hi:c.nut.kcal.goal+200}:{lo:c.note.kcalLo,hi:c.note.kcalHi}; }
+  function kcalOk(d,k){ var z=noteKcal(d); return k!=null&&k>=z.lo&&(z.hi==null||k<=z.hi); }
   function is(id,d){ return idAt(d)===id; }
   // Aperçu en jeu pour cette date (affichage Sèche alors que la vraie saison est la masse)
   function previewAt(d){ return idAt(d)==='seche'&&realIdAt(d)==='masse'; }
   // Objectif de séances de salle d'une semaine : 3 en Sèche (3 muscu + 1 course), sinon celui du profil
   function weekGoal(ws,base){ var c=cfg(ws); return c.seances||base; }
-  return {STAB:STAB,PALIERS:PALIERS,stab:stab,START:START,END:END,CFG:CFG,preview:preview,setPreview:setPreview,idAt:idAt,realIdAt:realIdAt,cfg:cfg,is:is,previewAt:previewAt,weekGoal:weekGoal,_monday:monday};
+  return {STAB:STAB,PALIERS:PALIERS,stab:stab,noteKcal:noteKcal,kcalOk:kcalOk,START:START,END:END,CFG:CFG,preview:preview,setPreview:setPreview,idAt:idAt,realIdAt:realIdAt,cfg:cfg,is:is,previewAt:previewAt,weekGoal:weekGoal,_monday:monday};
 })();

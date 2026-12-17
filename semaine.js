@@ -48,7 +48,10 @@ var WK=(function(){
     var low=null, high=null; noted.forEach(function(r){ if(!low||r.kcal<low.kcal) low=r; if(!high||r.kcal>high.kcal) high=r; });
     var SZ=(typeof SAISON!=='undefined')?SAISON.cfg(ws):null;
     var NZ=SZ&&SZ.note?SZ.note:{kcalLo:2600,kcalHi:null,protDay:135};
-    var kd=0, pd=0; noted.forEach(function(r){ if(r.kcal>=NZ.kcalLo&&(NZ.kcalHi==null||r.kcal<=NZ.kcalHi)) kd++; if(r.prot!=null&&r.prot>=NZ.protDay) pd++; });
+    var stb=SZ&&stabOn(ws);
+    if(stb){ var z7=SAISON.noteKcal(rankAddDays(ws,6)); NZ={kcalLo:z7.lo,kcalHi:z7.hi,protDay:NZ.protDay,goal:(z7.lo+z7.hi)/2}; }
+    noted.forEach(function(r){ r.kok=SZ?SAISON.kcalOk(r.d,r.kcal):r.kcal>=NZ.kcalLo&&(NZ.kcalHi==null||r.kcal<=NZ.kcalHi); }); // chaque jour jugé sur SON objectif (17/12)
+    var kd=0, pd=0; noted.forEach(function(r){ if(r.kok) kd++; if(r.prot!=null&&r.prot>=NZ.protDay) pd++; });
     var past=days.filter(function(r){ return !r.fut; }).length;
     return {ws:ws,days:days,avg:avg,cnt:cnt,noted:noted.length,past:past,missing:past-noted.length,low:low,high:high,NZ:NZ,kcalDays:kd,protDays:pd,seche:!!(SZ&&SZ.id==='seche')};
   }
@@ -57,7 +60,7 @@ var WK=(function(){
   function nutDiag(N){
     var out=[], A=N.avg, w0=N.ws, gK=goalOf('kcal',w0), gG=goalOf('glu',w0), gP=goalOf('prot',w0), gL=goalOf('lip',w0), stb=stabOn(w0);
     if(!N.noted) return [{sev:3,t:'Rien de Yazio cette semaine',w:'Sans données, impossible de juger tes calories — et la note compte ces jours comme ratés.',o:['Note au moins le dîner et le plus gros repas : une estimation vaut mieux qu’un trou.','Fais ↻ le soir : le raccourci Santé envoie tes totaux Yazio.']}];
-    if(N.missing>=2) out.push({sev:2,t:N.missing+' jours sans Yazio',w:'Un jour non noté compte comme raté dans la note (jours ≥ '+nf(N.NZ.kcalLo)+' kcal).',o:['Même approximatif : « plat livré ≈ 900 kcal » suffit.','Scanne les codes-barres le jour même, pas le lendemain.']});
+    if(N.missing>=2) out.push({sev:2,t:N.missing+' jours sans Yazio',w:'Un jour non noté compte comme raté dans la note ('+(N.NZ.goal?'jours à l’objectif':'jours ≥ '+nf(N.NZ.kcalLo)+' kcal')+').',o:['Même approximatif : « plat livré ≈ 900 kcal » suffit.','Scanne les codes-barres le jour même, pas le lendemain.']});
     if(A.kcal!=null&&gK){
       var gap=gK.goal-A.kcal;
       if(N.seche){
@@ -152,7 +155,7 @@ var WK=(function(){
       if(lb==='Assiduité') act='Bloque tes '+B.goal+' séances dans l’agenda dès lundi (jours fixes). Une séance manquée coûte ~'+nf(2.5*k20,1)+' pt.';
       else if(lb==='Qualité'&&/pas de note/.test(c[1])) act='Fais tes séances en LiveUp : sans note de séance, la qualité compte 0.';
       else if(lb==='Qualité'){ var e=A&&A.topErrs&&A.topErrs[0]; act=e?'Sur '+e.name+' : S1 à OK, S2 à DUR, l’échec seulement à la dernière série.':'Garde 2 reps en réserve en S1 : c’est l’échec trop tôt qui coûte le plus.'; }
-      else if(/kcal|déficit/.test(lb)){ var g=goalOf('kcal',ws); act=N&&N.noted?(N.missing?N.missing+' jour'+(N.missing>1?'s':'')+' sans Yazio comptent comme ratés : note-les, même approximatifs. ':'')+(N.low&&N.low.kcal<N.NZ.kcalLo?'Ton jour le plus bas : '+dayLbl(N.low.d)+' ('+nf(N.low.kcal)+' kcal). '+(stabOn(ws)?'Ces jours-là, le shaker et une banane suffisent à remonter.':'Ces jours-là, ajoute un shaker de 650 kcal (lait entier, whey, avoine, banane).'):''):'Note Yazio chaque jour : un jour vide compte comme raté.'; if(!act) act='Garde au moins '+nf(N.NZ.kcalLo)+' kcal chaque jour.'; }
+      else if(/kcal|déficit/.test(lb)){ var g=goalOf('kcal',ws); act=N&&N.noted?(N.missing?N.missing+' jour'+(N.missing>1?'s':'')+' sans Yazio comptent comme ratés : note-les, même approximatifs. ':'')+(N.low&&N.low.kcal<N.NZ.kcalLo?'Ton jour le plus bas : '+dayLbl(N.low.d)+' ('+nf(N.low.kcal)+' kcal). '+(stabOn(ws)?'Ces jours-là, le shaker et une banane suffisent à remonter.':'Ces jours-là, ajoute un shaker de 650 kcal (lait entier, whey, avoine, banane).'):''):'Note Yazio chaque jour : un jour vide compte comme raté.'; if(!act&&N.NZ.goal&&N.high&&N.high.kcal>N.NZ.kcalHi) act='Ton jour le plus haut : '+dayLbl(N.high.d)+' ('+nf(N.high.kcal)+' kcal). Vise '+nf(N.NZ.goal)+' kcal, à 200 près.'; if(!act) act='Garde au moins '+nf(N.NZ.kcalLo)+' kcal chaque jour.'; }
       else if(/protéines/.test(lb)) act='+1 dose de whey ou 250 g de skyr chaque jour = +20 à 25 g.';
       else if(lb==='Créatine') act=B.crea&&B.crea.mode==='remp'?'Réserve à remplir : 2 × 5 g par jour (matin + soir) jusqu’à 95 %, jamais plus de 10 g.':B.crea?'Réserve pleine à garder : 5 g par jour (ou un shaker), au moins un jour sur deux.':'5 g chaque jour, à heure fixe (au réveil ou avec le café), séance ou pas.';
       else if(lb==='Shaker') act='Vise 5 shakers dans la semaine : kiwi, lait Alpro, collagène et 5 g de créatine dedans.';
@@ -241,9 +244,9 @@ var WK=(function(){
     h+='<div class="wk-hero"><span class="wk-hero__v">'+(N.avg.kcal!=null?nf(N.avg.kcal):'—')+'</span><span class="wk-hero__u">kcal / jour</span></div>';
     h+='<div class="wk-sub">'+(N.noted?'moyenne sur '+N.noted+' jour'+(N.noted>1?'s':'')+' complet'+(N.noted>1?'s':'')+' · objectif '+nf(gK?gK.goal:2700):'aucun jour reçu de Yazio')+'</div>';
     var mx=Math.max(gK?gK.goal*1.15:3400,N.high?N.high.kcal*1.05:0);
-    h+=bars(N.days.map(function(r){ var ok=r.kcal!=null&&r.kcal>=N.NZ.kcalLo&&(N.NZ.kcalHi==null||r.kcal<=N.NZ.kcalHi);
+    h+=bars(N.days.map(function(r){ var ok=!!r.kok;
       return {lbl:dayLbl(r.d),v:r.kcal,cls:r.kcal==null?'':ok?'is-ok':'is-warn',txt:r.kcal!=null?nf(r.kcal/1000,1)+'k':(r.fut?'':'—')}; }),
-      {max:mx,line:N.NZ.kcalLo,lineLbl:'— trait : '+nf(N.NZ.kcalLo)+' kcal, le seuil qui compte dans la note ('+N.kcalDays+'/7 jours)',aria:'Calories par jour'});
+      {max:mx,line:N.NZ.goal||N.NZ.kcalLo,lineLbl:N.NZ.goal?'— trait : objectif '+nf(N.NZ.goal)+' kcal · '+N.kcalDays+'/7 jours à l’objectif, à 200 kcal près':'— trait : '+nf(N.NZ.kcalLo)+' kcal, le seuil qui compte dans la note ('+N.kcalDays+'/7 jours)',aria:'Calories par jour'});
     h+='<div class="wk-sec">Macros · moyenne</div>';
     h+=macroRow('glu',N.avg.glu,ws)+macroRow('prot',N.avg.prot,ws)+macroRow('lip',N.avg.lip,ws);
     // 23/11 (Adrien) : « Le reste » (fibres, sucres, saturées, sodium) retiré — Yazio ne les connaît pas pour beaucoup d'aliments
@@ -504,9 +507,9 @@ var WRC=(function(){
   }
   function sNut(A,ws){
     var N=WK.nut(ws), g=WK.goalOf('kcal',ws), goal=g?g.goal:2700, k=N.avg.kcal, mx=Math.max(goal*1.15,N.high?N.high.kcal*1.05:0);
-    var h=title('Ton carburant',N.noted?(N.kcalDays+' jour'+s(N.kcalDays)+' sur 7 '+(N.NZ.kcalHi!=null?'dans la zone.':'à '+nf(N.NZ.kcalLo)+NB+'kcal ou plus.')):'Aucun jour reçu de Yazio.');
+    var h=title('Ton carburant',N.noted?(N.kcalDays+' jour'+s(N.kcalDays)+' sur 7 '+(N.NZ.goal?'à l’objectif.':N.NZ.kcalHi!=null?'dans la zone.':'à '+nf(N.NZ.kcalLo)+NB+'kcal ou plus.')):'Aucun jour reçu de Yazio.');
     h+=card('<div class="dcd-hero__h"><span class="dcd-lab">Moyenne par jour</span><span class="dcd-lab">objectif '+nf(goal)+'</span></div><div class="dcd-hero__v">'+DACD.big(k!=null?nf(k):'—',k!=null?Math.round(k):null,'int','kcal')+'</div>'
-      +week7(N.days.map(function(r,i){ var ok=r.kcal!=null&&r.kcal>=N.NZ.kcalLo&&(N.NZ.kcalHi==null||r.kcal<=N.NZ.kcalHi); return {h:r.kcal!=null?Math.max(3,r.kcal/mx*100):0,bad:r.kcal!=null&&!ok,na:r.kcal==null,l:DL[i],txt:r.kcal!=null?nf(r.kcal/1000,1)+'k':r.fut?'&nbsp;':'—'}; }),N.NZ.kcalLo/mx*100,nf(N.NZ.kcalLo)));
+      +week7(N.days.map(function(r,i){ var ok=!!r.kok; return {h:r.kcal!=null?Math.max(3,r.kcal/mx*100):0,bad:r.kcal!=null&&!ok,na:r.kcal==null,l:DL[i],txt:r.kcal!=null?nf(r.kcal/1000,1)+'k':r.fut?'&nbsp;':'—'}; }),(N.NZ.goal||N.NZ.kcalLo)/mx*100,nf(N.NZ.goal||N.NZ.kcalLo)));
     if(N.noted) h+=card(macro('glu',N.avg.glu,'#6FAEF0')+macro('prot',N.avg.prot,'#4CC88A')+macro('lip',N.avg.lip,'#E89A4A'),'wrc-macs');
     if(A&&A.bwDelta!=null&&A.bwEnd){ var W=WK.bwInfo(ws,A); h+=weight(A,W.r,W.good,W.msg,'cette semaine'); }
     h+=diags(WK.nutDiag(N));
