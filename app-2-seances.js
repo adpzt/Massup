@@ -17,6 +17,7 @@ function init(){
   try{ skinSeed1217(); }catch(e){ console.warn('[MASSUP] skinSeed1217:',e); }
   try{ skinDates1217(); }catch(e){ console.warn('[MASSUP] skinDates1217:',e); }
   try{ planEarlySeed1217(); }catch(e){ console.warn('[MASSUP] planEarlySeed1217:',e); }
+  try{ weightsSeed1217(); }catch(e){ console.warn('[MASSUP] weightsSeed1217:',e); }
   try{ cordeReset1217(); }catch(e){ console.warn('[MASSUP] cordeReset1217:',e); }
   initHealthLogs();
   initLogs();
@@ -2272,6 +2273,16 @@ function cordeReset1217(){
   }
   saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
   return n;
+}
+// 17/12 (Adrien) : barre triceps en principal à 18 kg ; face pull à 18 kg en 15-20 reps (22 kg « passaient » mais mal exécutés).
+// One-shot : une référence réglée le 17/12 ou après n'est jamais touchée ; records et séances passées inchangés.
+function weightsSeed1217(){
+  var W={triceps_barre:18,face_pull:18}, ch=false; if(!DB.weights) return;
+  Object.keys(W).forEach(function(k){
+    var arr=DB.weights[k], last=arr&&arr[arr.length-1]; if(!last||(last.date||'')>='2026-12-17'||last.val===W[k]||last.date<'2026-08-01') return;
+    arr.push({date:'2026-12-17',val:W[k]}); if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-17'; ch=true;
+  });
+  if(ch) saveDB();
 }
 // 15/12 (Adrien) : collagène pris le lundi 14/12 → noté une seule fois (drapeau local), seulement si la semaine
 // n'a encore aucun collagène et si on est encore dans cette semaine. Le suivi démarre au 14/12 s'il n'avait pas de date.
