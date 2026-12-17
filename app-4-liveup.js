@@ -155,6 +155,9 @@ var FS_GOAL_LBL={ok:'OK',dur:'DUR',echec:'&#xC9;CHEC'};
 // 16/12 (Adrien) : facile = 4 et +, OK = 3, dur = 2 ou 1, à l'échec = 0 (textes seulement : aucun calcul n'utilise ces nombres)
 var FS_GOAL_HINT={ok:'3 en r&#xE9;serve',dur:'1 ou 2 en r&#xE9;serve',echec:'max de reps, plus une seule possible'};
 function fsBlockFails(x,sets){ var n=x.n||3; return (sets||[]).slice(0,Math.min(2,n-1)).filter(function(s){ return s.feel==='echec'; }).length; }
+// 17/12 (Adrien) : à l'échec = violet (c'est voulu en fin d'exo) ; rouge seulement quand il arrive trop tôt, sur les mêmes séries que fsBlockFails.
+// i = rang de la série (0 = première), n = séries prévues. Couleur seulement : la valeur enregistrée reste « echec ».
+function feelEarly(f,i,n){ return f==='echec'&&i!=null&&i>=0&&i<Math.min(2,(n||3)-1); }
 function fsRangeStr(x){ return x&&x.rHi&&x.rHi>x.reps?x.reps+'&#x2013;'+x.rHi:String(x?x.reps:''); }
 // Le cran de hausse/baisse (kg) : celui de la table, sinon l'incrément de l'exo.
 function fsStep(x){ var rg=REP_RANGE[x.key]; return (rg&&rg.step)||x.inc||1; }
@@ -761,7 +764,7 @@ function dacV(v){
 function dacI(k,cls){ return '<svg class="dac-i'+(cls?' '+cls:'')+'" viewBox="0 0 24 24" aria-hidden="true">'+(DAC_IC[k]||'')+'</svg>'; }
 // Ressentis : étiquettes colorées sans emoji (« à l'échec » = allé au bout, pas un raté)
 var DAC_FEEL={facile:'Facile',ok:'OK',dur:'Dur',echec:'&#xC0; l&#x2019;&#xE9;chec'};
-function dacFt(feel,txt,cls){ var f=DAC_FEEL[feel]?feel:'ok'; return '<span class="dac-ft f-'+f+(cls?' '+cls:'')+'" title="'+DAC_FEEL[f]+'">'+txt+'</span>'; }
+function dacFt(feel,txt,cls,i,n){ var f=DAC_FEEL[feel]?feel:'ok', tot=feelEarly(f,i,n); return '<span class="dac-ft f-'+(tot?'tot':f)+(cls?' '+cls:'')+'" title="'+DAC_FEEL[f]+(tot?', trop t&#xF4;t':'')+'">'+txt+'</span>'; }
 // Couleur d'une séance (lignes d'énergie entre les bandes)
 var DAC_COL={push:'#FF8452',pull:'#4D9DFF',legs:'#C97BFF',oth:'#A3AAB8',maison:'#9B8CFF'};
 function dacSeanceType(s){ return s.id==='sm'?'maison':(s.t==='pull2'?'pull':(s.t==='push'||s.t==='pull'||s.t==='legs')?s.t:'oth'); }
@@ -888,7 +891,7 @@ function asRenderReadyC(){
 // ── Intro d'un exo (slide 1) : nom, pastilles, grande image, record à battre, charge ──
 function dacRecBox(x,rb){
   var isKg=/kg/.test(x.unite||'')&&!x.repT, u=cntU(x);
-  var tags=(rb.sets||[]).map(function(s){ return dacFt(s.feel,(s.reps!=null?s.reps:'')+(u==='s'?'s':'')); }).join('');
+  var tags=(rb.sets||[]).map(function(s,i,L){ return dacFt(s.feel,(s.reps!=null?s.reps:'')+(u==='s'?'s':''),'',i,Math.max(x.n||0,L.length)); }).join('');
   return '<div class="dac-rec dac-rise"><div class="dac-rec-h">'+dacI('trophy')+'<span>Record &#xE0; battre</span><em>'+formatDateShort(rb.date)+'</em></div>'
     +'<div class="dac-rec-v">'+(isKg?'<b>'+recWRange(rb,'<small>'+x.unite+'</small>')+'</b>':'<b class="nokg">'+cntFmt(x,'').trim()+'</b>')+'<span class="dac-tags">'+tags+'</span></div></div>';
 }
@@ -949,7 +952,7 @@ function asRenderWorkC(x){
     h+='<div class="as-work-timer"><div class="as-work-timer-readout"><span class="as-work-time" id="as-work-time">'+formatTime(asWorkRemain())+'</span><span class="as-work-timer-status" id="as-work-timer-status">'+(asWorkRemain()?'Temps restant':'Temps cible atteint')+'</span></div></div>';
   }
   var ls=x.bonusMode?null:dacLastSet(x,si);
-  if(ls&&ls.reps!=null) h+='<div class="dac-prev">La derni&#xE8;re fois '+dacFt(ls.feel,ls.reps+(cntU(x)==='s'?'s':'')+' &#xB7; '+DAC_FEEL[DAC_FEEL[ls.feel]?ls.feel:'ok'])
+  if(ls&&ls.reps!=null) h+='<div class="dac-prev">La derni&#xE8;re fois '+dacFt(ls.feel,ls.reps+(cntU(x)==='s'?'s':'')+' &#xB7; '+DAC_FEEL[DAC_FEEL[ls.feel]?ls.feel:'ok'],'',si-1,x.n)
     +(ls.w!=null&&ls.w!==x.weight&&/kg/.test(x.unite||'')?'<span class="dac-prev-w">&#xE0; '+ls.w+'&#x202F;'+x.unite+'</span>':'')+'</div>';
   h+=asWeightRow(x,true);
   h+='<div class="dac-acts">';
@@ -974,9 +977,10 @@ function asRenderAskC(x){
     h+='<div class="dac-lab">Poids de cette s&#xE9;rie</div>'
       +dacStep({dn:'asPendW(-'+wst+')',up:'asPendW('+wst+')',v:'<b id="asPendW">'+(p.w!=null?p.w:x.weight)+'</b>',u:x.unite});
   }
-  // Ressenti : une seule barre, du vert au rouge ; le choix devient une pastille pleine (le point = ce que la série vise)
-  var row=function(cur,side){ return '<div class="dac-feels'+(cur?' has':'')+'" role="group">'+AS_FEELS.map(function(f){
-    return '<button type="button" class="dac-feel f-'+f.v+(cur===f.v?' on':'')+(f.v===goal?' goal':'')+'" aria-pressed="'+(cur===f.v)+'" onclick="asPendFeel(\''+f.v+'\''+(side?',\''+side+'\'':'')+')">'+DAC_FEEL[f.v]+'</button>'; }).join('')+'</div>'; };
+  // Ressenti : une seule barre, du vert au violet (au rouge en série 1 ou 2, où l'échec arrive trop tôt) ; le choix devient une pastille pleine (le point = ce que la série vise)
+  var tot=feelEarly('echec',p.setNo-1,x.n);
+  var row=function(cur,side){ return '<div class="dac-feels'+(cur?' has':'')+(tot?' tot':'')+'" role="group">'+AS_FEELS.map(function(f){
+    return '<button type="button" class="dac-feel f-'+(tot&&f.v==='echec'?'tot':f.v)+(cur===f.v?' on':'')+(f.v===goal?' goal':'')+'" aria-pressed="'+(cur===f.v)+'" onclick="asPendFeel(\''+f.v+'\''+(side?',\''+side+'\'':'')+')">'+DAC_FEEL[f.v]+'</button>'; }).join('')+'</div>'; };
   if(x.uni){
     h+='<div class="dac-lab dac-lf">C&#xF4;t&#xE9; gauche</div>'+row(p.feelG,'g');
     h+='<div class="dac-lab dac-lf">C&#xF4;t&#xE9; droit</div>'+row(p.feelD,'d');
@@ -1009,7 +1013,7 @@ function asRenderRestC(x,inter){
     h+='<div class="dac-nx dac-rise"><div class="dac-nx-h"><span>Exercice suivant</span><span>S&#xE9;ance <b>'+done+'/'+tot+'</b></span></div>'
       +'<div class="dac-nx-name">'+dacN(nxt)+'</div>'
       +'<div class="dac-nx-meta">'+nxt.n+' &#xD7; '+(nxt.rHi?fsRangeStr(nxt)+' reps':cntFmt(nxt,nxt.reps))+(nxt.repT&&cntU(nxt)===nxt.unite?'':' &#xB7; '+nxt.weight+'&#x202F;'+nxt.unite)+'</div>'
-      +(nb?'<div class="dac-nx-rec">'+dacI('trophy')+'<span>Record</span>'+recWRange(nb,nxt.unite)+'<span class="dac-tags">'+(nb.sets||[]).map(function(s){ return dacFt(s.feel,s.reps,'sm'); }).join('')+'</span></div>':'')
+      +(nb?'<div class="dac-nx-rec">'+dacI('trophy')+'<span>Record</span>'+recWRange(nb,nxt.unite)+'<span class="dac-tags">'+(nb.sets||[]).map(function(s,i,L){ return dacFt(s.feel,s.reps,'sm',i,Math.max(nxt.n||0,L.length)); }).join('')+'</span></div>':'')
       +'</div>';
   } else if(!inter){
     var si=AS.setIdx, t=dacTarget(x,si), rb=x.bonusMode?null:dacBestRec(x), rs=rb&&(rb.sets||[])[si-1], rw=rs?(rs.w!=null?rs.w:rb.w):null;
@@ -1018,7 +1022,7 @@ function asRenderRestC(x,inter){
     h+='<div class="dac-nx dac-rise"><div class="dac-nx-h"><b>'+(x.bonusMode?'S&#xE9;rie bonus':'S&#xE9;rie '+si+' / '+x.n)+'</b><span>'+(x.duo?dacI('link')+dacN(x)+' &#xB7; ':'')+x.weight+'&#x202F;'+x.unite+'</span></div>'
       +'<div class="dac-nx-c"><div><span class="lab">'+dacI('target')+'Objectif</span><div class="big">'+dacV(t.v)+'<small>'+(cntU(x)==='reps'?'reps':t.u)+'</small></div></div><div class="vs">vs</div>'
       +'<div><span class="lab gold">'+dacI('trophy')+'Record'+(rw!=null&&rw!==x.weight&&/kg/.test(x.unite||'')?' &#xB7; '+rw+'&#x202F;'+x.unite:'')+'</span>'
-      +(rs?'<div class="big">'+dacFt(rs.feel,DAC_FEEL[DAC_FEEL[rs.feel]?rs.feel:'ok'],'sm')+rs.reps+'<small>'+(cntU(x)==='reps'?'reps':'')+'</small></div>':'<div class="big none">&#x2014;</div>')+'</div></div>'
+      +(rs?'<div class="big">'+dacFt(rs.feel,DAC_FEEL[DAC_FEEL[rs.feel]?rs.feel:'ok'],'sm',si-1,x.n)+rs.reps+'<small>'+(cntU(x)==='reps'?'reps':'')+'</small></div>':'<div class="big none">&#x2014;</div>')+'</div></div>'
       +'<div class="dac-nx-f"><span>Exercice</span><div class="dac-dots">'+dots+'</div><span>S&#xE9;ance <b>'+done+'/'+tot+'</b></span></div></div>';
   }
   h+='</div>';
@@ -1121,10 +1125,10 @@ function dacSerie(e){
 // Séries d'un exo en étiquettes colorées, la charge rappelée à chaque changement
 function dacSets(x,sets){
   var exoW=x.w!=null?x.w:x.weight, u=x.unite||'kg', rep=cntU(x)===u, prev=null, h='';
-  (sets||x.sets||[]).forEach(function(s){
+  (sets||x.sets||[]).forEach(function(s,i,L){
     var w=s.w!=null?s.w:exoW;
     if(!rep&&w!=null&&w!==prev){ h+='<span class="w">'+w+'&#x202F;'+u+'</span>'; prev=w; }
-    h+=dacFt(s.feelG&&s.feelD?asWorseFeel(s.feelG,s.feelD):s.feel,cntShort(x,s.reps),'sm');
+    h+=dacFt(s.feelG&&s.feelD?asWorseFeel(s.feelG,s.feelD):s.feel,cntShort(x,s.reps),'sm',i,Math.max(x.n||0,L.length));
   });
   return '<span class="dac-sets">'+h+'</span>';
 }

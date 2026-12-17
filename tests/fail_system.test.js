@@ -117,3 +117,15 @@ test("durée de séance = de la 1re à la dernière série validée (oubli de «
   const r = app4.eval([], 54, "AS={step:'end',startTs:" + (t0 - 600000) + ",exos:[{key:'tirage_vert',sets:[{t:" + t0 + "},{t:" + (t0 + 20 * 60000) + "}]},{key:'rowing_pb',sets:[{t:" + (t0 + 55 * 60000) + "}]}]};asElapsedMin()");
   assert.equal(Number(r), 55);
 });
+
+test("couleur de l'échec : rouge seulement sur les séries qui bloquent la hausse (17/12)", () => {
+  const run = load().eval;
+  const tot = (sets, n) => JSON.parse(run([], 49, "JSON.stringify(" + JSON.stringify(sets) + ".map(function(f,i){return feelEarly(f,i," + n + ");}))"));
+  assert.deepEqual(tot(["echec", "echec", "echec", "echec"], 4), [true, true, false, false]);
+  assert.deepEqual(tot(["echec", "echec"], 2), [true, false]);
+  assert.deepEqual(tot(["echec"], 1), [false]);
+  assert.deepEqual(tot(["dur", "ok", "echec"], 3), [false, false, false]);
+  assert.equal(run([], 49, "[2,3,4,5].every(function(n){var S=[];for(var i=0;i<n;i++)S.push({feel:'echec'});return fsBlockFails({n:n},S)===S.filter(function(s,i){return feelEarly(s.feel,i,n);}).length;})"), true);
+  assert.match(run([], 49, "dacFt('echec','8','sm',0,4)"), /f-tot sm/);
+  assert.match(run([], 49, "dacFt('echec','8','sm',3,4)"), /f-echec sm/);
+});

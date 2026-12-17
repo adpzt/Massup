@@ -182,7 +182,8 @@ html.da-courant .dac-ft{--f:#B9BFCA;min-width:34px;height:30px;padding:0 7px;bor
   color:var(--f);background:color-mix(in srgb,var(--f) 14%,transparent);border:1px solid color-mix(in srgb,var(--f) 38%,transparent)}
 html.da-courant .dac-ft[data-f=facile]{--f:#3FD68A}
 html.da-courant .dac-ft[data-f=dur]{--f:#FFA43D}
-html.da-courant .dac-ft[data-f=echec]{--f:#FF5C6C}
+html.da-courant .dac-ft[data-f=echec]{--f:#F08AE0}
+html.da-courant .dac-ft[data-f=tot]{--f:#FF5C6C}
 html.da-courant .panel .dac-rec-v:not(:has(>b)) .dac-tags{margin-left:0} /* poids du corps : pas de charge à gauche */
 html.da-courant .panel .dac-rec .dac-tags{gap:16px;flex-wrap:wrap}
 html.da-courant .panel .dac-rec .dac-ft{display:inline;min-width:0;height:auto;padding:0;border:0;border-radius:0;background:none;font-size:20px;letter-spacing:-.02em}

@@ -209,7 +209,7 @@ html.da-courant .dac-jt .jt-kv{display:flex;align-items:center;justify-content:s
 html.da-courant .dac-jt .jt-kv span{color:var(--mut)}
 html.da-courant .dac-jt .jt-kv b{font-size:15px;font-weight:600;text-align:right}
 html.da-courant .dac-jt .jt-com{padding:12px 0;font-size:13px;line-height:1.45;color:var(--mut);overflow-wrap:anywhere}
-/* étiquettes de ressenti : facile #3FD68A · OK #B9BFCA · dur #FFA43D · à l'échec #FF5C6C */
+/* étiquettes de ressenti : facile #3FD68A · OK #B9BFCA · dur #FFA43D · à l'échec #F08AE0 · échec dès la série 1 ou 2 #FF5C6C */
 html.da-courant .jt-tags{display:flex;gap:3px;flex:none}
 html.da-courant .jt-ft{min-width:24px;height:22px;padding:0 5px;border-radius:7px;display:inline-grid;place-items:center;white-space:nowrap;font-size:12px;font-weight:600;
   color:var(--f);background:color-mix(in srgb,var(--f) 14%,transparent);border:1px solid color-mix(in srgb,var(--f) 38%,transparent)}

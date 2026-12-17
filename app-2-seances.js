@@ -1548,11 +1548,12 @@ function dacRecHtml(key){
     if(isKg&&ws.length){ var mn=Math.min.apply(null,ws), mx=Math.max.apply(null,ws);
       big='<b>'+String(mn===mx?mx:mn+'&#x2192;'+mx).replace(/\./g,',')+'<small>'+unite.split('/')[0]+'</small></b>'; }
     var HARD={facile:0,ok:1,dur:2,echec:3};
-    var tags=top.sets.map(function(s){
+    var tags=top.sets.map(function(s,i,L){
       var f=s.feel; if(s.feelG&&s.feelD) f=(HARD[s.feelG]||0)>=(HARD[s.feelD]||0)?s.feelG:s.feelD;
       var F=AS_FEELS.find(function(x){ return x.v===f; });
       var lbl=F?F.lbl:''; // entités HTML : valables telles quelles dans l'attribut title
-      return '<span class="dac-ft" data-f="'+(F?f:'ok')+'"'+(lbl?' title="'+lbl+'"':'')+'>'+(isKg?s.reps:cntShort(e,s.reps))+'</span>';
+      var tot=feelEarly(f,i,Math.max(asParseSerie(e).n||0,L.length)); if(tot) lbl+=', trop t&#xF4;t';
+      return '<span class="dac-ft" data-f="'+(tot?'tot':F?f:'ok')+'"'+(lbl?' title="'+lbl+'"':'')+'>'+(isKg?s.reps:cntShort(e,s.reps))+'</span>';
     }).join('');
     var dt=new Date(top.date+'T12:00:00'), months=['janv.','f&#xE9;vr.','mars','avr.','mai','juin','juil.','ao&#xFB;t','sept.','oct.','nov.','d&#xE9;c.'];
     var when=dt.getDate()+'&#xA0;'+months[dt.getMonth()]+(top.date.slice(0,4)!==todayStr().slice(0,4)?' '+top.date.slice(0,4):'');
@@ -2433,7 +2434,7 @@ function closeDayModal(){ document.getElementById('dayModal').classList.remove('
 // ══════════════════════════════════════════════════
 var DAC_DAY={date:null,idx:0,der:false,del:false};
 // Nom propre à cette fiche : app-4-liveup.js déclare aussi un « DAC_FEEL » (libellés seuls) qui écrasait celui-ci → étiquettes sans couleur (r2)
-var DAC_JF={facile:['#3FD68A','Facile',0],ok:['#B9BFCA','OK',1],dur:['#FFA43D','Dur',2],echec:['#FF5C6C','À l’échec',3]};
+var DAC_JF={facile:['#3FD68A','Facile',0],ok:['#B9BFCA','OK',1],dur:['#FFA43D','Dur',2],echec:['#F08AE0','À l’échec',3],tot:['#FF5C6C','À l’échec, trop tôt',3]};
 var DAC_TC={push:'var(--push)',pull:'var(--pull)',legs:'var(--legs)',maison:'var(--maison)',course:'var(--run)',seance:'#71FFB4'};
 function dacIco(k){
   var P={play:'<path d="M8 5.5v13l11-6.5Z" fill="currentColor" stroke="none"/>',chev:'<path d="m9 6 6 6-6 6"/>',down:'<path d="m6 9 6 6 6-6"/>',up:'<path d="m6 15 6-6 6 6"/>',
@@ -2480,8 +2481,8 @@ function dacSetFeel(s){
   return DAC_JF[s.feel]?s.feel:null;
 }
 function dacTagsHtml(x,sets){
-  return '<span class="jt-tags">'+sets.map(function(s){
-    var f=dacSetFeel(s), F=f?DAC_JF[f]:null;
+  return '<span class="jt-tags">'+sets.map(function(s,i){
+    var f=dacSetFeel(s), F=f?DAC_JF[feelEarly(f,i,Math.max(x.n||0,sets.length))?'tot':f]:null;
     return '<span class="jt-ft" style="--f:'+(F?F[0]:'#8C8E98')+'"'+(F?' title="'+F[1]+'"':'')+'>'+cntShort(x,s.reps)+'</span>';
   }).join('')+'</span>';
 }

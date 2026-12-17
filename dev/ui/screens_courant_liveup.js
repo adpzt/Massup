@@ -15,6 +15,10 @@ module.exports = [
   ['c_lv_serie', [DA, HIST + PULL, "AS.exos[0].sets=[{w:56,reps:9,feel:'ok'}];AS.setIdx=2;AS.phase='work';asSave();asRender()"], { scroll: '#asOverlay .as-scroll' }],
   ['c_lv_serie_last', [DA, HIST + PULL, "AS.exos[0].sets=[{w:56,reps:8,feel:'ok'},{w:56,reps:8,feel:'dur'},{w:56,reps:8,feel:'dur'}];AS.setIdx=4;AS.phase='work';asSave();asRender()"], { scroll: '#asOverlay .as-scroll' }],
   ['c_lv_saisie', [DA, HIST + PULL, "AS.phase='work';AS.setIdx=1;asRender();asSetDone();asPendFeel('dur')"], { scroll: '#asOverlay .as-scroll' }],
+  // 17/12 : échec violet en fin d'exo, rouge en série 1 ou 2
+  ['c_lv_saisie_echec', [DA, HIST + PULL, "AS.exos[0].sets=[{w:56,reps:8,feel:'ok'},{w:56,reps:8,feel:'echec'},{w:56,reps:8,feel:'dur'}];AS.phase='work';AS.setIdx=4;asRender();asSetDone();asPendFeel('echec')"], { scroll: '#asOverlay .as-scroll' }],
+  ['c_lv_saisie_tot', [DA, HIST + PULL, "AS.phase='work';AS.setIdx=2;AS.exos[0].sets=[{w:56,reps:9,feel:'ok'}];asRender();asSetDone();asPendFeel('echec')"], { scroll: '#asOverlay .as-scroll' }],
+  ['c_lv_finexo_tot', [DA, HIST + PULL, "AS.exos[0].sets=[{w:56,reps:9,feel:'ok'},{w:56,reps:8,feel:'echec'},{w:56,reps:8,feel:'echec'},{w:56,reps:8,feel:'echec'}];AS.exos[0].status='done';AS.setIdx=5;AS.phase='exorest';AS.restTotal=120;AS.restEnd=Date.now()+80000;asSave();asRender()"], { scroll: '#asOverlay .as-scroll' }],
   ['c_lv_repos', [DA, HIST + PULL, "AS.exos[0].sets=[{w:56,reps:9,feel:'ok'},{w:56,reps:8,feel:'dur'}];AS.setIdx=3;AS.phase='rest';AS.restTotal=150;AS.restEnd=Date.now()+95000;asSave();asRender()"], { scroll: '#asOverlay .as-scroll' }],
   ['c_lv_finexo', [DA, HIST + PULL, "AS.exos[0].sets=[{w:56,reps:9,feel:'ok'},{w:56,reps:8,feel:'dur'},{w:56,reps:8,feel:'dur'},{w:56,reps:8,feel:'echec'}];AS.exos[0].status='done';AS.setIdx=5;AS.phase='exorest';AS.restTotal=120;AS.restEnd=Date.now()+80000;asSave();asRender()"], { scroll: '#asOverlay .as-scroll' }],
   ['c_lv_bilan', [DA, REPORT], { scroll: '#asOverlay .as-scroll' }],

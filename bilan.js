@@ -19,6 +19,10 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-17b',t:'Ressentis des séries (17 décembre)',items:[
+      ['🟣','À l’échec passe en violet : en fin d’exo, c’est ce qui est demandé.'],
+      ['🔴','Le rouge reste pour un échec en série 1 ou 2 : trop tôt, la charge ne monte pas.']
+    ]},
     {id:'2026-12-17a',t:'Stabilisation (17 décembre)',items:[
       ['🎯','Prise de masse terminée. Jusqu’au 3 janvier, tu te stabilises autour de 76 kg : 2 800 kcal jusqu’à dimanche, puis 2 700. Lipides en moyenne sur la semaine : 75 g, puis 70, puis 65.'],
       ['🎬','Nouveau : « Ton cap de la semaine », une animation qui montre ce qui change. Elle s’ouvre à la fin du bilan du lundi. La première t’attend en haut du Bilan.'],

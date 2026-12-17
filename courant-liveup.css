@@ -6,7 +6,7 @@
 
 /* ══════════ 1. Jetons ══════════ */
 html.da-courant :is(#asOverlay,#spOverlay){
-  --f-facile:#3FD68A; --f-ok:#B9BFCA; --f-dur:#FFA43D; --f-echec:#FF5C6C;   /* ressenti d'une série */
+  --f-facile:#3FD68A; --f-ok:#B9BFCA; --f-dur:#FFA43D; --f-echec:#F08AE0; --f-tot:#FF5C6C;   /* ressenti d'une série ; tot = échec dès la série 1 ou 2 */
   --dac-gold:#E8B23A; --dac-pos:#71FFB4; --dac-neg:#FF7B72;
   --dac-card:rgba(17,18,23,.82); --dac-ghost:rgba(255,255,255,.075); --dac-line:rgba(255,255,255,.07); --dac-line2:rgba(255,255,255,.14);
   --dac-sub:#D4D5DB; --dac-ink:#0B0B0D;
@@ -83,7 +83,7 @@ html.da-courant :is(#asOverlay,#spOverlay) .dac-ft{white-space:nowrap;letter-spa
   color:var(--f);background:color-mix(in srgb,var(--f) 14%,transparent);border:1px solid color-mix(in srgb,var(--f) 38%,transparent)}
 html.da-courant :is(#asOverlay,#spOverlay) .dac-ft.sm{min-width:28px;height:24px;padding:0 6px;font-size:13px;border-radius:7px}
 html.da-courant :is(#asOverlay,#spOverlay) .f-facile{--f:var(--f-facile)} html.da-courant :is(#asOverlay,#spOverlay) .f-ok{--f:var(--f-ok)}
-html.da-courant :is(#asOverlay,#spOverlay) .f-dur{--f:var(--f-dur)} html.da-courant :is(#asOverlay,#spOverlay) .f-echec{--f:var(--f-echec)}
+html.da-courant :is(#asOverlay,#spOverlay) .f-dur{--f:var(--f-dur)} html.da-courant :is(#asOverlay,#spOverlay) .f-echec{--f:var(--f-echec)} html.da-courant :is(#asOverlay,#spOverlay) .f-tot{--f:var(--f-tot)}
 html.da-courant :is(#asOverlay,#spOverlay) .dac-tags{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
 
 /* entrée douce (une fois par écran : .as-still = même écran re-rendu) */
@@ -251,9 +251,10 @@ html.da-courant #asOverlay .dac-ask-t{font-size:24px;font-weight:600;letter-spac
 html.da-courant #asOverlay .dac-lab{font-size:14px;font-weight:500;color:var(--mut);margin:26px 0 10px}
 html.da-courant #asOverlay .dac-lab em{font-style:normal;color:var(--c-dim)}
 html.da-courant #asOverlay .dac-lab.dac-lf{margin-top:34px} html.da-courant #asOverlay .dac-feels+.dac-lab.dac-lf{margin-top:20px}
-/* ressenti : une seule barre continue du vert au rouge, quatre zones de 85 px ; le choix = pastille pleine, le point = la consigne de la série */
+/* ressenti : une seule barre continue du vert au violet (rouge en série 1 ou 2), quatre zones de 85 px ; le choix = pastille pleine, le point = la consigne de la série */
 html.da-courant #asOverlay .dac-feels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));height:60px;padding:4px;border-radius:20px;
-  background:linear-gradient(90deg,color-mix(in srgb,var(--f-facile) 20%,#0B0C10) 8%,color-mix(in srgb,var(--f-ok) 17%,#0B0C10) 37%,color-mix(in srgb,var(--f-dur) 22%,#0B0C10) 64%,color-mix(in srgb,var(--f-echec) 26%,#0B0C10) 92%)}
+  background:linear-gradient(90deg,color-mix(in srgb,var(--f-facile) 20%,#0B0C10) 8%,color-mix(in srgb,var(--f-ok) 17%,#0B0C10) 37%,color-mix(in srgb,var(--f-dur) 22%,#0B0C10) 64%,color-mix(in srgb,var(--f-fin,var(--f-echec)) 26%,#0B0C10) 92%)}
+html.da-courant #asOverlay .dac-feels.tot{--f-fin:var(--f-tot)}
 html.da-courant #asOverlay .dac-feel{position:relative;min-width:0;height:52px;margin:0;padding:0 2px;border:0;border-radius:16px;background:none;color:var(--f);font:inherit;font-size:15.5px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;cursor:pointer;transition:transform .15s}
 html.da-courant #asOverlay .dac-feel:active{transform:scale(.96)}
 html.da-courant #asOverlay .dac-feel.goal::after{content:"";position:absolute;left:50%;bottom:7px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:currentColor}
