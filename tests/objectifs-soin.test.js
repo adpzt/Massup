@@ -177,3 +177,22 @@ test("draps une semaine sur deux, en comptant depuis le 14/12 (changement d'heur
   assert.equal(run("drapsWeek('2026-12-21')"), false);
   assert.equal(run("drapsWeek('2027-04-05')"), true);
 });
+
+test("mémo du jour : compte ce qui est touché aujourd'hui (jusqu'à 5 h), retrait compris, sans toucher aux compteurs ; fusion la plus récente", () => {
+  const ctn = run("creaNowDay.toString()");
+  run("DB.nutrition={}; DB.objDay={}; DB.logs=[]; DB.profile.suppl={}; todayStr=function(){return '2026-12-17';}; creaNowDay=function(){return '2026-12-17';}; nutWeekFill('zinc','2026-12-14',2)");
+  assert.equal(run("objDayN('zinc')"), 0, "noté les jours d'avant : pas coloré");
+  run("nutTapWeek('zinc')");
+  assert.equal(run("objDayN('zinc')"), 1); assert.equal(run("nutWeekCount('zinc','2026-12-14')"), 3);
+  run("nutTapWeek('maison'); nutTapWeek('maison'); nutTapWeek('maison')");
+  assert.equal(run("objDayN('maison')"), 3);
+  run("nutUntapWeek('maison')"); assert.equal(run("objDayN('maison')"), 2);
+  run("DB.nutrition['2026-12-17']=Object.assign(DB.nutrition['2026-12-17']||{},{crea:10,skinS:true})");
+  assert.equal(run("objDayN('crea')"), 2); assert.equal(run("objDayN('skinS')"), 1); assert.equal(run("objDayN('skinM')"), 0);
+  run("DB.objDay['2026-12-01']={zinc:{n:1,at:1}}; nutUntapWeek('zinc')");
+  assert.equal(run("objDayN('zinc')"), 0); assert.equal(run("DB.objDay['2026-12-01']===undefined"), true, "vieux jours retirés");
+  run("creaNowDay=function(){return '2026-12-18';}"); assert.equal(run("objDayN('maison')"), 0, "nouveau jour : remis à zéro");
+  run("DB.objDay={'2026-12-17':{kiwi:{n:1,at:100},zinc:{n:2,at:300}}}; mergeBackupIntoDB({objDay:{'2026-12-17':{kiwi:{n:2,at:200},zinc:{n:1,at:200}}}})");
+  assert.equal(run("DB.objDay['2026-12-17'].kiwi.n"), 2); assert.equal(run("DB.objDay['2026-12-17'].zinc.n"), 2);
+  run("creaNowDay=" + ctn);
+});

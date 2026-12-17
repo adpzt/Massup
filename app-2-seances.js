@@ -18,6 +18,7 @@ function init(){
   try{ skinDates1217(); }catch(e){ console.warn('[MASSUP] skinDates1217:',e); }
   try{ planEarlySeed1217(); }catch(e){ console.warn('[MASSUP] planEarlySeed1217:',e); }
   try{ weightsSeed1217(); }catch(e){ console.warn('[MASSUP] weightsSeed1217:',e); }
+  try{ weightsSeed1217b(); }catch(e){ console.warn('[MASSUP] weightsSeed1217b:',e); }
   try{ cordeReset1217(); }catch(e){ console.warn('[MASSUP] cordeReset1217:',e); }
   initHealthLogs();
   initLogs();
@@ -2280,6 +2281,16 @@ function weightsSeed1217(){
   var W={triceps_barre:18,face_pull:18}, ch=false; if(!DB.weights) return;
   Object.keys(W).forEach(function(k){
     var arr=DB.weights[k], last=arr&&arr[arr.length-1]; if(!last||(last.date||'')>='2026-12-17'||last.val===W[k]||last.date<'2026-08-01') return;
+    arr.push({date:'2026-12-17',val:W[k]}); if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-17'; ch=true;
+  });
+  if(ch) saveDB();
+}
+// 17/12 (Adrien) : pec deck redescendu à 49 kg en 12-15 reps ; à tester la prochaine fois : rowing appui 45, rowing unilatéral 28
+// (la salle n'a que 24 ou 28), shrugs 24. One-shot : une référence réglée le 17/12 ou après n'est jamais touchée.
+function weightsSeed1217b(){
+  var W={pecdeck:49,rowing_appui:45,rowing_uni:28,shrug_halt:24}, ch=false; if(!DB.weights||!(DB.logs||[]).length) return;
+  Object.keys(W).forEach(function(k){
+    var arr=DB.weights[k], last=arr&&arr[arr.length-1]; if(!last||(last.date||'')>='2026-12-17'||last.val===W[k]) return;
     arr.push({date:'2026-12-17',val:W[k]}); if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-17'; ch=true;
   });
   if(ch) saveDB();

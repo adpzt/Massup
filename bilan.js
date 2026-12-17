@@ -19,6 +19,10 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-17j',t:'Ce que tu as noté aujourd’hui (17 décembre)',items:[
+      ['🔵','Objectifs : un chiffre en bleu = noté 1 fois aujourd’hui, en violet = 2 fois ou plus. Remis à zéro à 5 h du matin.'],
+      ['💪','Charges : pec deck 49 kg en 12 à 15 reps, rowing appui 45, rowing unilatéral 28, shrugs 24.']
+    ]},
     {id:'2026-12-17i',t:'Fiche du jour et corde (17 décembre)',items:[
       ['📅','Touche un jour du calendrier : un onglet « Bilan » (séances, note, nutrition, sommeil, pas), puis un onglet par activité.'],
       ['💪','Triceps corde : les séances au-dessus de 18 kg et celle d’aujourd’hui ne comptent plus. Tu repars à 16 kg.'],
@@ -511,10 +515,13 @@ var BILAN=(function(){
       +'<span class="bl-cbar__trk"><i class="bl-cbar__base" style="width:'+Math.max(lo,2).toFixed(1)+'%"></i>'+seg+'<b aria-hidden="true"></b></span>'
       +'<span class="bl-cbar__vv"><span class="bl-num bl-cbar__v">'+pr+u('%')+'</span>'+(d?'<span class="bl-cbar__d '+(d>0?'holo-txt':'is-down')+'">'+(d>0?'+':'−')+Math.abs(d)+'</span>':'')+'</span></button>';
   }
+  // 17/12 (Adrien) : le chiffre change de couleur s'il a été touché aujourd'hui — bleu = 1 fois, violet = 2 fois ou plus
+  function dayCls(k){ var n=objDayN(k); return n>1?' is-j2':n?' is-j1':''; }
+  function dayLbl(k){ var n=objDayN(k); return n?', '+n+' fois aujourd’hui':''; }
   // « − » discret : toucher le chiffre d'un compteur retire 1 (après confirmation)
   function valHtml(k,v,g,lbl,cls){
     var txt=String(v).replace('.',',')+u('/'+g);
-    return v>0?'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+lbl+' : '+v+' sur '+g+'. Toucher pour retirer 1">'+txt+'</button>'
+    return v>0?'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+dayCls(k)+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+lbl+' : '+v+' sur '+g+dayLbl(k)+'. Toucher pour retirer 1">'+txt+'</button>'
       :'<span class="bl-num bl-obj__v '+cls+'">'+txt+'</span>';
   }
   // Ligne « Créatine » /7 — 29/11 (Adrien) : en PRISES de 5 g, comme tous les autres compteurs. « + » = 1 prise aujourd'hui
@@ -523,7 +530,7 @@ var BILAN=(function(){
     var t=creaNowDay(); mon=rankMonday(t); // avant 5 h : la veille (et sa semaine)
     var n=creaPrisesWeek(mon), pt=creaPrises(t), full=pt>=CREA_PRISES_MAX_DAY;
     var done=n>=7, cls=done?'is-done':n===0?'is-zero':'';
-    var val=n>0?'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+'" onclick="BILAN.creaDec()" aria-label="Créatine : '+n+' prises sur 7 cette semaine. Toucher pour retirer la dernière">'+n+u('/7')+'</button>'
+    var val=n>0?'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+dayCls('crea')+'" onclick="BILAN.creaDec()" aria-label="Créatine : '+n+' prises sur 7 cette semaine'+dayLbl('crea')+'. Toucher pour retirer la dernière">'+n+u('/7')+'</button>'
       :'<span class="bl-num bl-obj__v is-zero">0'+u('/7')+'</span>';
     return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">💊</span><div style="min-width:0"><div class="bl-obj__n">Créatine'+(pt>0?'<span class="bl-obj__hint"> · '+pt+NB+'×'+NB+'5'+NB+'g auj.</span>':'')+'</div><div class="bl-trk"><i class="'+(done?'is-done':'')+'" style="width:'+Math.min(100,n/7*100).toFixed(0)+'%"></i></div></div>'
       +val
@@ -550,7 +557,7 @@ var BILAN=(function(){
       var k=x[0], v=x[4], off=v==null, later=off&&supplGot(k)&&supplStartOf(k)>t;
       var lbl=x[2]+(later?' <span class="bl-shk__h">· dès '+supplStartOf(k).slice(8,10)+'/'+supplStartOf(k).slice(5,7)+'</span>':only?'':off?' <span class="bl-shk__h">· off</span>':x[3]?' <span class="bl-shk__h">· '+x[3]+'</span>':'');
       if(only&&!off) lbl='<span>'+lbl+'</span><span class="bl-trk"><i class="'+(v>=supplOkAt(k,7)?'is-done':'')+'" style="width:'+Math.min(100,v/7*100).toFixed(0)+'%"></i></span>'; // Premium : même barre que les autres lignes
-      var val=off?'':v>0?'<button type="button" class="bl-num bl-shk__v bl-obj__vb'+(v>=supplOkAt(k,7)&&SUPPL_OK5[k]?' is-done':'')+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+x[2]+' : '+v+' sur 7. Toucher pour retirer 1">'+v+u('/7')+'</button>':'<span class="bl-num bl-shk__v is-zero">0'+u('/7')+'</span>';
+      var val=off?'':v>0?'<button type="button" class="bl-num bl-shk__v bl-obj__vb'+(v>=supplOkAt(k,7)&&SUPPL_OK5[k]?' is-done':'')+dayCls(k)+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+x[2]+' : '+v+' sur 7'+dayLbl(k)+'. Toucher pour retirer 1">'+v+u('/7')+'</button>':'<span class="bl-num bl-shk__v is-zero">0'+u('/7')+'</span>';
       var btn=later?'':off?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.supplGot(\''+k+'\')" aria-label="'+x[2]+' reçu : activer">Reçu</button>'
         :v>=7?'<button type="button" class="bl-plus bl-plus--soft bl-shk__p" onclick="BILAN.reset(\''+k+'\')" aria-label="Remettre à 0 · '+x[2]+'">↺</button>'
         :'<button type="button" class="bl-plus bl-shk__p'+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+x[2]+' ('+v+' sur 7)">+</button>';
@@ -582,10 +589,10 @@ var BILAN=(function(){
       note='Sèche en tamponnant, sans frotter.'+(c&&c.matin?' Le Cutacnyl décolore le tissu : serviette blanche, et laisse-le sécher avant de t’habiller.':'')+(skinHas('spf')?'':c?' Il te manque la crème solaire : elle est importante avec ces gels.':' La crème solaire s’ajoutera en dernier, dès que tu toucheras « Je l’ai ».');
     } else {
       st.push(['Gel moussant SVR','Masse 30 secondes, rince, puis sèche bien en tamponnant.']);
-      if(c) st.push(c.soir?['Différine (adapalène)','Attends que ta peau soit bien sèche. La taille d’un petit pois pour tout le bas du visage. Ne se rince pas. Lave-toi les mains.']
+      if(c) st.push(c.soir?['Différine (adapalène)','Attends que ta peau soit bien sèche. Un petit pois pour les joues, la mâchoire, le menton et entre le nez et la bouche. Reste à un doigt des yeux, des narines et des lèvres. Ne se rince pas. Lave-toi les mains.']
         :['Pas de Différine '+w+' soir',p?'Pause jusqu’au '+dshort(p)+' inclus, le temps que ta peau récupère.':'Un soir sur deux, le temps que ta peau s’habitue.',1]);
       if(!c) st.push(['Crème SVR Mat+Pores','Couche fine sur tout le visage, sur peau sèche.']);
-      else if(skinHas('hydra')) st.push(['Avène Cleanance Hydra',(c.soir?'5 minutes après la Différine. ':'')+'Une couche fine sur tout le visage, même si ta peau ne tire pas : elle évite que la Différine la dessèche.']);
+      else if(skinHas('hydra')) st.push(['Avène Cleanance Hydra',(c.soir?'Dès que ta peau n’est plus humide (1 à 5 minutes), en tapotant. ':'')+'Une couche fine sur tout le visage, même si ta peau ne tire pas : elle évite que la Différine la dessèche.']);
       note=c?'Évite les yeux, les lèvres et les narines. Au début, ça peut picoter, peler, ou faire sortir quelques boutons. Si ça brûle fort ou si ça gonfle, arrête et appelle un médecin.'+(skinHas('hydra')?'':' Il te manque la crème hydratante.')
         :'L’adapalène remplacera le Mat+Pores dès que tu toucheras « Je l’ai ».';
     }
@@ -647,7 +654,7 @@ var BILAN=(function(){
       // 10/11 (Adrien : « à 7/7 créatine je ne peux plus revenir à 0 », coché sans faire exprès) : au plafond, le + devient ↺
       var full=r[5]&&nutWeekCount(k,mon)>=cap, manual=r[5]===true&&nutWeekCount(k,mon)>0;
       return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-trk"><i class="'+(done?'is-done':'')+'" style="width:'+Math.min(100,v/g*100).toFixed(0)+'%"></i></div>'+(hint?'<div class="bl-obj__s bl-obj__hint">'+hint+'</div>':'')+'</div>'
-        +(manual?valHtml(k,v,g,r[2],cls):'<span class="bl-num bl-obj__v '+cls+'">'+String(v).replace('.',',')+u('/'+g)+'</span>')
+        +(manual?valHtml(k,v,g,r[2],cls):'<span class="bl-num bl-obj__v '+cls+dayCls(k)+'">'+String(v).replace('.',',')+u('/'+g)+'</span>')
         +(full?'<button type="button" class="bl-plus bl-plus--soft" onclick="BILAN.reset(\''+k+'\')" aria-label="Remettre à 0 · '+r[2]+' ('+v+' sur '+g+')">↺</button>'
           :r[5]?'<button type="button" class="bl-plus'+(k==='run'?' bl-plus--soft':'')+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+r[2]+' ('+v+' sur '+g+')"'+(v>=cap?' disabled':'')+'>+</button>'
           :'<span class="bl-obj__auto" aria-label="automatique">'+(done?'✓':'')+'</span>')+'</div>'+sub;

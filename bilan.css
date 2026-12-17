@@ -451,6 +451,9 @@
 @media (prefers-reduced-motion:reduce){.bl-cbat__fill,.bl-cbat__fill:after,.bl-cbat__bolt,.bl-cch__area,.bl-cch__line,.bl-cch__pulse{animation:none}}
 .bl-shk__v.is-done{color:var(--acc)} /* 13/12 : kiwi atteint dès 5/7 */
 .bl-shk__v.is-done{color:var(--acc)} /* 13/12 : kiwi atteint dès 5/7 */
+/* 17/12 : touché aujourd'hui, 1 fois (bleu) ou 2 fois et plus (violet) — passe devant « atteint », la barre reste verte */
+:is(.bl-obj__v,.bl-shk__v).is-j1{color:var(--pull)}
+:is(.bl-obj__v,.bl-shk__v).is-j2{color:var(--legs)}
 .bl-shk__r.is-later .bl-shk__n{grid-column:2 / -1} /* 13/12 : « dès 04/01 » prend toute la place (pas de valeur ni de bouton) */
 /* Skincare matin / soir (16/12) : pastille « i », rappel sous la barre, étapes numérotées de la feuille */
 .bl-inf{flex:none;display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;border:1.5px solid var(--mut);color:var(--mut);font-size:11px;font-weight:700;line-height:1}

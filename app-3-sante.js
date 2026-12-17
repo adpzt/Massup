@@ -1436,6 +1436,14 @@ function mergeBackupIntoDB(bk){
     });
   }
   // Ongles (16/12) : par jour, la réponse la plus récente gagne — un effacement ({del:1}) compris
+  // Objectifs touchés par jour (17/12) : par jour et par case, la valeur la plus récente gagne
+  if(bk.objDay){
+    if(!DB.objDay) DB.objDay={};
+    Object.keys(bk.objDay).forEach(function(d){
+      var loc=DB.objDay[d]||(DB.objDay[d]={}), rem=bk.objDay[d]||{};
+      Object.keys(rem).forEach(function(k){ if(rem[k]&&(!loc[k]||(rem[k].at||0)>(loc[k].at||0))) loc[k]=rem[k]; });
+    });
+  }
   if(bk.ongles){
     if(!DB.ongles) DB.ongles={};
     Object.keys(bk.ongles).forEach(function(d){

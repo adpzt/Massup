@@ -92,7 +92,7 @@ test("séries à la charge actuelle (historique réel du pec deck) et référenc
     L(5, "2026-10-27", [[54, 10], [54, 8], [54, 9], [54, 8]]),
     L(6, "2026-10-31", [[54, 10], [54, 10], [54, 10], [54, 11]]),
   ];
-  const r = app2.eval(logs, 54, "JSON.stringify(loadCount('pecdeck'))");
+  const r = app2.eval(logs, 54, "(REP_RANGE.pecdeck.r=[10,12],JSON.stringify(loadCount('pecdeck')))");
   assert.deepEqual(JSON.parse(r).done, 14.5); // 06/11 : palier 54 × 10 (5 dernières séances), 8-9 reps = ½
   assert.deepEqual(JSON.parse(r).target, 40);
   const ar = app2.eval([], 49, "AS={exos:[{key:'pecdeck',name:'Pec Deck',w0:49,weight:54,n:4,reps:10,rHi:12,unite:'kg',status:'done',main:true,sets:[{w:54,reps:10,feel:'ok'},{w:54,reps:10,feel:'dur'},{w:54,reps:10,feel:'dur'},{w:54,reps:11,feel:'echec'}]}]};JSON.stringify({a:asAutoRefFollow(),ref:getCurrentWeight('pecdeck')})");

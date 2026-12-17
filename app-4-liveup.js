@@ -122,11 +122,11 @@ function asIsInverse(key){ return key==='traction_assist'||key==='dips_assist'; 
 // Série 1 à l'échec sous le bas → un cran en dessous. Dans la note, seule la S1 à l'échec coûte.
 // step = 1 cran (kg). Pas de séries d'échauffement affichées (Adrien n'a pas le temps).
 var REP_RANGE={
-  dev_incline:{r:[8,10],step:2}, dev_incline_smith:{r:[8,10],step:2.5}, chestpress_v:{r:[8,10],step:5}, pecdeck:{r:[10,12],step:5},
+  dev_incline:{r:[8,10],step:2}, dev_incline_smith:{r:[8,10],step:2.5}, chestpress_v:{r:[8,10],step:5}, pecdeck:{r:[12,15],step:5},
   elev_lat:{r:[12,15],step:2}, triceps_corde:{r:[10,12],step:2}, triceps_barre:{r:[10,12],step:2}, // élévations : 01/11 (Adrien) retour à 8 kg en 8-12 (6 kg × 15-20 bloquait depuis avril) · 16/12 (Adrien) : 12-15 à 8 kg (4×12 réussi le 13/12 ; 10 kg = +25 % d'un coup). À 10 kg, revenir en 8-12 · 03/11 : ce commentaire avalait les 2 triceps
   shoulder_press:{r:[8,10],step:5}, seated_dips:{r:[8,10],step:5}, dips_assist:{r:[8,10],step:4},
   cable_fly:{r:[10,12],step:1}, dev_militaire:{r:[8,10],step:2},
-  tirage_vert:{r:[8,10],step:4}, rowing_pb:{r:[8,10],step:4}, rowing_uni:{r:[8,10],step:2},
+  tirage_vert:{r:[8,10],step:4}, rowing_pb:{r:[8,10],step:4}, rowing_uni:{r:[8,10],step:4},
   curl_marteau_croise:{r:[10,12],step:2}, curl_incline_neutre:{r:[8,10],step:2}, face_pull:{r:[15,20],step:2},
   rowing_appui:{r:[10,12],step:5}, curl_marteau:{r:[10,12],step:2}, curl_corde:{r:[10,12],step:2},
   tirage_pulldown:{r:[8,10],step:5}, traction_assist:{r:[8,10],step:4}, shrug_halt:{r:[10,12],step:2},

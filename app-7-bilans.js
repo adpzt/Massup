@@ -213,12 +213,13 @@ function creaUnAuto(d,g){
 // Shaker −1 : retire les 5 g automatiques d'aujourd'hui et redescend lait / kiwi / collagène s'ils avaient suivi le shaker.
 function nutUntapWeek(field){
   var monday=rankMonday(todayStr()), prev=nutWeekCount(field,monday); if(prev<=0) return;
-  var next=prev-1;
+  var next=prev-1, snap=objDaySnap(monday);
   nutWeekFill(field,monday,next);
   if(field==='shaker'){
     creaUnAuto(todayStr(),5);
     ['lait','kiwi','colla'].forEach(function(f){ if(nutWeekCount(f,monday)===prev) nutWeekFill(f,monday,next); });
   }
+  objDaySave(snap,monday);
   saveDB();
   renderBilanWeekNut();
 }
@@ -231,12 +232,35 @@ function nutWeekFill(field,monday,n){
     else if(DB.nutrition[d]){ DB.nutrition[d][field]=per>1?0:false; pruneNutriDay(d); }
   }
 }
+// ── Mémo du jour (17/12, Adrien) : les compteurs remplissent la semaine du lundi au dimanche, donc rien n'y dit ce qui a été touché
+// AUJOURD'HUI. DB.objDay le retient à part : le chiffre devient bleu (1 fois) ou violet (2 fois et plus). Journée = jusqu'à 5 h, comme
+// la créatine. Affichage seulement : aucun objectif ni note ne le lit.
+var OBJ_DAY_K=['maison','shaker','lait','kiwi','colla','zinc','vitd','huile','dents','taie','run'];
+function objDaySnap(monday){ var s={}; OBJ_DAY_K.forEach(function(k){ s[k]=nutWeekCount(k,monday); }); return s; }
+function objDaySave(snap,monday){
+  if(!DB.objDay) DB.objDay={};
+  var d=creaNowDay(), old=rankAddDays(d,-8), e=DB.objDay[d]||(DB.objDay[d]={});
+  OBJ_DAY_K.forEach(function(k){
+    var now=nutWeekCount(k,monday), dl=now-snap[k]; if(!dl) return;
+    e[k]={n:now===0?0:Math.max(0,((e[k]&&e[k].n)||0)+dl),at:Date.now()};
+  });
+  Object.keys(DB.objDay).forEach(function(x){ if(x<old) delete DB.objDay[x]; });
+}
+// Combien de fois aujourd'hui ? Créatine et skincare sont déjà notés à leur vraie date ; une course enregistrée compte toute seule.
+function objDayN(k){
+  if(k==='crea') return creaPrises(creaNowDay());
+  if(k==='skinM'||k==='skinS') return skinOn(k,skinDay(k))?1:0;
+  var d=creaNowDay(), e=DB.objDay&&DB.objDay[d], n=(e&&e[k]&&e[k].n)||0;
+  if(k==='run') n=Math.max(n,(DB.logs||[]).filter(function(l){ return l&&l.date===d&&cardioLogHasRun(l); }).length);
+  return n;
+}
 // Tap = +1 sur la semaine (stocké en remplissant les jours lun→dim) · après 7, retour à 0.
 function nutTapWeek(field){
   var monday=rankMonday(todayStr());
   var max=nutTapMax(field), per=nutPerDay(field);
   var prev=nutWeekCount(field,monday), next=(prev+1)%(max+1);
   if(field==='shaker'&&!shakerOnDay(todayStr())&&next>prev){ showToast('🥤 Shaker désactivé : active le lait Alpro et le collagène d’abord'); return; }
+  var snap=objDaySnap(monday);
   nutWeekFill(field,monday,next);
   // 26/11 (Adrien) : un shaker = lait Alpro (calcium) + kiwi (vitamine C) + collagène + 5 g de créatine, toujours.
   // +1 shaker → chaque élément monte jusqu'au nombre de shakers (un kiwi pris seul avant n'est pas compté deux fois),
@@ -254,6 +278,7 @@ function nutTapWeek(field){
       for(var j=0;j<7;j++){ creaUnAuto(rankAddDays(monday,j),null); }
     }
   }
+  objDaySave(snap,monday);
   saveDB();
   renderBilanWeekNut();
 }
@@ -585,6 +610,8 @@ function noteGravOf(ws){
 // (asSetQualityV4 durci, voir FS_FEEL_Q) ; l'ancienne note est gardée dans live.note20Prev. Une seule fois par
 // séance (live.n20v = 6). Les semaines ≥ 26/10 se regravent ensuite (rgv 2). Rien avant le 26/10 ne bouge.
 var NOTE_REGRADE_FROM='2026-10-26';
+// Fourchettes telles qu'elles étaient le 03/11 : changer une fourchette aujourd'hui ne doit jamais re-juger une séance d'avant (17/12)
+var RANGE_0311={pecdeck:[10,12],face_pull:[12,15],triceps_corde:[10,12],curl_incline_neutre:[8,10],leg_press:[10,12],dev_incline:[8,10],tirage_vert:[8,10]};
 function noteRegrade(){
   var n=0;
   (DB.logs||[]).forEach(function(l){
@@ -592,7 +619,7 @@ function noteRegrade(){
     // Séances d'avant le barème « une seule charge » (28/10) : jugées elles aussi avec la fourchette (REP_RANGE) et le plan
     // S1 OK · S2-S3 DUR · dernière à l'échec — c'est « le nouveau système » demandé (ex. pec deck 27/10 : échec aux 4 séries).
     l.live.exos.forEach(function(x){
-      var R=REP_RANGE[x.key];
+      var R=RANGE_0311[x.key]?{r:RANGE_0311[x.key]}:REP_RANGE[x.key];
       if(x&&!x.rHi&&R&&!exoIsCardio(x.key)){ x.rHiPrev=null; x.repsPrev=x.reps; x.reps=R.r[0]; x.rHi=R.r[1]; }
     });
     var nv=asNote20From(l.live.exos);

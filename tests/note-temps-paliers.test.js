@@ -23,7 +23,7 @@ function load() {
   vm.runInContext(fs.readFileSync("cardio.js", "utf8"), ctx, { filename: "cardio.js" });
   require("./_app").loadApp(vm, ctx);
   // Fourchettes de référence de ces tests (le 13/12, tirage et incliné passent en 10-12 jusqu'en janvier)
-  vm.runInContext("REP_RANGE.tirage_vert.r=[8,10];REP_RANGE.dev_incline.r=[8,10];", ctx);
+  vm.runInContext("REP_RANGE.tirage_vert.r=[8,10];REP_RANGE.dev_incline.r=[8,10];REP_RANGE.pecdeck.r=[10,12];", ctx);
   vm.runInContext("DB.weights={tirage_vert:[{date:'2026-10-28',val:56}],dev_incline:[{date:'2026-10-28',val:24}]}; DB.logs=[];", ctx);
   return ctx;
 }
