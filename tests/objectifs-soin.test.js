@@ -103,6 +103,15 @@ test("gels démarrés sur un autre appareil : la fusion les garde, sans écraser
   assert.deepEqual(JSON.parse(run("JSON.stringify(DB.profile.suppl)")), { colla: "2026-12-14", gels: "2026-12-18", gelsS: 3, gelsM: 4 });
 });
 
+test("produits achetés le 17/12 : une seule fois, soirs d'avant exclus, dates existantes gardées, rien sur base vide", () => {
+  run("localStorage.removeItem('massup_skinSeed1217'); todayStr=function(){return '2026-12-17';}; DB.nutrition={}; DB.logs=[]; DB.profile.suppl={spf:'2026-12-16'}; nutWeekFill('skinS','2026-12-14',1); nutWeekFill('skinM','2026-12-14',2)");
+  assert.equal(run("skinSeed1217()"), undefined, "base vide : rien");
+  run("DB.logs=[{id:1,date:'2026-12-15',sessions:['s2']}]; skinSeed1217()");
+  assert.deepEqual(JSON.parse(run("JSON.stringify(DB.profile.suppl)")), { spf: "2026-12-16", gels: "2026-12-17", gelsS: 1, gelsM: 2, hydra: "2026-12-17" });
+  assert.equal(run("gelsState().soir"), true, "premier soir avec Différine");
+  assert.equal(run("skinSeed1217()"), undefined, "une seule fois");
+});
+
 test("draps une semaine sur deux, en comptant depuis le 14/12 (changement d'heure compris)", () => {
   assert.equal(run("drapsWeek('2026-12-14')"), true);
   assert.equal(run("drapsWeek('2026-12-21')"), false);

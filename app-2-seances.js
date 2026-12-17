@@ -14,6 +14,7 @@ function init(){
   try{ weightsSeed1213(); }catch(e){ console.warn('[MASSUP] weightsSeed1213:',e); }
   try{ collaSeed1215(); }catch(e){ console.warn('[MASSUP] collaSeed1215:',e); }
   try{ purgeTest1216(); }catch(e){ console.warn('[MASSUP] purgeTest1216:',e); }
+  try{ skinSeed1217(); }catch(e){ console.warn('[MASSUP] skinSeed1217:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -2251,6 +2252,18 @@ function purgeTest1216(){
     return Object.keys(p.byLog).length>0||p.level>0||!!p.note||(p.zones||[]).length>0; });
   saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
   return n;
+}
+// 17/12 (Adrien : « j'ai acheté tous les produits, mets à jour sur l'application ») : gels, hydratante et SPF50 marqués
+// comme achetés, une fois par appareil. Une date déjà posée n'est jamais remplacée ; rien sur une base vide (avant restauration).
+function skinSeed1217(){
+  var flag='massup_skinSeed1217'; try{ if(localStorage.getItem(flag)) return; }catch(e){}
+  if(todayStr()<'2026-12-17'||todayStr()>'2026-12-27'||typeof nutWeekCount!=='function'||!(DB.logs||[]).length) return;
+  if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
+  var s=DB.profile.suppl, d='2026-12-17', w='2026-12-14';
+  if(!s.gels){ s.gels=d; s.gelsS=nutWeekCount('skinS',w); s.gelsM=nutWeekCount('skinM',w); }
+  if(!s.hydra) s.hydra=d; if(!s.spf) s.spf=d;
+  saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
+  return s;
 }
 function collaSeed1215(){
   var flag='massup_collaSeed1215'; try{ if(localStorage.getItem(flag)) return; }catch(e){}
