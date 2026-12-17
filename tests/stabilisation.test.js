@@ -31,11 +31,11 @@ const run = (code) => JSON.parse(vm.runInContext("JSON.stringify(" + code + ")",
 test("paliers : avant le 17/12 rien ne change, la sèche non plus", () => {
   const g = (d) => run(`(function(){var n=SAISON.cfg('${d}').nut;return [n.kcal.goal,n.glu.goal,n.prot.goal,n.lip.goal];})()`);
   assert.deepEqual(g("2026-12-16"), [3000, 400, 160, 75]);
-  assert.deepEqual(g("2026-12-17"), [2800, 360, 160, 75]);
-  assert.deepEqual(g("2026-12-20"), [2800, 360, 160, 75]);
-  assert.deepEqual(g("2026-12-21"), [2700, 360, 160, 70]);
-  assert.deepEqual(g("2026-12-28"), [2700, 360, 160, 65]);
-  assert.deepEqual(g("2027-01-03"), [2700, 360, 160, 65]);
+  assert.deepEqual(g("2026-12-17"), [2900, 385, 160, 75]);
+  assert.deepEqual(g("2026-12-20"), [2900, 385, 160, 75]);
+  assert.deepEqual(g("2026-12-21"), [2800, 380, 160, 70]);
+  assert.deepEqual(g("2026-12-28"), [2650, 355, 160, 65]);
+  assert.deepEqual(g("2027-01-03"), [2650, 355, 160, 65]);
   assert.deepEqual(g("2027-01-04"), [2300, 275, 160, 62]);
   assert.equal(run("SAISON.cfg('2026-12-20').lbl"), "Stabilisation");
 });
@@ -43,8 +43,9 @@ test("paliers : avant le 17/12 rien ne change, la sèche non plus", () => {
 test("note : chaque jour jugé sur SON objectif kcal, à 200 près en stabilisation", () => {
   const ok = (d, k) => run(`SAISON.kcalOk('${d}',${k})`);
   assert.deepEqual([ok("2026-12-16", 3300), ok("2026-12-16", 2599)], [true, false], "avant le 17/12 : minimum 2 600, pas de plafond");
-  assert.deepEqual([ok("2026-12-17", 2599), ok("2026-12-17", 2600), ok("2026-12-17", 3000), ok("2026-12-17", 3001)], [false, true, true, false]);
-  assert.deepEqual([ok("2026-12-22", 2500), ok("2026-12-22", 2901)], [true, false]);
+  assert.deepEqual([ok("2026-12-17", 2699), ok("2026-12-17", 2700), ok("2026-12-17", 3100), ok("2026-12-17", 3101)], [false, true, true, false]);
+  assert.deepEqual([ok("2026-12-22", 2600), ok("2026-12-22", 3001)], [true, false]);
+  assert.deepEqual([ok("2026-12-28", 2449), ok("2026-12-28", 2450), ok("2026-12-28", 2850), ok("2026-12-28", 2851)], [false, true, true, false]);
   assert.deepEqual([ok("2027-01-05", 2100), ok("2027-01-05", 2501)], [true, false], "sèche inchangée");
   assert.equal(ok("2026-12-17", null), false);
 });
@@ -58,10 +59,10 @@ test("note de semaine : barème de la masse gardé, l'id de saison aussi", () =>
 
 test("objectifs par date : un jour passé garde les siens, la moyenne de lipides est plus stricte qu'un jour seul", () => {
   assert.equal(run("INTAKE.goalAt('kcal','2026-12-10').goal"), 3000);
-  assert.equal(run("INTAKE.goalAt('kcal','2026-12-22').goal"), 2700);
+  assert.equal(run("INTAKE.goalAt('kcal','2026-12-22').goal"), 2800);
   assert.equal(run("INTAKE.goalAt('lip','2026-12-22').max"), 80);
   assert.equal(run("INTAKE.goalAt('lip','2026-12-22',true).max"), 70);
-  assert.equal(run("WK.goalOf('kcal','2026-12-14').goal"), 2800, "le bilan ouvert le 21/12 juge la semaine du 14/12");
+  assert.equal(run("WK.goalOf('kcal','2026-12-14').goal"), 2900, "le bilan ouvert le 21/12 juge la semaine du 14/12");
 });
 
 test("poids : stable dans la zone = réussi, jamais « mange plus » à 76 kg", () => {
@@ -73,11 +74,11 @@ test("poids : stable dans la zone = réussi, jamais « mange plus » à 76 kg", 
 
 test("cap de la semaine : calculé depuis les objectifs", () => {
   const p = run("CAP.plan('2026-12-17')");
-  assert.deepEqual([p.mid, p.start, p.nut.kcal.d, p.nut.lip.d, p.nut.glu.d, p.nut.prot.d], [true, true, -200, 0, -40, 0]);
+  assert.deepEqual([p.mid, p.start, p.nut.kcal.d, p.nut.lip.d, p.nut.glu.d, p.nut.prot.d], [true, true, -100, 0, -15, 0]);
   const q = run("CAP.plan('2026-12-21')");
   assert.deepEqual([q.mid, q.start, q.nut.kcal.d, q.nut.lip.d, q.step, q.steps, q.left], [false, false, -100, -5, 2, 3, 14]);
   const s = run("CAP.plan('2027-01-04')");
-  assert.deepEqual([s.seche, s.start, s.nut.kcal.d, s.nut.kcal.lo, s.nut.kcal.hi], [true, true, -400, 2100, 2500]);
+  assert.deepEqual([s.seche, s.start, s.nut.kcal.d, s.nut.kcal.lo, s.nut.kcal.hi], [true, true, -350, 2100, 2500]);
   assert.equal(run("CAP.plan('2027-01-11').n"), 0, "semaine sans changement");
 });
 

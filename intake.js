@@ -229,7 +229,7 @@ var INTAKE=(function(){
   function un(t){ return '<span class="bl-unit">'+t+'</span>'; }
   function cvar(n){ return n.col==='kcal'?'var(--acc2)':'var(--in-'+n.col+')'; }
   function refOf(n){ return n.kind==='target'&&!zoned(n)?n.max:n.goal; }
-  // Zone à tenir des deux côtés (kcal en stabilisation : 2 700-2 900) : ni trop, ni trop peu
+  // Zone à tenir des deux côtés (kcal en stabilisation, ex. 2 800-3 000) : ni trop, ni trop peu
   function zoned(n){ return n.kind==='target'&&n.low!=null&&n.max!=null; }
   // [texte, classe du texte, classe de la valeur, classe de la jauge]
   // Étiquettes COURTES (02/11 soir, Adrien : « pas de phrases trop longues ») — [texte, classe texte, classe valeur, classe jauge]

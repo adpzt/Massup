@@ -2,7 +2,7 @@
 /* ═══ 🗓️ SAISONS — source unique (04/11/2026, demande Adrien : « construis la sèche en backup, rien ne change maintenant ») ═══
    Prise de masse jusqu'au dimanche 3 janvier 2027 · SÈCHE du lundi 4 janvier au 1er juin 2027 (décisions 12/10, 19/10, 02/11).
    STABILISATION (17/12/2026, décision d'Adrien) : du 17/12 au 03/01, dernière partie de la masse. Objectifs par PALIERS
-   (PALIERS ci-dessous : 2 800 → 2 700 kcal, lipides 75 → 70 → 65), poids à tenir entre 75,5 et 76,5 kg. L'id reste « masse » :
+   (PALIERS ci-dessous : 2 900 → 2 800 → 2 650 kcal, lipides 75 → 70 → 65), poids à tenir entre 75,5 et 76,5 kg. L'id reste « masse » :
    gravures et règles de séance ne bougent pas, la note suit l'objectif kcal de chaque jour (noteKcal) ; cfg(d).stab dit si la date est en stabilisation.
    Une saison ne change QUE les objectifs et la notation, jamais les données (décision 02/11).
 
@@ -38,11 +38,12 @@ var SAISON=(function(){
   // kcal : low-max = la zone tenue (orange en dehors) ; lipides : goal = la MOYENNE de la semaine à ne pas dépasser (avgMax),
   // max = un jour seul au-dessus duquel ça passe en orange. Plat = par portion (cuisine.js).
   var STAB={lbl:'Stabilisation',banner:'STABILISATION',start:'2026-12-17',end:'2027-01-03',poids:[75.5,76.5],plat:{kMin:1000,kMax:1100,lVise:20,lMax:25}};
-  function pal(k,lo,hi,l){ return {kcal:{goal:k,low:lo,max:hi,kind:'target'},glu:{goal:360,low:280},prot:{goal:160,low:140},lip:{goal:l,max:l+10,avgMax:l}}; }
+  // 17/12 (Adrien, après ses pesées) : 2 800 puis 2 700 étaient trop bas, son maintien estimé est à ~2 900 (3 057 kcal/j du 19/11 au 16/12 = +0,15 kg/sem).
+  function pal(k,lo,hi,g,l){ return {kcal:{goal:k,low:lo,max:hi,kind:'target'},glu:{goal:g,low:280},prot:{goal:160,low:140},lip:{goal:l,max:l+10,avgMax:l}}; }
   var PALIERS=[
-    {from:'2026-12-17',nut:pal(2800,2700,2900,75)},
-    {from:'2026-12-21',nut:pal(2700,2600,2800,70)},
-    {from:'2026-12-28',nut:pal(2700,2600,2800,65),txt:'2 650 kcal passe aussi.'}
+    {from:'2026-12-17',nut:pal(2900,2800,3000,385,75)},
+    {from:'2026-12-21',nut:pal(2800,2700,2900,380,70)},
+    {from:'2026-12-28',nut:pal(2650,2600,2700,355,65)}
   ];
   function palierAt(d){ var p=null; PALIERS.forEach(function(x){ if(x.from<=d) p=x; }); return p; }
   function today(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
