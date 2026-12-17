@@ -19,6 +19,11 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-17g',t:'Historique et marche + course (17 décembre)',items:[
+      ['🏆','Progrès › Évolution des poids : tes 3 meilleures perfs, puis toutes tes séances avec les reps et le ressenti de chaque série.'],
+      ['✏️','Les charges de la courbe sont rangées en bas, dans « Corriger la courbe ».'],
+      ['🏃','Cardio : nouveau mode « Marche + course », hors programme. Un bloc par ligne, puis les km et les calories du tapis.']
+    ]},
     {id:'2026-12-17f',t:'Skincare automatique (17 décembre)',items:[
       ['🤖','Coche « Skincare soir » et les consignes du lendemain changent toutes seules : avec ou sans Différine, puis le Cutacnyl au bon moment.'],
       ['📅','Un soir raté compte comme un repos : tu reprends le lendemain, et l’étape dure juste un peu plus longtemps.'],

@@ -1546,7 +1546,8 @@ function renderWeightChart(){
     });
   });
   var sorted=arr.slice().reverse();
-  var listHtml='<div class="wh-toggle" id="whToggle" onclick="toggleWeightHistory()"><span class="wh-toggle-arr">▸</span> Historique ('+arr.length+' entrée'+(arr.length>1?'s':'')+')</div>'
+  if(_whKey!==key){ _whKey=key; _whAll=false; }
+  var listHtml=exoHistHtml(key)+'<div class="wh-toggle" id="whToggle" onclick="toggleWeightHistory()"><span class="wh-toggle-arr">▸</span> Corriger une charge ('+arr.length+')</div>'
     +'<div class="expand-anim" id="whListWrap"><div class="wh-list">';
   sorted.forEach(function(entry){
     listHtml+='<div class="wh-entry">'
@@ -1557,6 +1558,19 @@ function renderWeightChart(){
   });
   listHtml+='</div><div class="wh-edit-hint">✏️ Touche une valeur pour corriger.</div></div>';
   histEl.innerHTML=listHtml;
+}
+// 17/12 (parité MASSUP) : l'historique d'un exo = ses séances avec les reps et le ressenti, plus seulement des charges datées
+var _whKey=null, _whAll=false, WH_N=5;
+function exoHistory(key){
+  return (DB.logs||[]).filter(function(l){ return (l.exos||[]).some(function(x){ return x.k===key&&(x.sets||[]).length; }); })
+    .sort(function(a,b){ return b.date.localeCompare(a.date)||(b.id>a.id?1:-1); })
+    .map(function(l){ return {d:l.date,x:melSessFromLog(l).exos.find(function(x){ return x.key===key&&x.sets.length; })}; }).filter(function(r){ return !!r.x; });
+}
+function exoHistHtml(key){
+  var R=exoHistory(key), n=R.length; if(!n) return '';
+  return '<div class="wh-sess-t">Historique <small>'+n+' séance'+(n>1?'s':'')+'</small></div>'
+    +R.slice(0,_whAll?n:WH_N).map(function(r){ return '<div class="wh-sess"><span class="wh-entry-date">'+fmtShort(r.d)+'</span><span class="wh-sess-v">'+melSetsLine(r.x)+'</span></div>'; }).join('')
+    +(n>WH_N?'<button type="button" class="wh-more" aria-expanded="'+_whAll+'" onclick="_whAll=!_whAll;renderWeightChart()">'+(_whAll?'Réduire':'Voir les '+n+' séances')+'</button>':'');
 }
 function toggleWeightHistory(){
   var wrap=$id('whListWrap'), toggle=$id('whToggle');

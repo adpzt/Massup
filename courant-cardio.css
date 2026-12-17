@@ -37,12 +37,12 @@ html.da-courant .cdc-sr{position:absolute;width:1px;height:1px;overflow:hidden;c
 html.da-courant .cdc-mesh{position:relative;overflow:hidden;isolation:isolate;background:#070A03}
 html.da-courant .cdc-mesh::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(6,6,8,.05),rgba(6,6,8,.5))}
 
-/* ── 1. Choix : trois bandes diagonales pleine largeur ── */
+/* ── 1. Choix : quatre bandes diagonales pleine largeur ── */
 html.da-courant .cdc-bands{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;margin:4px -24px 0}
 html.da-courant .cdc-band{flex:1;min-height:0;margin-top:-22px!important;width:100%;border-radius:0!important;display:flex;align-items:center;gap:10px;padding:16px 28px 0!important;
   clip-path:polygon(0 22px,100% 0,100% calc(100% - 22px),0 100%);text-align:left;color:#F5F5F7!important}
 html.da-courant .cdc-band:first-child{flex:1.35;margin-top:0!important;padding-top:0!important;clip-path:polygon(0 0,100% 0,100% calc(100% - 22px),0 100%)}
-html.da-courant .cdc-band:nth-child(3){clip-path:polygon(0 22px,100% 0,100% 100%,0 100%)}
+html.da-courant .cdc-band:last-of-type{clip-path:polygon(0 22px,100% 0,100% 100%,0 100%)}
 html.da-courant .cdc-band::after{background:linear-gradient(90deg,rgba(5,6,8,.62),rgba(5,6,8,.08) 72%)}
 html.da-courant .cdc-band-t{min-width:0;display:flex;flex-direction:column}
 html.da-courant .cdc-bn{font-size:40px;font-weight:600;letter-spacing:-.05em;line-height:.95;overflow-wrap:anywhere}
@@ -153,6 +153,18 @@ html.da-courant .cdc-pain{display:flex;flex-wrap:wrap;gap:6px}
 html.da-courant .cdc-pain button{height:34px;padding:0 13px;border-radius:99px;background:var(--cdc-ghost)!important;font-size:13px!important;font-weight:500;color:#C9CBD3!important}
 html.da-courant .cdc-pain button.on{background:var(--cdc-txt)!important;color:#0B0B0D!important}
 html.da-courant .cdc-pain button.hurt{background:rgba(255,123,114,.2)!important;color:#FF8F87!important;box-shadow:inset 0 0 0 1px rgba(255,123,114,.5)}
+
+/* ── 4 bis. Marche + course hors programme : une ligne par bloc ── */
+html.da-courant .cdc-mx{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,62px) 34px;gap:6px;align-items:center;min-height:52px}
+html.da-courant .cdc-mx.hd{min-height:0;margin-top:14px;font-size:12px;font-weight:500;color:var(--cdc-dim);text-align:center}
+html.da-courant .cdc-mx b{min-width:0;padding-left:10px;font-size:16px;font-weight:600;line-height:26px;box-shadow:inset 3px 0 0 rgba(255,255,255,.28)}
+html.da-courant .cdc-mx.k-r b{color:var(--cdc-c);box-shadow:inset 3px 0 0 var(--cdc-c)}
+html.da-courant .cdc-mx input{width:100%;min-width:0;height:44px;margin:0;padding:0;border:1px solid var(--cdc-line);border-radius:14px;outline:0;background:var(--cdc-card);color:var(--cdc-txt);font:inherit;font-size:20px;font-weight:600;letter-spacing:-.03em;text-align:center;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+html.da-courant .cdc-mx input::placeholder{color:var(--cdc-dim)}
+html.da-courant .cdc-mx button{display:grid;place-items:center;width:40px;height:44px;margin:0 -6px 0 0;padding:0;background:none;color:var(--cdc-dim)}
+html.da-courant .cdc-mx button svg{width:16px;height:16px}
+html.da-courant .cdc--mix .cdc-acts button{display:inline-flex;align-items:center;gap:5px;height:40px;padding:0 16px 0 12px}
+html.da-courant .cdc--mix .cdc-acts svg{width:16px;height:16px}
 
 /* ── 5. Autre machine : machines, paliers en lignes (− valeur +), résumé, ressenti ── */
 html.da-courant .cdc :is(button,input):focus-visible{outline:2px solid var(--cdc-c);outline-offset:2px}

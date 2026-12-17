@@ -3041,9 +3041,9 @@ function asShCardioHtml(x){ var p=asShCardioParts(x); return '<b><span class="as
 function asShCardioParts(x){
   var c=x.cardio||null, rs=null, ty=c&&c.type?c.type:cardioLastType(x.key), t=cardioType(ty);
   var done=(x.sets||[]).length&&c&&c.res;
-  var segs=c&&c.plan?c.segs:null, title='', meta='';
-  if(done){ title=t.name; meta=cardioFr(c.res.min,1)+' min'+(c.res.km?' &#xB7; '+cardioFr(c.res.km,2)+' km':'')+' &#xB7; hors note'; }
-  else if(ty!=='course'){ title=t.name; meta='hors note /20'+(c?' &#xB7; '+(c.segs||[]).reduce(function(a,b){ return a+(cardioNum(b.min)||0); },0)+' min':''); }
+  var mix=cardioBlocks(c), segs=c&&(c.plan||mix)?c.segs:null, title='', meta='';
+  if(done){ title=cardioName(c); meta=cardioFr(c.res.min,1)+' min'+(c.res.km?' &#xB7; '+cardioFr(c.res.km,2)+' km':'')+' &#xB7; hors note'; }
+  else if(ty!=='course'||mix){ title=c?cardioName(c):t.name; meta='hors note /20'+(c?' &#xB7; '+(c.segs||[]).reduce(function(a,b){ return a+(cardioNum(b.min)||0); },0)+' min':''); }
   else {
     try{ rs=runPlanState(); }catch(e){}
     var n=c&&c.plan?c.plan.n:(rs?rs.n:1), P=RUN_PLAN[n-1];

@@ -219,6 +219,7 @@ const ADRIEN = [
 const MELATI = [
   ['m_bilan', [], { full: true }],
   ['m_seances', ["switchView('seances',document.querySelectorAll('.bni')[1])"], { full: true }],
+  ['m_progres_exo', ["switchView('progression',document.querySelectorAll('.bni')[2])", "(function(){var l=DB.logs.filter(function(l){return (l.exos||[]).some(function(x){return (x.sets||[]).length;});})[0];var k=l.exos.find(function(x){return (x.sets||[]).length;}).k;DB.weights[k]=[{date:'2026-09-01',val:10},{date:'2026-10-13',val:12}];document.getElementById('chartSelect').value=k;renderWeightChart();document.getElementById('weightHistory').scrollIntoView({block:'center'});})()"]],
   ['m_progression', ["switchView('progression',document.querySelectorAll('.bni')[2])"], { full: true }],
   ['m_liveup', ['asOpen()'], { scroll: '#asOverlay .as-body,#asOverlay' }],
   ['m_pesee', ['openPeseeModal()']],

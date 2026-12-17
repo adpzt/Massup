@@ -794,6 +794,14 @@ header{display:flex;align-items:center;justify-content:space-between;margin-bott
 .wh-entry-del:hover{color:rgba(255,107,122,.9);}
 .wh-toggle{display:flex;align-items:center;gap:.4rem;font-size:.62rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);cursor:pointer;margin-top:.6rem;user-select:none;}
 .wh-toggle-arr{transition:transform .2s;}
+/* 17/12 : historique d'un exo par séance (reps + ressenti) */
+.wh-sess-t{margin-top:.9rem;font-size:.8rem;font-weight:700;color:var(--txt);}
+.wh-sess-t small{margin-left:.3rem;font-size:.7rem;font-weight:500;color:var(--mut);}
+.wh-sess{display:flex;align-items:baseline;gap:.7rem;min-width:0;padding:.55rem 0;border-bottom:1px solid var(--gb);}
+.wh-sess .wh-entry-date{flex:0 0 3.6rem;}
+.wh-sess-v{flex:1;min-width:0;font-size:.78rem;font-weight:700;color:var(--txt);text-align:right;overflow-wrap:anywhere;}
+.wh-sess-v small{font-size:.66rem;font-weight:500;color:var(--mut);}
+.wh-more{display:block;width:100%;min-height:44px;border:0;background:none;color:var(--acc);font:700 .76rem inherit;font-family:inherit;cursor:pointer;}
 .wh-toggle.open .wh-toggle-arr{transform:rotate(90deg);}
 
 /* SWIPE-TO-DELETE (day modal entries) */

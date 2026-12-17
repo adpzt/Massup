@@ -2675,18 +2675,41 @@ function dacSheetDrag(){
 }
 
 // ── Évolution des poids (DA Courant) : charge actuelle, courbe pleine largeur à la couleur de la séance (toucher = lire un point),
-// meilleure perf (même juge que la fiche d'exo : recTop) puis les dernières séances, chaque série teintée de son ressenti ──
-var DAC_W={key:null,i:null};
+// les 3 meilleures perfs (même juge que la fiche d'exo : recTop) puis l'historique complet, chaque série teintée de son ressenti ──
+var DAC_W={key:null,i:null,all:false};
 function dacPerfRow(d,key,w,sets,best){
   var inf=findExoIndex(key), e=inf?inf.exo:((asExoDef(key)||{}).e||{}), x={key:key,w:w,unite:e.unite,cnt:e.cnt};
-  return '<div class="jt-wr'+(best?' is-best':'')+'"><span class="jt-wd">'+dacShortDate(d)+'</span><b>'+(dacLoadTxt(x,sets)||'')+(best?dacIco('cup'):'')+'</b>'+dacTagsHtml(x,sets)+'</div>';
+  return '<div class="jt-wr'+(best?' is-best':'')+'"><span class="jt-wd">'+dacYrDate(d)+'</span><b>'+(dacLoadTxt(x,sets)||'')+(best?dacIco('cup'):'')+'</b>'+dacTagsHtml(x,sets)+'</div>';
+}
+function dacYrDate(d){ var y=d.slice(0,4); return dacShortDate(d)+(y!==todayStr().slice(0,4)?'<small>'+y+'</small>':''); }
+// Historique d'un exo (17/12, Adrien : « il y a juste des poids avec des dates, je vois pas les perfs ») : toutes les séances où il a été
+// fait, la plus récente d'abord ; `old` = les charges notées avant la 1re séance détaillée (aucune rep enregistrée à l'époque).
+function exoHistory(key){
+  var rows=[];
+  (DB.logs||[]).forEach(function(l){ if(!l.live||!l.live.exos) return;
+    l.live.exos.forEach(function(x){ if(x.key===key&&(x.sets||[]).length&&!x.cardio) rows.push({d:l.date,t:l.time||'',id:l.id,w:x.w!=null?x.w:x.weight,sets:x.sets}); }); });
+  rows.sort(function(a,b){ return (b.d+b.t).localeCompare(a.d+a.t); });
+  var first=rows.length?rows[rows.length-1].d:'9999';
+  return {rows:rows,old:(DB.weights[key]||[]).filter(function(a){ return a&&a.date&&!isNaN(a.val)&&a.date<first; }).slice().reverse()};
+}
+var EXO_HIST_N=5;
+function exoHistAll(){ DAC_W.all=!DAC_W.all; if(dacOn()) dacWeightBox(); else renderWeightChart(); }
+function dacHistHtml(key,top,u){
+  var H=exoHistory(key), n=H.rows.length, tot=n+H.old.length, all=DAC_W.all||tot<=EXO_HIST_N+1, best=top[0]?String(top[0].id):null, h='';
+  if(!tot) return '';
+  if(top.length) h+='<div class="wv-t">'+(top.length>1?'Meilleures perfs':'Meilleure perf')+'</div>'+top.map(function(r,i){ var f=H.rows.find(function(q){ return String(q.id)===String(r.id); })||r; return dacPerfRow(r.date,key,r.w,f.sets,!i); }).join('');
+  h+='<div class="wv-t">Historique'+(n?'<small>'+n+' séance'+(n>1?'s':'')+'</small>':'')+'</div>'
+    +H.rows.slice(0,all?n:EXO_HIST_N).map(function(r){ return dacPerfRow(r.d,key,r.w,r.sets,best===String(r.id)); }).join('');
+  if(all||!n) h+=H.old.map(function(a){ return '<div class="jt-wr is-old"><span class="jt-wd">'+dacYrDate(a.date)+'</span><b>'+String(a.val).replace('.',',')+' '+u+'</b><span class="jt-no">reps non notées</span></div>'; }).join('');
+  if(n&&tot>EXO_HIST_N+1) h+='<button type="button" class="wv-more" aria-expanded="'+!!DAC_W.all+'" onclick="exoHistAll()">'+(DAC_W.all?'Réduire':'Voir tout l’historique')+'</button>';
+  return h;
 }
 function dacWeightBox(){
   var box=document.getElementById('dacWeightBox'); if(!box) return;
   var inp=document.getElementById('chartSearch'); if(inp) inp.placeholder=dacOn()?'Chercher un exercice':'\uD83D\uDD0D Chercher un exercice...';
   if(!dacOn()){ box.innerHTML=''; return; }
   var sel=document.getElementById('chartSelect'), key=sel&&sel.value; if(!key){ box.innerHTML='<div class="wv-none">Aucun exercice trouvé</div>'; return; }
-  if(DAC_W.key!==key) DAC_W={key:key,i:null};
+  if(DAC_W.key!==key) DAC_W={key:key,i:null,all:false};
   var arr=(DB.weights[key]||[]).filter(function(a){ return a&&a.date&&!isNaN(a.val); }), inf=findExoIndex(key), e=inf?inf.exo:((asExoDef(key)||{}).e||{}), u=e.unite||'kg', h='';
   var f=function(v){ return String(Math.round(v*10)/10).replace('.',','); };
   var tp=inf?(inf.seance.t==='pull2'?'pull':inf.seance.t):'', col=e.cat==='abdo'?'var(--maison)':DAC_TC[tp]||'var(--pull)';
@@ -2716,13 +2739,9 @@ function dacWeightBox(){
       h+='<div class="wv-x">'+ax.map(function(a){ return '<span>'+a+'</span>'; }).join('')+'</div>';
     }
   } else h+='<div class="wv-none">Pas encore de charge pour cet exercice</div>';
-  var rows=[], top=null;
-  (DB.logs||[]).forEach(function(l){ if(!l.live||!l.live.exos) return;
-    l.live.exos.forEach(function(x){ if(x.key===key&&(x.sets||[]).length&&!x.cardio) rows.push({d:l.date,id:l.id,w:x.w!=null?x.w:x.weight,sets:x.sets}); }); });
-  rows.sort(function(a,b){ return b.d.localeCompare(a.d); });
-  try{ top=recTop(key,1)[0]||null; }catch(err){ console.warn('[MASSUP] recTop :',err); }
-  if(top) h+='<div class="wv-t">Meilleure perf</div>'+dacPerfRow(top.date,key,top.w,top.sets,true);
-  if(rows.length) h+='<div class="wv-t">Dernières séances</div>'+rows.slice(0,5).map(function(r){ return dacPerfRow(r.d,key,r.w,r.sets,!!(top&&String(top.id)===String(r.id))); }).join('');
+  var top=[];
+  try{ top=recTop(key,3); }catch(err){ console.warn('[MASSUP] recTop :',err); }
+  h+=dacHistHtml(key,top,u);
   box.innerHTML=h;
 }
 function dacWeightPick(ev,btn){
@@ -2850,8 +2869,9 @@ function renderWeightChart(){
   var histEl=document.getElementById('weightHistory');
   if(histEl&&!dacOn()){ // Premium : dacWhRender, plus haut
     var sorted=arr.slice().reverse();
-    var listHtml='<div class="wh-toggle" id="whToggle" onclick="toggleWeightHistory()">'
-      +'<span class="wh-toggle-arr">&#x25B8;</span> Historique ('+arr.length+' entr\u00e9e'+(arr.length>1?'s':'')+')'
+    if(DAC_W.key!==key) DAC_W={key:key,i:null,all:false};
+    var listHtml=exoHistPlain(key)+'<div class="wh-toggle" id="whToggle" onclick="toggleWeightHistory()">'
+      +'<span class="wh-toggle-arr">&#x25B8;</span> Corriger une charge de la courbe ('+arr.length+')'
       +'</div>'
       +'<div class="expand-anim" id="whListWrap">'
       +'<div class="wh-list" id="whList">';
@@ -2875,12 +2895,20 @@ function renderWeightChart(){
   }
 }
 
-// Historique en Premium : mêmes colonnes que les séances juste au-dessus (date · charge), sans bulles. Les champs restent
+// Design Graphite : les mêmes séances, en lignes simples (recSetsFmt = « 20 kg · 10/10/8 »)
+function exoHistPlain(key){
+  var H=exoHistory(key), n=H.rows.length, u=((findExoIndex(key)||{}).exo||{}); if(!n) return '';
+  return '<div class="seclbl">Historique ('+n+' séance'+(n>1?'s':'')+')</div>'
+    +H.rows.slice(0,DAC_W.all?n:EXO_HIST_N).map(function(r){ return '<div class="rec-row"><div class="rec-main"><span class="rec-sets">'+recSetsFmt(r,u.unite||'kg',u.cnt)+'</span><span class="rec-date">'+formatDateFr(r.d)+'</span></div></div>'; }).join('')
+    +(n>EXO_HIST_N?'<button type="button" class="rec-restore" aria-expanded="'+!!DAC_W.all+'" onclick="exoHistAll()">'+(DAC_W.all?'Réduire':'Voir les '+n+' séances')+'</button>':'');
+}
+
+// Charges de la courbe en Premium (repliées : elles ne servent qu'à corriger la courbe) : mêmes colonnes que les séances juste au-dessus (date · charge), sans bulles. Les champs restent
 // modifiables : la date est un champ natif invisible posé sur le texte, la charge se tape directement.
 function dacWhHtml(key,list,open){
   var inf=findExoIndex(key), u=(inf&&inf.exo&&inf.exo.unite)||'kg', y=todayStr().slice(0,4);
   var old=list.some(function(x){ return x.date.slice(0,4)!==y; });
-  return '<div class="wh-toggle'+(open?' open':'')+'" id="whToggle" onclick="toggleWeightHistory()"><span class="wh-toggle-arr" aria-hidden="true"></span><span>Historique<small>'+list.length+'</small></span></div>'
+  return '<div class="wh-toggle'+(open?' open':'')+'" id="whToggle" onclick="toggleWeightHistory()"><span class="wh-toggle-arr" aria-hidden="true"></span><span>Corriger la courbe<small>'+list.length+' charge'+(list.length>1?'s':'')+'</small></span></div>'
     +'<div class="expand-anim'+(open?' open':'')+'" id="whListWrap"><div class="wh-list'+(old?' has-yr':'')+'" id="whList">'+list.map(function(x){
       return '<div class="wh-entry"><label class="wh-d"><span>'+dacShortDate(x.date)+(x.date.slice(0,4)!==y?' '+x.date.slice(0,4):'')+'</span>'
         +'<input class="wh-d-in" type="date" value="'+x.date+'" max="'+todayStr()+'" onchange="editWeightDate(\''+key+'\',\''+x.date+'\',this)" aria-label="Date de cette charge"></label>'

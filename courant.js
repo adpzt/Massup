@@ -115,13 +115,14 @@
   function run(){ queued=false; try{ cover(); }catch(e){} if(!on()) return; sprite(); try{ meshes(); }catch(e){ console.warn('dac mesh',e); } document.querySelectorAll(ROOTS.join(',')).forEach(swap); }
   window.dacIcons=function(){ if(!queued){ queued=true; requestAnimationFrame(run); } };
 
-  // ── 1 bis. Aurore animée (16/12, la même que la maquette validée) : <… data-dmesh="push|pull|legs|oth|maison|run|sig|walk|gold">
+  // ── 1 bis. Aurore animée (16/12, la même que la maquette validée) : <… data-dmesh="push|pull|legs|oth|maison|run|mix|sig|walk|gold">
   // Cinq taches de couleur qui dérivent, dessinées en 64 × 40 puis agrandies : 30 images/s, arrêtée hors écran.
   var PAL={
     pull:['#040812','#3D8BFF','#2BC8F5','#4D5BFF','#7A9CFF','#1F4FD8'], push:['#0D0705','#FF7A3D','#FF4F5E','#FFB03D','#C2410C','#FF6A9A'],
     legs:['#0A0512','#B85CFF','#7A3DFF','#FF5EC8','#5B3DF0','#E08CFF'], oth:['#08090C','#8A93A5','#5B6273','#A3AAB8','#3E4452','#C8CED8'],
     maison:['#07061A','#9B8CFF','#5B7CFF','#7A6CF0','#B4A8FF','#4D3FD8'], sig:['#05070E','#2FE39B','#1EC8F5','#3D63FF','#12B5A8','#1E9BF0'],
     gold:['#0D0A04','#FFD36B','#E8A23A','#FF9F3D','#FFE9A0','#C27A12'], run:['#070A03','#D7F25A','#8BDB5A','#3FD68A','#B8E03D','#5BBF3A'],
+    mix:['#0B0903','#FFC247','#D7F25A','#FF9A3D','#8BDB5A','#E0A82E'],
     walk:['#03090C','#3FD9FF','#2FE3C0','#1E9BF0','#5BE0FF','#12B5A8']};
   function rgba(h,a){ var n=parseInt(h.slice(1),16); return 'rgba('+(n>>16)+','+((n>>8)&255)+','+(n&255)+','+a+')'; }
   function mesh(el,ix){

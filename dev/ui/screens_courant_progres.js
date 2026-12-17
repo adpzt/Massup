@@ -30,7 +30,13 @@ const EDIT = `(function(){ var q=function(i,s){ return document.querySelectorAll
   var v=q(1,'.wh-v-in'); v.focus(); v.value='26.5'; v.dispatchEvent(new Event('input')); v.blur(); ok('charge',W('2026-10-09')===26.5);
   var n=DB.weights.chestpress_v.length; window.confirm=function(){ return true; }; q(2,'.wh-x').click(); ok('suppression',DB.weights.chestpress_v.length===n-1&&DB.deletedWeights.chestpress_v.indexOf('2026-08-31')>=0);
   ok('reste déplié',document.querySelector('#whListWrap.open')); document.getElementById('weightHistory').scrollIntoView({block:'center'}); q(0,'.wh-v-in').focus(); })()`;
+// 17/12 : historique par séance (28 séances, deux années, charge variable, charges d'avant sans reps)
+const SEANCES = "(function(){" + D + `DB.logs=DB.logs.filter(function(l){return !l.live;});var F=['facile','ok','dur','echec'];for(var i=0;i<27;i++){var w=i<9?22:i<18?20:18;DB.logs.push({id:9100+i,date:_d(-3-i*14),time:'18:00',sessions:['s1'],live:{note20:15,exos:[{key:'chestpress_v',w:w,n:4,reps:10,unite:'kg',status:'done',main:true,sets:[10,10,9,7+i%4].slice(0,i===4?1:4).map(function(r,j){return {reps:r,feel:F[(i+j)%4],w:i===2&&j>1?20:w};})}]}});}
+DB.weights.chestpress_v=[[520,14],[460,16],[300,18],[120,20],[3,22]].map(function(x){return {date:_d(-x[0]),val:x[1]};});renderWeightChart();var s=document.getElementById('chartSelect');s.value='chestpress_v';renderWeightChart();})()`;
 module.exports = [
+  ['c_progres_exo', [DA, PROG, SEANCES, "(document.querySelector('.wv-t')||document.getElementById('weightHistory')).scrollIntoView({block:'start'});scrollBy(0,-120)"]],
+  ['c_progres_exo_tout', [DA, PROG, SEANCES, "exoHistAll();(document.querySelector('.wv-more')||document.getElementById('weightHistory')).scrollIntoView({block:'center'})"]],
+  ['a_progres_exo', ["window.Chart=window.Chart||function(){return {destroy:function(){},update:function(){},data:{datasets:[{}]}};}", PROG, SEANCES, "document.getElementById('weightHistory').scrollIntoView({block:'start'});scrollBy(0,-80)"]],
   ['c_progres_hist', [DA, PROG, W, HIST(H26)]],
   ['c_progres_hist_an', [DA, PROG, W, HIST("['2025-09-28',8],"+H26)]],
   // corriger une date, une charge (décimale), supprimer : l'historique suit et reste déplié

@@ -98,3 +98,38 @@ test("« Course enregistrée » : rien avant les questions de fin, un seul messa
   assert.equal(r.course.apres[0].logs, 1, "le log existe déjà quand le message part");
   assert.equal(r.marche.avant + r.marche.apres.length, 0, "une marche n'annonce pas une course");
 });
+
+// 17/12 (Adrien) : marche + course sur tapis, hors programme
+const MIX = { type: "course", segs: [{ k: "w", min: 5, kmh: 5, inc: 5 }, { k: "r", min: 3, kmh: 7, inc: 5 }, { k: "w", min: 2, kmh: 5, inc: 5 }], kmM: 0.92, kcalM: 78, rpe: 5 };
+test("marche + course hors programme : distance et calories de la machine, nom, détail, programme intact", () => {
+  const run = load();
+  const r = run("cardioCalc(__m,75)", { __m: MIX });
+  assert.equal(r.min, 10); assert.equal(r.km, 0.92); assert.equal(r.kcal, 78);
+  assert.equal(run("cardioCalc(Object.assign({},__m,{kmM:null}),75).km"), 0.93, "sans la machine : estimée par les blocs");
+  assert.equal(run("cardioName(__m)"), "Marche + course tapis");
+  assert.match(run("cardioSegsTxt(__m)"), /5 min de marche .*3 min de course/);
+  assert.equal(run("cardioName({type:'course',plan:{n:1},segs:__m.segs})"), "Course tapis", "le programme garde son nom");
+  run("(function(){DB.logs=[__l];return 1;})()", { __l: logOf(950, MIX) });
+  assert.equal(run("runPlanState().n"), 1); assert.equal(run("runPlanState().done"), 0);
+  assert.equal(run("cardioLogHasRun(__l)"), true);
+  assert.deepEqual(run("cardioMixStart()"), MIX.segs, "la prochaine fois part des derniers blocs");
+});
+test("marche + course : ajouter, retirer, que de la marche = marche, aller-retour entre les modes", () => {
+  const run = load();
+  const r = run("(function(){cdcOn=function(){return true;};DB.logs=[];AS={exos:[{key:'cardio_liss',sets:[]}],cur:0};var x=AS.exos[0],o={};cardioEnsure(x);cdcPick('mix');o.n0=x.cardio.segs.length;"
+    + "cdcMixAdd('r');o.k=x.cardio.segs[3].k;o.v=x.cardio.segs[3].kmh;cdcDelSeg(3);cdcInput(-1,'kmM','0,92');cdcPick('');cdcPick('mix');o.km=x.cardio.kmM;"
+    + "cdcDelSeg(1);o.t=x.cardio.type;o.nm=cardioName(x.cardio);cdcPick('');cdcPick('course');o.c=[x.cardio.type,x.cardio.segs.length,x.cardio.segs[0].k||null,x.cardio.kmM];"
+    + "cdcPick('mix');cdcInput(-1,'kmM','0,92');asRunPlanLoad(1);o.p=[x.cardio.kmM,cardioName(x.cardio)];return o;})()");
+  assert.equal(r.n0, 3); assert.equal(r.k, "r"); assert.equal(r.v, 7); assert.equal(r.km, 0.92, "saisie gardée");
+  assert.equal(r.t, "marche"); assert.equal(r.nm, "Marche tapis");
+  assert.deepEqual(r.c, ["course", 1, null, null]);
+  assert.deepEqual(r.p, [null, "Course tapis"], "la distance saisie ne déborde pas sur le programme");
+});
+test("historique d'un exo : toutes les séances avec leurs séries, puis les charges d'avant (reps non notées)", () => {
+  const run = load();
+  const L = (id, date, w, n) => ({ id, date, time: "18:00", live: { exos: [{ key: "pecdeck", w, sets: n.map((r) => ({ reps: r, feel: "dur" })) }] } });
+  const h = run("(function(){DB.logs=__h;DB.weights.pecdeck=[{date:'2026-02-28',val:14},{date:'2026-08-20',val:20},{date:'2026-11-16',val:18}];return exoHistory('pecdeck');})()",
+    { __h: [L(1, "2026-08-20", 20, [10, 10]), L(2, "2026-12-13", 18, [12, 12, 10]), L(3, "2026-12-14", 18, [])] });
+  assert.deepEqual(h.rows.map((r) => [r.d, r.w, r.sets.length]), [["2026-12-13", 18, 3], ["2026-08-20", 20, 2]]);
+  assert.deepEqual(h.old.map((a) => a.val), [14]);
+});

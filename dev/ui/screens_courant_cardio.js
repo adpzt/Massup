@@ -11,6 +11,14 @@ module.exports = [
   ['c_cardio_step_edit', [DA, LIVE, "cdcPick('seche')", "cdcSecheGo(3);cdcStepNav(1);asRunBlockFeel(1,'facile');asRunStepEdit(1)"], O],
   ['c_cardio_libre_tapis', [DA, LIVE, "cdcPick('course')", "cdcInput(0,'min',20);cdcInput(0,'kmh',8);cdcInput(-1,'hr',152);cdcRpe(6)"], O],
   ['c_cardio_libre_dehors', [DA, LIVE, "cdcPick('course')", "cdcWhere(1);cdcInput(0,'min',20);cdcInput(-1,'kmM',3.1);cdcInput(-1,'dplusM',24);cdcInput(-1,'hr',152);cdcInput(-1,'hrMax',174);cdcInput(-1,'cad',162);cdcInput(-1,'kcalM',248);cdcRpe(7);cdcPain('genou')"], O],
+  // Marche + course hors programme (17/12), avec les vrais chiffres d'Adrien ; 6 blocs ; puis enregistré et relu dans la fiche du jour
+  ['c_cardio_mix', [DA, LIVE, "cdcPick('mix')", "cdcInput(-1,'kmM',0.92);cdcInput(-1,'kcalM',78);cdcRpe(5)"], { scroll: '#asOverlay .cdc-mid' }],
+  ['c_cardio_mix_long', [DA, LIVE, "cdcPick('mix')", "cdcMixAdd('r');cdcMixAdd('w');cdcMixAdd('r')"], { scroll: '#asOverlay .cdc-mid' }],
+  ['c_cardio_mix_saved', [DA, `(function(){asOpen();asStartCardio();cdcPick('mix');cdcInput(-1,'kmM',0.92);cdcInput(-1,'kcalM',78);cdcRpe(5);asCardioDone();asPersistLog();
+    var l=DB.logs.find(function(x){return String(x.id)===String(AS.savedLogId);}), c=l&&l.live.exos[0].cardio;
+    if(!c||c.res.km!==0.92||c.res.kcal!==78||c.res.min!==10||c.plan||runPlanState().done) throw new Error('ECHEC marche+course '+JSON.stringify(c));
+    asHideOverlay();showDayModal(todayStr());})()`], { scroll: '#dayModal .modal,#dayModal' }],
+  ['a_cardio_mix', ["asOpen();asStartCardio('course')", "asRunFree();cdcMixAdd('w');cdcMixAdd('r')"], O],
   // « Autre machine » (refait le 16/12 soir) : une machine, puis plusieurs paliers sur tapis
   ['c_cardio_autre', [DA, LIVE, "cdcPick('autre')", "cdcFeel('ok')"], { scroll: '#asOverlay .cdc-mid' }],
   ['c_cardio_autre_paliers', [DA, LIVE, "cdcPick('autre')", "cdcMach('marche');cdcAddSeg();cdcStepVal(1,'inc',3);cdcFeel('dur')"], { scroll: '#asOverlay .cdc-mid' }],
