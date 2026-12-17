@@ -1158,7 +1158,7 @@ function ensureNutriDay(date){
 function pruneNutriDay(date){
   var d=DB.nutrition[date]; if(!d) return;
   var empty=(d.kcal===null||d.kcal===undefined||d.kcal==='')&&(d.prot===null||d.prot===undefined||d.prot==='')
-    &&!d.petit_dej&&!d.dejeuner&&!d.diner&&!d.shaker&&!d.maison&&!d.run&&!d.cardio&&!d.vitd&&!d.colla&&!d.zinc&&!d.huile&&!d.lait&&!d.kiwi&&!d.skin&&!d.skinM&&!d.skinS&&!d.taie&&!d.dents
+    &&!d.petit_dej&&!d.dejeuner&&!d.diner&&!d.shaker&&!d.maison&&!d.run&&!d.cardio&&!d.vitd&&!d.colla&&!d.zinc&&!d.huile&&!d.lait&&!d.kiwi&&!d.skin&&!d.skinM&&!d.skinS&&!d.skinP&&!d.taie&&!d.dents
     &&d.crea==null; // 26/11 : créatine en grammes — un 0 saisi exprès est gardé (il remplace le « shaker » d'avant le 26/11)
   if(empty) delete DB.nutrition[date];
 }

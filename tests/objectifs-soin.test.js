@@ -80,22 +80,82 @@ test("jours ne contenant que skincare matin, soir ou taie : gardés", () => {
   assert.equal(run("Object.keys(DB.nutrition).length"), 3);
 });
 
-test("gels : rien avant « Je l'ai » ; adapalène 1 soir sur 2, puis chaque soir, puis Cutacnyl 1 matin sur 2, puis chaque matin", () => {
-  run("todayStr=function(){return '2026-12-17';}; DB.nutrition={}; DB.profile.suppl={cura:'2026-12-16',curaB:0}; nutWeekFill('skinS','2026-12-14',2); nutWeekFill('skinM','2026-12-14',3)");
-  assert.equal(run("gelsState()"), null, "l'ancien Curaspot ne démarre rien");
-  run("DB.profile.suppl={gels:'2026-12-17',gelsS:2,gelsM:3}");
-  const st = () => JSON.parse(run("JSON.stringify(gelsState())"));
-  const at = (day, weeks) => { run("todayStr=function(){return '" + day + "';}"); weeks.forEach(([f, w, n]) => run(`nutWeekFill('${f}','${w}',${n})`)); return st(); };
-  assert.deepEqual(st(), { n: 0, stage: 1, soir: true, matin: false, left: 14 }, "les soirs d'avant l'achat ne comptent pas");
-  assert.deepEqual(at("2026-12-18", [["skinS", "2026-12-14", 3]]), { n: 1, stage: 1, soir: false, matin: false, left: 13 });
-  assert.deepEqual(at("2026-12-31", [["skinS", "2026-12-14", 7], ["skinS", "2026-12-21", 7], ["skinS", "2026-12-28", 2]]), { n: 14, stage: 2, soir: true, matin: false, left: 14 });
-  assert.equal(at("2027-01-01", [["skinS", "2026-12-28", 3]]).soir, true, "étape 2 : chaque soir");
-  let s = at("2027-01-14", [["skinS", "2026-12-28", 7], ["skinS", "2027-01-04", 7], ["skinS", "2027-01-11", 2], ["skinM", "2026-12-14", 3]]);
-  assert.deepEqual(s, { n: 28, stage: 3, soir: true, matin: true, left: 14 });
-  assert.equal(at("2027-01-14", [["skinM", "2027-01-11", 1]]).matin, false, "étape 3 : un matin sur deux");
-  assert.equal(at("2027-01-14", [["skinM", "2027-01-11", 2]]).matin, true);
-  s = at("2027-01-28", [["skinS", "2027-01-11", 7], ["skinS", "2027-01-18", 7], ["skinS", "2027-01-25", 2], ["skinM", "2027-01-11", 1]]);
-  assert.deepEqual(s, { n: 42, stage: 4, soir: true, matin: true, left: 0 }, "étape 4 : chaque matin");
+// Consignes sur n jours depuis le 17/12 : skip(i) = jour raté, peel(i) = peau signalée ; renvoie l'état de chaque jour
+function play(n, opt = {}) {
+  run("DB.nutrition={}; DB.profile.suppl={gels:'2026-12-17',gelsD:1}");
+  const out = [];
+  for (let i = 0; i < n; i++) {
+    const d = run(`rankAddDays('2026-12-17',${i})`);
+    if (opt.peel && opt.peel(i)) run(`ensureNutriDay('${d}').skinP=true`);
+    out.push(Object.assign({ d }, JSON.parse(run(`JSON.stringify(gelsState('${d}'))`))));
+    if (!(opt.skip && opt.skip(i))) run(`ensureNutriDay('${d}').skinS=true; ensureNutriDay('${d}').skinM=true`);
+  }
+  return out;
+}
+
+test("gels : rien avant « Je l'ai », même avec l'ancien Curaspot", () => {
+  run("DB.nutrition={}; DB.profile.suppl={cura:'2026-12-16',curaB:0}");
+  assert.equal(run("gelsState('2026-12-17')"), null);
+});
+
+test("gels, tout coché : dates de chaque palier, jamais Cutacnyl au-delà de 90 jours", () => {
+  const L = play(400), first = (s) => L.find((x) => x.stage === s).d;
+  assert.deepEqual(L.slice(0, 4).map((x) => x.soir), [true, false, true, false], "un soir sur deux");
+  assert.equal(L[0].left, 7);
+  assert.equal(first(2), "2026-12-30");
+  assert.equal(first(3), "2027-01-13");
+  assert.equal(first(4), "2027-01-26");
+  assert.equal(first(5), "2027-03-09");
+  assert.equal(first(6), "2027-04-13");
+  assert.deepEqual(L.slice(27, 31).map((x) => x.matin), [true, false, true, false], "un matin sur deux");
+  assert.ok(L.every((x) => x.stage < 2 || x.soir), "Différine chaque soir dès le palier 2");
+  assert.ok(L.every((x) => !x.matin || (x.stage >= 3 && x.stage <= 5)));
+  const c5 = L.filter((x) => x.stage === 5 && x.matin).length / (L.filter((x) => x.stage === 5).length / 7);
+  assert.ok(c5 >= 2 && c5 <= 3, "palier 5 : 2 à 3 fois par semaine");
+  assert.equal(L[399].stage, 6);
+});
+
+test("gels : un soir raté vaut un repos, la Différine revient le lendemain et le palier attend", () => {
+  let L = play(4, { skip: (i) => i === 1 });
+  assert.deepEqual(L.map((x) => x.soir), [true, false, true, false], "repos raté : rien ne change");
+  L = play(4, { skip: (i) => i === 0 });
+  assert.deepEqual(L.map((x) => x.soir), [true, true, false, true], "Différine ratée : elle revient le lendemain");
+  assert.equal(L[1].left, 7);
+  L = play(60, { skip: (i) => i % 4 === 0 });
+  assert.ok(L.find((x) => x.stage === 2).d > "2026-12-30", "étape plus longue");
+  assert.ok(L.some((x) => x.stage === 3), "mais elle avance quand même");
+});
+
+test("gels : 14 jours d'arrêt = un palier en arrière ; peau qui pèle = 3 jours de pause puis un palier en arrière", () => {
+  let L = play(40, { skip: (i) => i >= 20 && i < 33 });
+  assert.equal(L[33].stage, 2, "13 jours sans rien : même palier");
+  L = play(40, { skip: (i) => i >= 20 && i < 34 });
+  assert.equal(L[19].stage, 2);
+  assert.equal(L[34].stage, 1);
+  L = play(60, { peel: (i) => i === 45 });
+  assert.equal(L[44].stage, 4);
+  assert.deepEqual(L.slice(45, 49).map((x) => [x.stage, x.soir, x.matin]), [[3, false, false], [3, false, false], [3, false, false], [3, true, true]]);
+  L = play(60, { peel: (i) => i === 45 || i === 46 });
+  assert.equal(L[46].stage, 3, "signalé deux jours de suite : un seul palier");
+});
+
+test("skincare : vraies dates, jour oublié proposé, jour avec seulement « peau qui pèle » gardé", () => {
+  run("todayStr=function(){return '2026-12-18';}; creaNowDay=function(){return '2026-12-18';}; DB.nutrition={}");
+  assert.equal(run("skinFreeDay('skinS')"), "2026-12-18");
+  run("skinSet('skinS','2026-12-18',true)");
+  assert.equal(run("skinFreeDay('skinS')"), "2026-12-17");
+  assert.equal(run("skinLastDay('skinS')"), "2026-12-18");
+  assert.equal(run("nutWeekCount('skinS','2026-12-14')"), 1);
+  run("skinSet('skinS','2026-12-18',false); skinSet('skinP','2026-12-18',true)");
+  assert.equal(run("DB.nutrition['2026-12-18'].skinP"), true);
+});
+
+test("coches de la semaine du 14/12 remises à leur vraie date, une seule fois", () => {
+  run("todayStr=function(){return '2026-12-18';}; DB.nutrition={}; DB.profile.suppl={gels:'2026-12-17',gelsS:1,gelsM:2}; nutWeekFill('skinS','2026-12-14',2); nutWeekFill('skinM','2026-12-14',3)");
+  assert.equal(run("skinDates1217()"), true);
+  assert.equal(run("['14','15','16','17','18'].map(function(x){var e=DB.nutrition['2026-12-'+x]||{};return (e.skinS?'S':'-')+(e.skinM?'M':'-');}).join(' ')"), "SM -M -- SM --");
+  assert.equal(run("gelsState('2026-12-18').soir"), false, "Différine mise le 17 → repos le 18");
+  assert.equal(run("skinDates1217()"), undefined);
 });
 
 test("gels démarrés sur un autre appareil : la fusion les garde, sans écraser une date locale", () => {

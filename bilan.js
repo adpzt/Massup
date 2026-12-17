@@ -19,6 +19,11 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-17f',t:'Skincare automatique (17 décembre)',items:[
+      ['🤖','Coche « Skincare soir » et les consignes du lendemain changent toutes seules : avec ou sans Différine, puis le Cutacnyl au bon moment.'],
+      ['📅','Un soir raté compte comme un repos : tu reprends le lendemain, et l’étape dure juste un peu plus longtemps.'],
+      ['🩹','Ta peau pèle ? Touche le bouton dans la fiche : 3 jours de pause, puis reprise en douceur. Le matin, plus de crème Hydra.']
+    ]},
     {id:'2026-12-17e',t:'Tes produits sont dans l’app (17 décembre)',items:[
       ['🌙','Ce soir : gel SVR, Différine (un petit pois), puis Avène Cleanance Hydra. Demain soir : sans Différine.'],
       ['☀️','Le matin : gel SVR, Cleanance Hydra si ça tire, puis Avène SPF50+. Le Cutacnyl attend dans le placard, l’app te dira quand.'],
@@ -548,32 +553,46 @@ var BILAN=(function(){
     var r=function(k,n,a){ return skinHas(k)?'':'<div class="bl-shk bl-shk--solo"><div class="bl-shk__r is-off"><span aria-hidden="true">🧴</span><span class="bl-shk__n">'+n+' <span class="bl-shk__h">· à acheter</span></span><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.skinGot(\''+k+'\')" aria-label="'+a+' : je l’ai, démarrer">Je l’ai</button></div></div>'; };
     return r('gels','Les 2 gels','Gels adapalène et Cutacnyl')+r('hydra','Hydratante','Crème hydratante')+r('spf','SPF50','Crème solaire SPF50');
   }
+  // Consignes du jour ; une fois coché, celles du lendemain
+  function skinNow(k){ var d=skinDay(k), done=skinOn(k,d); return {done:done,c:gelsState(done?rankAddDays(d,1):d)}; }
   function skinHint(k){
-    var c=gelsState(); if(!c) return '';
-    if(k==='skinS') return c.stage===1?'prochain '+(c.soir?'avec':'sans')+' Différine':'';
-    return c.stage===3?'prochain '+(c.matin?'avec':'sans')+' Cutacnyl':'';
+    var x=skinNow(k), c=x.c, m=k==='skinM'; if(!c||(m&&(c.stage<3||c.stage>5))) return '';
+    var w=x.done?'demain':m?'ce matin':'ce soir';
+    return c.pause?w+' : pause':w+' : '+((m?c.matin:c.soir)?'avec':'sans')+' '+(m?'Cutacnyl':'Différine');
   }
   function skinSheetHtml(k,head){
-    var c=gelsState(), st=[], m=k==='skinM', note;
+    var x=skinNow(k), c=x.c, st=[], m=k==='skinM', w=x.done?'demain':'ce', note='', p=c&&c.pause;
     if(m){
-      st.push(['Gel moussant SVR','Sous la douche, sur le visage et le haut du dos. Masse 30 secondes, puis rince.']);
-      if(c&&c.stage>2) st.push(c.matin?['Cutacnyl 5 %','Sur peau bien sèche : couche fine sur tout le bas du visage, masse jusqu’à ce qu’il pénètre. Ne se rince pas. Lave-toi les mains.']:['Pas de Cutacnyl ce matin','Un matin sur deux pour commencer, le temps que ta peau s’habitue.',1]);
-      if(skinHas('hydra')) st.push(['Avène Cleanance Hydra','Une couche fine, seulement si ta peau tire.']);
+      st.push(p?['Eau tiède','Ta peau est irritée : pas de gel sur le visage. Garde-le pour le haut du dos.']:['Gel moussant SVR','Sous la douche, sur le visage et le haut du dos. Masse 30 secondes, puis rince.']);
+      if(c&&c.matin) st.push(['Cutacnyl 5 %','Sur peau bien sèche : couche fine sur tout le bas du visage, masse jusqu’à ce qu’il pénètre. Ne se rince pas. Lave-toi les mains.']);
+      else if(c&&c.stage>2&&c.stage<6&&!p) st.push(['Pas de Cutacnyl '+w+' matin',c.stage===3?'Un matin sur deux, le temps que ta peau s’habitue.':'2 à 3 matins par semaine suffisent maintenant.',1]);
+      if(p&&skinHas('hydra')) st.push(['Avène Cleanance Hydra','Une couche fine sur tout le visage, le temps que ta peau récupère.']);
       if(skinHas('spf')) st.push(['Avène Cleanance SPF50+','En dernier, avant de sortir. Visage et cou : deux longueurs de doigt.']);
-      note='Sèche en tamponnant, sans frotter.'+(c&&c.matin?' Le Cutacnyl décolore le tissu : laisse-le sécher avant de t’habiller.':'')+(c?' Si ton visage pèle : le matin, rince-le juste à l’eau.':'')+(skinHas('spf')?'':c?' Il te manque la crème solaire : elle est importante avec ces gels.':' La crème solaire s’ajoutera en dernier, dès que tu toucheras « Je l’ai ».');
+      note='Sèche en tamponnant, sans frotter.'+(c&&c.matin?' Le Cutacnyl décolore le tissu : serviette blanche, et laisse-le sécher avant de t’habiller.':'')+(skinHas('spf')?'':c?' Il te manque la crème solaire : elle est importante avec ces gels.':' La crème solaire s’ajoutera en dernier, dès que tu toucheras « Je l’ai ».');
     } else {
       st.push(['Gel moussant SVR','Masse 30 secondes, rince, puis sèche bien en tamponnant.']);
-      if(c) st.push(c.soir?['Différine (adapalène)','Attends que ta peau soit bien sèche. La taille d’un petit pois pour tout le bas du visage. Ne se rince pas. Lave-toi les mains.']:['Pas de Différine ce soir','Un soir sur deux pour commencer, le temps que ta peau s’habitue.',1]);
+      if(c) st.push(c.soir?['Différine (adapalène)','Attends que ta peau soit bien sèche. La taille d’un petit pois pour tout le bas du visage. Ne se rince pas. Lave-toi les mains.']
+        :['Pas de Différine '+w+' soir',p?'Pause jusqu’au '+dshort(p)+' inclus, le temps que ta peau récupère.':'Un soir sur deux, le temps que ta peau s’habitue.',1]);
       if(!c) st.push(['Crème SVR Mat+Pores','Couche fine sur tout le visage, sur peau sèche.']);
-      else if(skinHas('hydra')) st.push(['Avène Cleanance Hydra',(c.soir?'5 minutes après la Différine. ':'')+'Une couche fine sur tout le visage.']);
-      note=c?'Évite les yeux, les lèvres et les narines. Mat+Pores en pause : trop irritant avec la Différine. Au début, ça peut picoter, peler, ou faire sortir des boutons. Si ça pèle beaucoup, saute 2 ou 3 soirs. Si ça brûle fort ou si ça gonfle, arrête.'+(skinHas('hydra')?'':' Il te manque la crème hydratante.')
+      else if(skinHas('hydra')) st.push(['Avène Cleanance Hydra',(c.soir?'5 minutes après la Différine. ':'')+'Une couche fine sur tout le visage, même si ta peau ne tire pas : elle évite que la Différine la dessèche.']);
+      note=c?'Évite les yeux, les lèvres et les narines. Au début, ça peut picoter, peler, ou faire sortir quelques boutons. Si ça brûle fort ou si ça gonfle, arrête et appelle un médecin.'+(skinHas('hydra')?'':' Il te manque la crème hydratante.')
         :'L’adapalène remplacera le Mat+Pores dès que tu toucheras « Je l’ai ».';
     }
-    var sub=c?'Étape '+c.stage+' sur 4 · '+(c.left?'encore '+c.left+' soir'+(c.left>1?'s':'')+' avant la suite':c.n+' soirs faits'):'';
-    var full=nutWeekCount(k,rankMonday(today()))>=7;
+    var sub='';
+    if(c){
+      var l=c.left, s=l>1?'s':'';
+      sub=(x.done?'Fait ✓ Voici '+(m?'demain matin':'demain soir')+'. ':'')+'Étape '+c.stage+' sur 6 · '+({
+        1:'encore '+l+' soir'+s+' avec Différine, puis chaque soir',2:'encore '+l+' soir'+s+' avec Différine'+(c.cut?', puis le Cutacnyl arrive le matin':''),
+        3:'encore '+l+' matin'+s+' avec Cutacnyl, puis chaque matin',4:'encore '+l+' matin'+s+' avec Cutacnyl, puis 2 à 3 par semaine',
+        5:'Cutacnyl jusqu’au '+(c.fin?dshort(c.fin):''),6:'Cutacnyl terminé, la Différine continue'})[c.stage]+'.';
+      if(c.stage===2&&c.cut&&l<=7) note='🛒 Achète 2 ou 3 petites serviettes blanches : le Cutacnyl arrive bientôt et il décolore le tissu. '+note;
+      if(c.stage===6) note='Garde la Différine jusqu’à l’avis du dermato : elle empêche les boutons de revenir. '+note;
+    }
+    var pd=skinDay('skinS'), pon=skinOn('skinP',pd);
     return head((m?'☀️':'🌙')+' '+OBJ_LBL[k])+(sub?'<p class="bl-ski__sub">'+sub+'</p>':'')
-      +'<ol class="bl-ski">'+st.map(function(x){ return '<li'+(x[2]?' class="is-off"':'')+'><b>'+x[0]+'</b><span>'+x[1]+'</span></li>'; }).join('')+'</ol><p class="bl-ski__note">'+note+'</p>'
-      +(full?'':'<button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="margin-top:20px;min-height:56px;font-size:16px" onclick="BILAN.skinDone(\''+k+'\')">C’est fait ✓</button>');
+      +'<ol class="bl-ski">'+st.map(function(y){ return '<li'+(y[2]?' class="is-off"':'')+'><b>'+y[0]+'</b><span>'+y[1]+'</span></li>'; }).join('')+'</ol><p class="bl-ski__note">'+note+'</p>'
+      +(x.done?'':'<button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="margin-top:20px;min-height:56px;font-size:16px" onclick="BILAN.skinDone(\''+k+'\')">C’est fait ✓</button>')
+      +(c?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--block" style="margin-top:10px;min-height:48px" aria-pressed="'+pon+'" onclick="BILAN.skinPeel()">'+(pon?'Annuler la pause':'Ma peau pèle ou brûle : pause de 3 jours')+'</button>':'');
   }
   function objectivesHtml(B0){
     var mon=rankMonday(today()), o=nutObjectives(mon), t=today();
@@ -1284,7 +1303,14 @@ var BILAN=(function(){
     if(S.sel!=null&&!e.target.closest('.bl-chart')&&!e.target.closest('.bl-read')&&e.target.closest('#bilanPage')){ S.sel=null; render(); }
     else if(S.psel!=null&&!e.target.closest('.bl-chart')&&!e.target.closest('.bl-read')&&e.target.closest('#blScreen')){ S.psel=null; renderScreen(); }
   });
-  function inc(k){ S.pop=k; nutTapWeek(k); }
+  function inc(k){
+    if(k!=='skinM'&&k!=='skinS'){ S.pop=k; nutTapWeek(k); return; }
+    // Skincare : coché à sa vraie date (les consignes en dépendent). Déjà fait aujourd'hui → proposer le jour oublié
+    var t=skinDay(k), d=skinFreeDay(k);
+    if(!d){ showToast('Déjà noté pour tous les jours de la semaine'); return; }
+    if(d!==t&&!confirm('C’est déjà noté pour aujourd’hui.\nAjouter aussi '+dlab(d)+' ?')) return;
+    S.pop=k; skinSet(k,d,true);
+  }
   // Au plafond (7/7…), nutTapWeek repasse à 0 : on demande d'abord (un tap de travers ne vide pas la semaine)
   function reset(k){
     var lbl=OBJ_LBL[k]||k;
@@ -1307,12 +1333,12 @@ var BILAN=(function(){
       DB.profile.suppl[k]=today(); saveDB(); render();
     },
     skinGot:function(k){
-      var q={gels:'Tu as les deux gels, adapalène et Cutacnyl ?\nOn commence par l’adapalène seul, un soir sur deux. Le Cutacnyl arrive après 28 soirs. Le détail est dans « Skincare soir ».',
+      var q={gels:'Tu as les deux gels, adapalène et Cutacnyl ?\nOn commence par l’adapalène seul, un soir sur deux. Le Cutacnyl arrive environ 4 semaines après. Le détail est dans « Skincare soir ».',
         hydra:'Tu as la crème hydratante ?\nElle s’ajoute dans « Skincare matin » et « Skincare soir ».',
         spf:'Tu as la crème solaire ?\nElle s’ajoute dans « Skincare matin », en dernier.'}[k]; if(!q||!confirm(q)) return;
       if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
       var s=DB.profile.suppl, w=rankMonday(today());
-      s[k]=today(); if(k==='gels'){ s.gelsS=nutWeekCount('skinS',w); s.gelsM=nutWeekCount('skinM',w); }
+      s[k]=today(); if(k==='gels'){ s.gelsS=nutWeekCount('skinS',w); s.gelsM=nutWeekCount('skinM',w); s.gelsD=1; }
       saveDB(); render();
     },
     ong:function(d,a){
@@ -1322,7 +1348,8 @@ var BILAN=(function(){
       if(ongSet(d,n,i)) render();
     },
     ongDay:function(d){ S.ongD=S.ongD===d?null:d; renderSheet(); },
-    skinDone:function(k){ close(); inc(k); showToast(OBJ_LBL[k]+' : fait'); },
+    skinDone:function(k){ close(); if(!skinOn(k,skinDay(k))) inc(k); var h=skinHint(k); showToast(OBJ_LBL[k]+' : fait'+(h?' · '+h:'')); },
+    skinPeel:function(){ var d=skinDay('skinS'), on=!skinOn('skinP',d); skinSet('skinP',d,on); showToast(on?'Pause de 3 jours, puis reprise en douceur':'Pause annulée'); renderSheet(); },
     startDone:function(k){
       if(['inbody','photo'].indexOf(k)<0) return;
       if(!DB.profile) DB.profile={}; if(!DB.profile.secheStart) DB.profile.secheStart={};
@@ -1354,6 +1381,10 @@ var BILAN=(function(){
     creaStep:function(d,k){ if(k>0) creaAddPrise(d); else creaRemovePrise(d); renderSheet(); },
     dec:function(k){
       var lbl=OBJ_LBL[k]||k;
+      if(k==='skinM'||k==='skinS'){
+        var sd=skinLastDay(k); if(!sd||!confirm('Retirer « '+lbl+' » de '+(sd===today()?'aujourd’hui':dlab(sd))+' ?')) return;
+        S.pop=null; skinSet(k,sd,false); return;
+      }
       if(!confirm('Retirer 1 à « '+lbl+' » cette semaine ?'+(k==='shaker'?'\nLes 5 g de créatine ajoutés par ce shaker aujourd’hui sont retirés aussi.':''))) return;
       S.pop=null; nutUntapWeek(k);
     },

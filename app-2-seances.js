@@ -15,6 +15,7 @@ function init(){
   try{ collaSeed1215(); }catch(e){ console.warn('[MASSUP] collaSeed1215:',e); }
   try{ purgeTest1216(); }catch(e){ console.warn('[MASSUP] purgeTest1216:',e); }
   try{ skinSeed1217(); }catch(e){ console.warn('[MASSUP] skinSeed1217:',e); }
+  try{ skinDates1217(); }catch(e){ console.warn('[MASSUP] skinDates1217:',e); }
   initHealthLogs();
   initLogs();
   initReminders();

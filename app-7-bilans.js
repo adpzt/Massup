@@ -115,19 +115,58 @@ function nutPerDay(field){ return field==='maison'||field==='dents'?2:1; }
 function nutTapMax(field){ return field==='run'?3:field==='taie'?1:7*nutPerDay(field); }
 // ── Skincare matin / soir (16/12, Adrien : « skincare matin, skincare soir, avec un bouton info ») ──
 // skinM / skinS = 1 par jour, taie = 1 par semaine (DB.nutrition), hors de toute note. `skin` (1 par jour) n'a jamais servi.
-// Gels (17/12, remplacent le Curaspot) : adapalène le soir, Cutacnyl le matin, jamais au même moment.
-// DB.profile.suppl.gels = jour où Adrien touche « Je l'ai » ; gelsS / gelsM = soirs / matins déjà cochés cette semaine-là.
-// Les coches remplissent la semaine du lundi au dimanche (pas de vraie date) → on compte les SOIRS faits depuis le départ,
-// jamais des jours. Soirs 1-14 : adapalène un soir sur deux · 15-28 : chaque soir · 29-42 : + Cutacnyl un matin sur deux ·
-// ensuite : + Cutacnyl chaque matin. (`cura` / `curaB`, ancien plan Curaspot, ne sont plus lus.)
-var GELS_PALIER=14;
-function gelsState(){
+// Gels (17/12, remplacent le Curaspot) : Différine le soir, Cutacnyl le matin, jamais au même moment.
+// 17/12 soir (Adrien : « que ça se mette à jour automatiquement ») : skinM / skinS sont cochés à leur VRAIE date (skinTap) et
+// gelsState rejoue l'historique depuis DB.profile.suppl.gels. Seules les vraies applications font avancer un palier :
+// 1 Différine un soir sur deux (7 fois) · 2 chaque soir (14) · 3 + Cutacnyl un matin sur deux (7) · 4 chaque matin (42) ·
+// 5 Cutacnyl tous les 3 jours · 6 Différine seule, dès 90 jours après le premier Cutacnyl (ordonnance : 3 mois maximum).
+// Un soir raté = un soir de repos : la Différine revient dès le lendemain. 14 jours sans Différine, ou « Ma peau pèle »
+// (skinP, pause de 3 jours) = un palier en arrière. (gelsS / gelsM : ne servent plus qu'à skinDates1217.)
+var GELS_NEED={1:7,2:14,3:7,4:42}, GELS_BACK={1:1,2:1,3:2,4:3,5:3,6:1}, GELS_GAP=14, GELS_PAUSE=3, GELS_MAX=90;
+function skinDiff(a,b){ return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5); }
+// Jour concerné par la coche : avant 5 h, le soir compte pour la veille
+function skinDay(k){ return k==='skinS'?creaNowDay():todayStr(); }
+function skinOn(k,d){ var e=DB.nutrition[d]; return !!(e&&e[k]); }
+// Consignes du jour D, d'après les jours d'AVANT (et la peau signalée ce jour-là) : cocher D ne change que les suivants
+function gelsState(D){
   var p=DB.profile&&DB.profile.suppl; if(!p||!p.gels) return null;
-  var n=-(Number(p.gelsS)||0), m=-(Number(p.gelsM)||0), cur=rankMonday(todayStr());
-  for(var w=rankMonday(p.gels);w<=cur;w=rankAddDays(w,7)){ n+=nutWeekCount('skinS',w); m+=nutWeekCount('skinM',w); }
-  n=Math.max(0,n); m=Math.max(0,m);
-  var st=Math.min(4,1+Math.floor(n/GELS_PALIER));
-  return {n:n,stage:st,soir:st>1||n%2===0,matin:st===4||(st===3&&m%2===0),left:st<4?st*GELS_PALIER-n:0};
+  D=D||creaNowDay(); if(D<p.gels) D=p.gels;
+  var st=1,c=0,lastS=null,lastM=null,firstM=null,ref=p.gels,pause=null;
+  for(var d=p.gels;;d=rankAddDays(d,1)){
+    if(skinOn('skinP',d)){ if(!pause||d>pause){ st=GELS_BACK[st]; c=0; } pause=rankAddDays(d,GELS_PAUSE-1); ref=pause; }
+    var off=!!(pause&&d<=pause);
+    if(!off&&skinDiff(ref,d)>GELS_GAP){ st=GELS_BACK[st]; c=0; ref=d; }
+    if(st>=3&&firstM&&skinDiff(firstM,d)>=GELS_MAX){ st=6; c=0; }
+    var soir=!off&&(st>1||!lastS||skinDiff(lastS,d)>=2);
+    var matin=!off&&(st===4||(st===3&&(!lastM||skinDiff(lastM,d)>=2))||(st===5&&(!lastM||skinDiff(lastM,d)>=3)));
+    if(d>=D) return {stage:st,soir:soir,matin:matin,left:GELS_NEED[st]?GELS_NEED[st]-c:0,pause:off?pause:null,cut:!(firstM&&skinDiff(firstM,d)>=GELS_MAX),fin:firstM?rankAddDays(firstM,GELS_MAX):null};
+    if(matin&&skinOn('skinM',d)){ lastM=d; firstM=firstM||d; if(st===3||st===4) c++; }
+    if(soir&&skinOn('skinS',d)){ lastS=ref=d; if(st<3) c++; }
+    if(GELS_NEED[st]&&c>=GELS_NEED[st]){ st++; c=0; }
+  }
+}
+// Premier jour non coché à remplir : aujourd'hui, sinon le jour oublié le plus récent de la semaine (null : tout est coché)
+function skinFreeDay(k){
+  var t=skinDay(k), m=rankMonday(t);
+  for(var d=t;d>=m;d=rankAddDays(d,-1)) if(!skinOn(k,d)) return d;
+  return null;
+}
+function skinLastDay(k){
+  var m=rankMonday(todayStr());
+  for(var i=6;i>=0;i--){ var d=rankAddDays(m,i); if(skinOn(k,d)) return d; }
+  return null;
+}
+function skinSet(k,d,on){ ensureNutriDay(d)[k]=!!on; pruneNutriDay(d); saveDB(); renderBilanWeekNut(); }
+// Une fois : les coches de la semaine des gels étaient rangées à partir du lundi → celles d'après l'achat passent à leur vraie date
+function skinDates1217(){
+  var p=DB.profile&&DB.profile.suppl; if(!p||!p.gels||p.gelsD) return;
+  var w=rankMonday(p.gels), cur=todayStr();
+  [['skinS',p.gelsS],['skinM',p.gelsM]].forEach(function(x){
+    var k=x[0], n=nutWeekCount(k,w), b=Math.min(n,Number(x[1])||0), plus=n-b;
+    nutWeekFill(k,w,Math.min(b,skinDiff(w,p.gels)));
+    for(var d=p.gels;plus>0&&d<=cur&&d<=rankAddDays(w,6);d=rankAddDays(d,1),plus--) ensureNutriDay(d)[k]=true;
+  });
+  p.gelsD=1; saveDB(); return true;
 }
 // ── Ongles (16/12, Adrien) : « Tu t'es rongé les ongles ? » Non / Oui → nombre de doigts + intensité (3 niveaux) ──
 // DB.ongles[date]={n,i,at} ; hors de toute note, aucun compteur de jours d'affilée. Un jour sans réponse reste vide :
