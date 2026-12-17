@@ -165,6 +165,15 @@ function isPlanned(db, date) {
   return date >= (routine.from || "") && routine.days.includes(weekday);
 }
 
+// (17/12) Jour où la salle ferme plus tôt (24 et 31/12) : DB.plan.early = {at, days:{date:{by:"12:00",close:"14:00"}}}, seulement si une séance est prévue.
+const EARLY_TIME = "10:00";
+function earlyClose(db, date) {
+  const early = (db.plan || {}).early;
+  const day = early && !early.del && early.days && early.days[date];
+  return day && day.close && isPlanned(db, date) ? day : null;
+}
+const hourFr = (time) => Number(time.slice(0, 2)) + " h" + (time.slice(3) === "00" ? "" : " " + time.slice(3));
+
 function addScheduledItem(groups, clock, time, type, title, body) {
   if (!dueAt(time, clock.minute)) return;
   const group = groups.get(time) || { kind: "scheduled", slot: time, items: [] };
@@ -180,7 +189,7 @@ function needsHistory(state, clock) {
   const reminders = db.reminders || {};
   if (reminders.enabled !== true) return false;
   if (reminders.workoutEnabled !== false
-    && (dueAt(reminders.workoutNoonTime || "12:00", clock.minute) || dueAt(reminders.workoutEveningTime || "18:00", clock.minute))) return true;
+    && (dueAt(EARLY_TIME, clock.minute) || dueAt(reminders.workoutNoonTime || "12:00", clock.minute) || dueAt(reminders.workoutEveningTime || "18:00", clock.minute))) return true;
   if (reminders.nailEnabled === true && dueAt(reminders.nailTime || "22:00", clock.minute)) return true;
   return reminders.sleepLogEnabled !== false && dueAt(reminders.sleepLogTime || "08:30", clock.minute);
 }
@@ -212,8 +221,14 @@ function scheduledReminders(state, clock) {
   if (shouldPrompt) {
     const noonTime = reminders.workoutNoonTime || "12:00";
     const eveningTime = reminders.workoutEveningTime || "18:00";
-    addScheduledItem(groups, clock, noonTime, "workout", planned ? "📌 Séance prévue aujourd’hui" : "On se fait une séance aujourd’hui ?", reminderVariant(NOON_WORKOUT_MESSAGES, clock.date, noonTime));
-    addScheduledItem(groups, clock, eveningTime, "workout", planned ? "📌 Ta séance prévue t’attend" : "Allez, go au sport !", reminderVariant(EVENING_WORKOUT_MESSAGES, clock.date, eveningTime));
+    const early = earlyClose(db, clock.date);
+    if (early) {
+      addScheduledItem(groups, clock, EARLY_TIME, "workout", "⏰ Aujourd’hui, la salle ferme à " + hourFr(early.close), "Exceptionnellement, ta séance se fait ce matin : commence avant " + hourFr(early.by || "12:00") + ", il te faut 1 h 30 à 2 h.");
+      if (noonTime <= (early.by || "12:00")) addScheduledItem(groups, clock, noonTime, "workout", "⏰ Dernier moment pour ta séance", "La salle ferme à " + hourFr(early.close) + " aujourd’hui.");
+    } else {
+      addScheduledItem(groups, clock, noonTime, "workout", planned ? "📌 Séance prévue aujourd’hui" : "On se fait une séance aujourd’hui ?", reminderVariant(NOON_WORKOUT_MESSAGES, clock.date, noonTime));
+      addScheduledItem(groups, clock, eveningTime, "workout", planned ? "📌 Ta séance prévue t’attend" : "Allez, go au sport !", reminderVariant(EVENING_WORKOUT_MESSAGES, clock.date, eveningTime));
+    }
   }
 
   if (reminders.sleepLogEnabled !== false) {

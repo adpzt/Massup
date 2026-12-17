@@ -488,6 +488,8 @@ function recCompare(a,b,n,opts){ // <0 = a meilleur que b
   return recFeelSum(a.sets,n)-recFeelSum(b.sets,n);
 }
 // Toutes les exécutions COMPTÉES d'un exo, toutes charges (log du jour inclus s'il est persisté)
+// x:1 = séance sortie aussi de l'historique et des compteurs de l'exo (mal exécutée, 17/12) ; h seul = plus un record, mais visible
+function recIsOut(key,id){ var m=DB.recHidden&&DB.recHidden[key], r=m&&m[String(id)]; return !!(r&&r.h&&r.x); }
 function recIsHidden(key,id){ var m=DB.recHidden&&DB.recHidden[key]; return !!(m&&m[String(id)]&&m[String(id)].h); }
 function recSessions(key,n,withHidden){
   var out=[];

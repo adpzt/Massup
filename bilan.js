@@ -19,6 +19,11 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-17h',t:'Fiche du jour et corde (17 décembre)',items:[
+      ['📅','Touche un jour du calendrier : un onglet « Bilan » (séances, note, nutrition, sommeil, pas), puis un onglet par activité.'],
+      ['💪','Triceps corde : les séances au-dessus de 18 kg et celle d’aujourd’hui ne comptent plus. Tu repars à 16 kg.'],
+      ['⏰','24 et 31 décembre : la salle ferme à 14 h. Notif à 10 h, commence avant midi.']
+    ]},
     {id:'2026-12-17g',t:'Historique et marche + course (17 décembre)',items:[
       ['🏆','Progrès › Évolution des poids : tes 3 meilleures perfs, puis toutes tes séances avec les reps et le ressenti de chaque série.'],
       ['✏️','Les charges de la courbe sont rangées en bas, dans « Corriger la courbe ».'],

@@ -83,6 +83,11 @@ function isPlanned(db, date) {
   const dow = new Date(date + "T12:00:00Z").getUTCDay();
   return date >= (r.from || "") && r.days.includes(dow);
 }
+// Salle qui ferme plus tôt (24 et 31/12), même règle que push-dispatch.js
+function earlyClose(db, date) {
+  const e = (db.plan || {}).early, d = e && !e.del && e.days && e.days[date];
+  return d && d.close && isPlanned(db, date) ? d : null;
+}
 function isRunDay(db, date) {
   const r = (db.plan || {}).routine;
   if (!r || r.del || !Array.isArray(r.run)) return false;
@@ -117,7 +122,8 @@ function buildWidget(input) {
   const monday = addDays(today, -((c.dow + 6) % 7));
   const weekDone = new Set(logs.filter((l) => l.date >= monday && l.date <= today).map((l) => l.date)).size;
   const weekGoal = Number((db.profile || {}).weekGoal) || 4;
-  const planned = isPlanned(db, today);
+  const early = earlyClose(db, today);
+  const planned = isPlanned(db, today) && !(early && c.minute >= 12 * 60); // trop tard : la salle va fermer
   const runToday = isRunDay(db, today);
   const plannedTomorrow = isPlanned(db, c.minute < 6 * 60 ? today : tomorrow); // après minuit, « demain » = la journée qui vient
 
@@ -171,7 +177,7 @@ function buildWidget(input) {
     m = { key: "done", mood: "gold", title: [n ? NAME[n] : "Séance", "validé" + (n ? "" : "e")], stat: weekStat, bar: weekBar, seg: weekGoal, foot: { ic: "trophy", t: "Bien joué. Mange bien ce soir", ts: "Bien joué" } };
   } else if (phase === "matin" || (phase === "journee" && planned && c.minute < 12 * 60)) {
     m = planned
-      ? { key: "today", mood: MOOD[nextName], title: [NAME[nextName], "ce soir"], stat: weekStat, bar: weekBar, seg: weekGoal, foot: sessFoot(nextName) }
+      ? { key: "today", mood: MOOD[nextName], title: [NAME[nextName], early ? "avant midi" : "ce soir"], stat: weekStat, bar: weekBar, seg: weekGoal, foot: early ? { ic: "dumb", t: "La salle ferme à " + Number(early.close.slice(0, 2)) + " h", ts: "Ferme à " + Number(early.close.slice(0, 2)) + " h" } : sessFoot(nextName) }
       : { key: "rest", mood: "run", title: ["Jour", "off"], foot: { ic: "walk", t: "Vise " + fmtInt(STEP_GOAL) + " pas" } };
   } else if (phase === "journee") {
     m = { key: "water", mood: "sig", title: ["Bois", "un verre"], // pas de compteur : une barre bleue sous « Bois un verre » se lirait comme une jauge d'eau
@@ -183,7 +189,7 @@ function buildWidget(input) {
   } else if (phase === "coucher") {
     m = { key: "melato", mood: "som", title: ["Prends", "ta mélato"], foot: { ic: "moon", t: "Au lit à 23 h 30" } };
   } else {
-    m = { key: "bed", mood: "deep", title: ["Va", "dormir"], foot: { ic: "moon", t: plannedTomorrow ? "Demain : séance" : "Demain : repos" } };
+    m = { key: "bed", mood: "deep", title: ["Va", "dormir"], foot: { ic: "moon", t: plannedTomorrow ? "Demain : séance" + (earlyClose(db, c.minute < 6 * 60 ? today : tomorrow) ? " avant midi" : "") : "Demain : repos" } };
   }
 
   // ② Pas : le compteur du jour (remplace Macadam)

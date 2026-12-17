@@ -731,3 +731,19 @@ test("13/12 : un jour prévu (routine lun · mar · jeu · sam ou date posée) r
   state.data.logs = [{ date: "2026-12-15", sessions: ["s2"] }];
   assert.deepEqual(scheduledReminders(state, { date: "2026-12-16", minute: 12 * 60 }), [], "jour non prévu, séance la veille : rien");
 });
+
+test("17/12 : salle fermée à 14 h le 24 et le 31 → notif à 10 h, dernier rappel à midi, rien le soir ; les autres jours inchangés", () => {
+  const plan = { routine: { at: 1, from: "2026-12-14", days: [1, 2, 4, 6] }, early: { at: 2, days: { "2026-12-24": { by: "12:00", close: "14:00" }, "2026-12-25": { by: "12:00", close: "14:00" } } } };
+  const state = { data: { reminders: { enabled: true, hydrationEnabled: false, workoutEnabled: true, workoutNoonTime: "12:00", workoutEveningTime: "18:00", sleepLogEnabled: false, bedtimeEnabled: false },
+    logs: [{ date: "2026-12-22", sessions: ["s1"] }], rank: { pauses: [] }, plan } };
+  const at = (date, h) => scheduledReminders(state, { date, minute: h * 60 });
+  assert.equal(needsHistory(state, { date: "2026-12-24", minute: 600 }), true, "le planning est bien téléchargé à 10 h");
+  assert.match(at("2026-12-24", 10)[0].title, /ferme à 14 h/);
+  assert.match(at("2026-12-24", 10)[0].body, /avant 12 h/);
+  assert.match(at("2026-12-24", 12)[0].title, /Dernier moment/);
+  assert.deepEqual(at("2026-12-24", 18), []);
+  assert.deepEqual(at("2026-12-22", 10), [], "jour normal : rien à 10 h");
+  assert.deepEqual(at("2026-12-25", 10), [], "pas prévu : rien");
+  state.data.logs.push({ date: "2026-12-24", sessions: ["s2"] });
+  assert.deepEqual(at("2026-12-24", 10), [], "séance déjà faite tôt le matin : silence");
+});

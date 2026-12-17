@@ -16,6 +16,8 @@ function init(){
   try{ purgeTest1216(); }catch(e){ console.warn('[MASSUP] purgeTest1216:',e); }
   try{ skinSeed1217(); }catch(e){ console.warn('[MASSUP] skinSeed1217:',e); }
   try{ skinDates1217(); }catch(e){ console.warn('[MASSUP] skinDates1217:',e); }
+  try{ planEarlySeed1217(); }catch(e){ console.warn('[MASSUP] planEarlySeed1217:',e); }
+  try{ cordeReset1217(); }catch(e){ console.warn('[MASSUP] cordeReset1217:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -1169,6 +1171,7 @@ function loadCount(key,liveX,g){
     .sort(function(a,b){ return b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||''); });
   var sessAt=[]; // séances (de la plus récente à la plus ancienne) qui ont des séries à cette charge
   logs.forEach(function(l){
+    if(recIsOut(key,l.id)) return;
     var ss=[], gR=null; l.live.exos.forEach(function(x){ if(x.key===key&&liveExoCounted(x)){ ss=ss.concat(setsAt(x)); if(x.gR!=null&&x.w===W) gR=lcSnapUp(lo,hi,x.gR); } });
     if(ss.length) sessAt.push({ss:ss,gR:gR});
   });
@@ -1526,6 +1529,7 @@ function dacTodayRender(){
     var durs=(DB.logs||[]).filter(function(l){ return l&&l.duration_min>20&&(l.sessions||[]).indexOf(st.sid)>=0; }).slice(-5).map(function(l){ return l.duration_min; });
     var dur=durs.length?Math.round(durs.reduce(function(a,b){ return a+b; },0)/durs.length/5)*5:0;
     sub=(s?s.sub:'')+(st.prep?' &#xB7; pr&#xE9;par&#xE9;e':mains?' &#xB7; '+mains+' exercices':'')+(dur?' &#xB7; ~'+dur+'&#xA0;min':'');
+    if(st.day&&planEarly(st.day)) sub=planEarlyTxt(st.day);
     btn='Commencer le LiveUp'; act='dacTodayGo(\''+st.sid+'\')';
   }
   box.className='dac-today-card'; box.setAttribute('data-t',st.k==='done'?'done':t); box.setAttribute('data-dmesh',st.k==='done'?'gold':t); box.removeAttribute('data-dm-on');
@@ -2195,6 +2199,14 @@ function planRoutineOn(d){ var r=planRoutine(); return !!r&&d>=(r.from||'')&&r.d
 function planOn(d){ var e=DB.plan&&DB.plan[d]; if(e) return !e.del; return planRoutineOn(d); }
 // Jour de course : prévu ET jour de course de la routine (mardi + samedi)
 function planRunDay(d){ var r=planRoutine(); return !!r&&planOn(d)&&d>=(r.from||'')&&(r.run||[]).indexOf(planWd(d))>=0; }
+// Salle qui ferme plus tôt ce jour-là (17/12, Adrien : le 24 et le 31/12 à 14 h → commencer avant midi). DB.plan.early = {at,days:{date:{by,close}}},
+// même fusion que la routine. Lu aussi par api/push-dispatch.js (notif à 10 h, rien le soir) et api/widget.js.
+function planEarly(d){ var e=DB.plan&&DB.plan.early, r=e&&!e.del&&e.days&&e.days[d]; return r&&r.close?r:null; }
+function planEarlyTxt(d){ var r=planEarly(d); return r?'La salle ferme à '+parseInt(r.close,10)+' h, commence avant '+(r.by==='12:00'?'midi':parseInt(r.by,10)+' h'):''; }
+function planEarlySeed1217(){
+  if(!DB.plan||!DB.plan.routine||DB.plan.early) return;
+  DB.plan.early={at:Date.UTC(2026,11,17,21),days:{'2026-12-24':{by:'12:00',close:'14:00'},'2026-12-31':{by:'12:00',close:'14:00'}}}; saveDB();
+}
 function planToggle(d){
   if(!DB.plan) DB.plan={};
   DB.plan[d]=planOn(d)?{del:1,at:Date.now()}:{at:Date.now()};
@@ -2235,6 +2247,31 @@ function weightsSeed1213(){
     arr.push({date:'2026-12-13',val:W[k]}); if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-13'; ch=true;
   });
   if(ch) saveDB();
+}
+// 17/12 (Adrien : « la corde je la fais super mal depuis le début, toutes les perfs au-dessus de 18 kg tu peux les supprimer, et la
+// séance d'aujourd'hui tu ne la comptes pas ») : ces séances sortent des records ET de l'historique de l'exo (recHidden, x:1), restent
+// dans les bilans et les notes ; « Remettre » dans la fiche les fait revenir. Charge de référence : 16 kg ; le palier à 20 kg quitte la courbe.
+// Une fois par appareil, et seulement quand la séance du 17/12 est arrivée (jamais sur une base vide).
+function cordeReset1217(){
+  var flag='massup_cordeReset1217', K='triceps_corde', day='1797536565064', at=1797541200000, n=0; try{ if(localStorage.getItem(flag)) return; }catch(e){}
+  if(!(DB.logs||[]).some(function(l){ return l&&String(l.id)===day; })) return;
+  if(!DB.recHidden) DB.recHidden={};
+  var R=DB.recHidden[K]||(DB.recHidden[K]={});
+  DB.logs.forEach(function(l){
+    if(!l||!l.live||!l.live.exos||l.date>'2026-12-17') return;
+    var out=l.live.exos.some(function(x){ return x&&x.key===K&&(x.sets||[]).length&&(String(l.id)===day||x.sets.some(function(s){ return Number(s.w!=null?s.w:x.w)>18; })); });
+    var c=R[String(l.id)]; if(out&&!(c&&(c.at||0)>at)){ R[String(l.id)]={h:1,x:1,at:at}; n++; }
+  });
+  var W=DB.weights&&DB.weights[K];
+  if(W&&W.length){
+    var last=W[W.length-1], keep=W.filter(function(a){ return !(a.val>18&&a.date<'2026-12-17'); });
+    if(!DB.deletedWeights) DB.deletedWeights={}; var D=DB.deletedWeights[K]||(DB.deletedWeights[K]=[]);
+    W.forEach(function(a){ if(keep.indexOf(a)<0&&D.indexOf(a.date)<0) D.push(a.date); });
+    if(last.date<'2026-12-17'){ keep.push({date:'2026-12-17',val:16}); if(DB.weightSetDate) DB.weightSetDate[K]='2026-12-17'; }
+    DB.weights[K]=keep;
+  }
+  saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
+  return n;
 }
 // 15/12 (Adrien) : collagène pris le lundi 14/12 → noté une seule fois (drapeau local), seulement si la semaine
 // n'a encore aucun collagène et si on est encore dans cette semaine. Le suivi démarre au 14/12 s'il n'avait pas de date.
@@ -2446,7 +2483,7 @@ function closeDayModal(){ document.getElementById('dayModal').classList.remove('
 // « Ajouter une séance » (ou Prévoir / Retirer pour un jour à venir) et « Geler des jours » replié, qui réutilise
 // addRankPause (champs cachés du panneau Mode gel). Aucune donnée nouvelle, aucune écriture hors des fonctions existantes.
 // ══════════════════════════════════════════════════
-var DAC_DAY={date:null,idx:0,der:false,del:false};
+var DAC_DAY={date:null,idx:-1,der:false,del:false}; // idx -1 = onglet Bilan du jour, 0… = une activité
 // Nom propre à cette fiche : app-4-liveup.js déclare aussi un « DAC_FEEL » (libellés seuls) qui écrasait celui-ci → étiquettes sans couleur (r2)
 var DAC_JF={facile:['#3FD68A','Facile',0],ok:['#B9BFCA','OK',1],dur:['#FFA43D','Dur',2],echec:['#F08AE0','À l’échec',3],tot:['#FF5C6C','À l’échec, trop tôt',3]};
 var DAC_TC={push:'var(--push)',pull:'var(--pull)',legs:'var(--legs)',maison:'var(--maison)',course:'var(--run)',seance:'#71FFB4'};
@@ -2565,29 +2602,46 @@ function dacDerouleHtml(l){
   });
   return h;
 }
-function dacDayNums(date){
+// ── Onglet Bilan du jour (17/12, Adrien : « un récap de chaque jour ») : activités avec leur note, puis nutrition, sommeil et pas ──
+function dacDayActHtml(l,i){
+  var cardio=l.sport==='course'||cardioOnlyLog(l), note=l.live&&!cardio?liveLogNote20(l):null, m=[], km=0, right='';
+  var ex=((l.live&&l.live.exos)||[]).filter(function(x){ return (x.sets||[]).length; });
+  if(l.sport==='course'&&l.run){ km=l.run.km||0; if(l.run.sec) m.push(Math.round(l.run.sec/60)+' min'); }
+  else if(cardio&&ex.length){ var mn=0; ex.forEach(function(x){ if(!x.cardio) return; var r=x.cardio.res||cardioCalc(x.cardio,getProfileBodyWeight()); km+=r.km||0; mn+=r.min||0; });
+    if(ex[0].cardio) m.push(cardioName(ex[0].cardio)); m.push(cardioFr(mn,1)+' min'); }
+  else { var mi=Math.round(l.duration_min||0), ns=ex.reduce(function(a,x){ return a+x.sets.length; },0);
+    if(mi) m.push(mi<60?mi+' min':Math.floor(mi/60)+' h '+String(mi%60).padStart(2,'0')); if(ex.length) m.push(ex.length+' exo'+(ex.length>1?'s':'')); if(ns) m.push(ns+' série'+(ns>1?'s':'')); }
+  if(note!=null) right='<span class="jb-note" style="color:'+dacNoteVar(note)+'">'+String(note).replace('.',',')+'<small>/20</small></span>';
+  else if(km) right='<span class="jb-note">'+String(Math.round(km*100)/100).replace('.',',')+'<small>km</small></span>';
+  return '<button type="button" class="jb-act" style="--c:'+DAC_TC[dacLogType(l)]+'" onclick="dacDayPick('+i+')"><i></i><span class="jb-n"><b>'+dacLogName(l)+'</b>'+(m.length?'<small>'+m.join(' · ')+'</small>':'')+'</span>'+right+dacIco('chev')+'</button>';
+}
+function dacDayStatsHtml(date){
   if(date>todayStr()) return '';
-  var c=[];
-  try{ var e=(typeof INTAKE!=='undefined'&&INTAKE.day)?INTAKE.day(date):null;
-    if(e){ c.push(['Kcal',dacNb(e.kcal)]); if(e.prot>0) c.push(['Protéines',dacNb(e.prot)+'<small>g</small>']); } }catch(err){}
-  try{ var st=stepsAt(date); if(st!=null&&st>0) c.push(['Pas',dacNb(st)]); }catch(err){}
-  try{ var sm=sleepMinutes((DB.sleepLog||{})[rankAddDays(date,-1)]); if(sm) c.push(['Sommeil',Math.floor(sm/60)+'<small>h</small>'+String(sm%60).padStart(2,'0')]); }catch(err){}
-  if(!c.length) return '';
-  var nut=c[0][0]==='Kcal'&&typeof INTAKE!=='undefined'&&INTAKE.open;
-  return '<'+(nut?'button type="button" onclick="closeDayModal();INTAKE.open(\''+date+'\')" aria-label="Voir la nutrition du jour"':'div')+' class="jt-grid" style="--n:'+c.length+'">'
-    +c.map(function(v){ return '<div><span class="jt-lab">'+v[0]+'</span><b>'+v[1]+'</b></div>'; }).join('')+(nut?'</button>':'</div>');
+  var h='', two=[], bar=function(v,g,c){ return '<span class="jb-bar"><i style="width:'+Math.max(0,Math.min(100,v/g*100)).toFixed(0)+'%;background:'+c+'"></i></span>'; };
+  var tile=function(go,cls,lbl,body,a){ return '<button type="button" class="jb-t'+cls+'" onclick="closeDayModal();'+go+'" aria-label="'+a+'"><span class="jb-l">'+lbl+'</span>'+body+'</button>'; };
+  try{ var e=typeof INTAKE!=='undefined'?INTAKE.day(date):null;
+    if(e){ var g=INTAKE.goalAt('kcal',date), C={prot:['Protéines','#4CC88A'],glu:['Glucides','#6FAEF0'],lip:['Lipides','#E89A4A']};
+      h+=tile('INTAKE.open(\''+date+'\')',' jb-t--w','Nutrition','<span class="jb-v">'+dacNb(e.kcal)+'<small>/ '+dacNb(g.goal)+' kcal</small></span>'+bar(e.kcal,g.goal,'#FF9F5A')
+        +'<span class="jb-mac">'+['prot','glu','lip'].map(function(k){ var q=INTAKE.goalAt(k,date), v=e[k]>0?e[k]:null;
+          return '<span><em>'+C[k][0]+'</em><b>'+(v==null?'—':dacNb(v)+'<small>/'+dacNb(q.goal)+' g</small>')+'</b>'+bar(v||0,q.goal,C[k][1])+'</span>'; }).join('')+'</span>','Voir la nutrition du jour'); } }catch(err){ console.warn('[MASSUP] bilan du jour, nutrition :',err); }
+  try{ var s=(DB.sleepLog||{})[rankAddDays(date,-1)], sm=sleepMinutes(s);
+    if(sm) two.push(['SLEEP.open()','Sommeil','<span class="jb-v">'+Math.floor(sm/60)+'<small>h</small>'+String(sm%60).padStart(2,'0')+'</span><span class="jb-s">'+s.bed.replace(':',' h ')+' → '+s.wake.replace(':',' h ')+'</span>','Voir le sommeil']); }catch(err){ console.warn('[MASSUP] bilan du jour, sommeil :',err); }
+  try{ var st=stepsAt(date);
+    if(st>0) two.push(['STEPS.open()','Pas','<span class="jb-v">'+dacNb(st)+'</span><span class="jb-s">objectif 7 000</span>'+bar(st,7000,'#2FE39B'),'Voir les pas']); }catch(err){ console.warn('[MASSUP] bilan du jour, pas :',err); }
+  two.forEach(function(q){ h+=tile(q[0],two.length<2?' jb-t--w':'',q[1],q[2],q[3]); });
+  return h?'<div class="jb-g">'+h+'</div>':'';
 }
 function dacShowDay(date){
-  if(DAC_DAY.date!==date) DAC_DAY={date:date,idx:0,der:false,del:false};
+  if(DAC_DAY.date!==date) DAC_DAY={date:date,idx:-1,der:false,del:false};
   var logs=DB.logs.filter(function(l){return l.date===date;}).sort(function(a,b){ return (a.time||'').localeCompare(b.time||''); });
-  if(DAC_DAY.idx>=logs.length) DAC_DAY.idx=0;
-  var l=logs[DAC_DAY.idx]||null, today=todayStr();
+  if(DAC_DAY.idx>=logs.length) DAC_DAY.idx=-1;
+  var l=logs[DAC_DAY.idx]||null, bil=!l&&logs.length>0, today=todayStr();
   var frozen=false; try{ frozen=rankInPause(date); }catch(e){}
   var planned=!logs.length&&!frozen&&date>=today&&planOn(date); // un jour gelé n'est plus « prévu » (comme au calendrier)
-  var t=l?dacLogType(l):'', col=l?DAC_TC[t]:planned?'#71FFB4':frozen?'#7FD3FF':'#8C8E98';
-  var head='<div class="jt-head"><div class="jt-day">'+dacLongDate(date)+'</div>', list='', foot='';
-  // Plusieurs activités le même jour (salle + cardio…) : un onglet chacune
-  if(logs.length>1) head+='<div class="jt-tabs" role="tablist">'+logs.map(function(x,i){
+  var t=l?dacLogType(l):'', main=bil?logs.find(function(x){ return x.sport!=='course'&&!cardioOnlyLog(x); })||logs[0]:null, col=l?DAC_TC[t]:main?DAC_TC[dacLogType(main)]:planned?'#71FFB4':frozen?'#7FD3FF':'#8C8E98';
+  var head='<div class="jt-head'+(logs.length?' jt-head--tabs':'')+'"><div class="jt-day">'+dacLongDate(date)+'</div>', list='', foot='';
+  // 17/12 (Adrien) : un onglet Bilan (le résumé du jour), puis un par activité
+  if(logs.length) head+='<div class="jt-tabs" role="tablist"><button type="button" role="tab" aria-selected="'+bil+'" class="jt-tb'+(bil?' on':'')+'" onclick="dacDayPick(-1)">Bilan</button>'+logs.map(function(x,i){
     return '<button type="button" role="tab" aria-selected="'+(i===DAC_DAY.idx)+'" class="'+(i===DAC_DAY.idx?'on':'')+'" style="--c:'+DAC_TC[dacLogType(x)]+'" onclick="dacDayPick('+i+')">'+dacLogName(x)+'</button>'; }).join('')+'</div>';
   if(l){
     var cardio=l.sport==='course'||cardioOnlyLog(l), hasLive=!!(l.live&&(l.live.exos||[]).length), note=l.live&&!cardio?liveLogNote20(l):null, meta=[];
@@ -2613,10 +2667,10 @@ function dacShowDay(date){
       :'<div class="jt-acts"><button type="button" onclick="closeDayModal();'+edit+'">'+dacIco('pencil')+'Modifier</button>'
         +(hasLive&&!cardio&&date===today?'<button type="button" onclick="asResumeLog(\''+id+'\')">'+dacIco('resume')+'Reprendre</button>':'')
         +'<button type="button" class="jt-del" onclick="dacDayAskDel(true)">'+dacIco('trash')+'Supprimer</button></div>';
-  } else {
+  } else if(!bil){
     var p=frozen?((DB.rank&&DB.rank.pauses)||[]).find(function(x){return x.start<=date&&date<=x.end;}):null;
     head+='<div class="jt-row"><span class="jt-name jt-name--mut">'+(planned?'Séance prévue':frozen?'Jour gelé':'Repos')+'</span></div>';
-    if(planned) head+='<div class="jt-meta">'+(planRunDay(date)?'Salle + course':'Salle')+(planRoutineOn(date)&&!(DB.plan&&DB.plan[date])?' · routine':'')+'</div>';
+    if(planned) head+='<div class="jt-meta">'+(planRunDay(date)?'Salle + course':'Salle')+(planRoutineOn(date)&&!(DB.plan&&DB.plan[date])?' · routine':'')+'</div>'+(planEarly(date)?'<div class="jt-early">'+planEarlyTxt(date)+'</div>':'');
     else if(p) head+='<div class="jt-meta">'+(p.type==='blessure'?'Blessure':'Vacances')+' · '+dacGelSpan(p)+'</div>';
     if(date>=today&&!frozen) foot='<div class="jt-acts"><button type="button" onclick="planToggle(\''+date+'\')">'+dacIco(planned?'x':'pin')+(planned?'Retirer la séance prévue':'Prévoir une séance')+'</button></div>';
   }
@@ -2624,19 +2678,20 @@ function dacShowDay(date){
   var zen='';
   if(dzDayDone(date)){ var dz=DB.dz[date], zl=[]; if(dz.stretch) zl.push('Étirements de séance'); if(dz.am) zl.push('routine du matin'); if(dz.pm) zl.push('routine du soir');
     zen='<div class="jt-zen">'+zl.join(' · ')+'</div>'; }
-  if(date<=today&&!DAC_DAY.del) foot+='<button type="button" class="jt-add" onclick="dacDayAdd(\''+date+'\')">'+dacIco('plus')+'Ajouter une séance</button>';
+  if(date<=today&&!l) foot+='<button type="button" class="jt-add" onclick="dacDayAdd(\''+date+'\')">'+dacIco('plus')+'Ajouter une séance</button>';
   var dm=document.querySelector('#dayModal .day-modal');
   dm.classList.add('dac-jt'); dm.style.setProperty('--c',col); dm.style.transform=''; dm.style.transition='';
   document.getElementById('dayModalTitle').innerHTML='<button type="button" class="jt-x" onclick="closeDayModal()" aria-label="Fermer"><i>'+dacIco('x')+'</i></button>';
-  document.getElementById('dayModalContent').innerHTML=head+list+dacDayNums(date)+zen+'<div class="jt-foot">'+foot+'</div>';
+  document.getElementById('dayModalContent').innerHTML=head+(l?list:'<div class="jt-list jb">'+logs.map(dacDayActHtml).join('')+dacDayStatsHtml(date)+zen+'</div>')+'<div class="jt-foot">'+foot+'</div>';
   dacSheetDrag();
+  document.getElementById('dayModal').classList.toggle('jt-top',logs.length>0); // les onglets restent à la même place d'un onglet à l'autre
   document.getElementById('dayModal').classList.add('open');
 }
 function dacGelSpan(p){ return p.start===p.end?'le '+dacShortDate(p.start):'du '+dacShortDate(p.start)+' au '+dacShortDate(p.end); }
 function dacDayDer(){ DAC_DAY.der=!DAC_DAY.der; DAC_DAY.del=false; dacShowDay(DAC_DAY.date); }
 function dacDayPick(i){ DAC_DAY.idx=i; DAC_DAY.der=false; DAC_DAY.del=false; dacShowDay(DAC_DAY.date); }
 function dacDayAskDel(on){ DAC_DAY.del=on; dacShowDay(DAC_DAY.date); }
-function dacDayDel(id){ DAC_DAY={date:null,idx:0,der:false,del:false}; deleteLog(id); try{ renderFreqChart(); renderMuscleVolume(); dacWeightBox(); }catch(e){ console.warn('[MASSUP] suppression (rafraîchissement) :',e); } }
+function dacDayDel(id){ DAC_DAY={date:null,idx:-1,der:false,del:false}; deleteLog(id); try{ renderFreqChart(); renderMuscleVolume(); dacWeightBox(); }catch(e){ console.warn('[MASSUP] suppression (rafraîchissement) :',e); } }
 function dacDayAdd(date){ closeDayModal(); edOpen(null); if(typeof ED!=='undefined'&&ED){ ED.date=date; edRender(); } }
 // Le bilan relu prend la place de la séance en cours dans AS : on ne l'ouvre jamais par-dessus une séance pas encore enregistrée
 function dacDayReport(id){
@@ -2690,6 +2745,7 @@ function exoHistory(key){
     l.live.exos.forEach(function(x){ if(x.key===key&&(x.sets||[]).length&&!x.cardio) rows.push({d:l.date,t:l.time||'',id:l.id,w:x.w!=null?x.w:x.weight,sets:x.sets}); }); });
   rows.sort(function(a,b){ return (b.d+b.t).localeCompare(a.d+a.t); });
   var first=rows.length?rows[rows.length-1].d:'9999';
+  rows=rows.filter(function(r){ return !recIsOut(key,r.id); }); // séances mal exécutées écartées par Adrien (17/12)
   return {rows:rows,old:(DB.weights[key]||[]).filter(function(a){ return a&&a.date&&!isNaN(a.val)&&a.date<first; }).slice().reverse()};
 }
 var EXO_HIST_N=5;

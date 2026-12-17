@@ -199,7 +199,7 @@ function nxTargets(prev,lo,hi){
 // Exécutions passées de l'exo (avant la séance en cours), la plus récente d'abord
 function nxHistory(key,n,before){
   var cur=[String(AS&&AS.savedLogId),String(AS&&AS.resumeLogId)], out=[];
-  (DB.logs||[]).filter(function(l){ return l.live&&l.live.exos&&l.date&&l.date<=before&&cur.indexOf(String(l.id))<0; })
+  (DB.logs||[]).filter(function(l){ return l.live&&l.live.exos&&l.date&&l.date<=before&&cur.indexOf(String(l.id))<0&&!recIsOut(key,l.id); })
     .sort(function(a,b){ return b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||''); })
     .forEach(function(l){ l.live.exos.forEach(function(x){ if(x.key===key&&liveExoCounted(x)){ var o=nxSetsOf(x,n); out.push(o?{date:l.date,w:o.w,reps:o.reps,feels:o.feels}:{date:l.date,w:null}); } }); });
   return out;
@@ -789,7 +789,7 @@ function dacBestRec(x){
 function dacLastSet(x,setNo){
   try{
     var cur=[String(AS.savedLogId),String(AS.resumeLogId)], before=asSessionDate(), out=null;
-    (DB.logs||[]).filter(function(l){ return l.live&&l.live.exos&&l.date&&l.date<=before&&cur.indexOf(String(l.id))<0; })
+    (DB.logs||[]).filter(function(l){ return l.live&&l.live.exos&&l.date&&l.date<=before&&cur.indexOf(String(l.id))<0&&!recIsOut(x.key,l.id); })
       .sort(function(a,b){ return b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||''); })
       .some(function(l){ return l.live.exos.some(function(e){
         if(e.key!==x.key||!liveExoCounted(e)) return false;

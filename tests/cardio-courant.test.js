@@ -133,3 +133,17 @@ test("historique d'un exo : toutes les séances avec leurs séries, puis les cha
   assert.deepEqual(h.rows.map((r) => [r.d, r.w, r.sets.length]), [["2026-12-13", 18, 3], ["2026-08-20", 20, 2]]);
   assert.deepEqual(h.old.map((a) => a.val), [14]);
 });
+
+test("17/12 corde : > 18 kg et séance du jour hors records et historique, référence 16 kg, bilans et notes intacts, rien sur une base vide", () => {
+  const run = load();
+  const L = (id, date, w) => ({ id, date, time: "18:00", live: { note20: 18, exos: [{ key: "triceps_corde", w: w[w.length - 1], n: 4, status: "done", sets: w.map((v) => ({ reps: 12, feel: "dur", w: v })) }] } });
+  assert.equal(run("(function(){DB.logs=[];return cordeReset1217()||null;})()"), null);
+  const logs = [L("1", "2026-08-10", [22, 24]), L("2", "2026-09-18", [18, 20]), L("3", "2026-12-07", [18, 18, 18, 18]), L("1797536565064", "2026-12-17", [18, 18])];
+  const r = run("(function(){DB.logs=__l;DB.weights.triceps_corde=[{date:'2026-04-04',val:16},{date:'2026-10-01',val:20},{date:'2026-11-16',val:18}];DB.recHidden={triceps_corde:{'1':{h:1,at:5}}};DB.deletedWeights={};"
+    + "var n=cordeReset1217(), again=cordeReset1217()||null;return {n:n,again:again,hist:exoHistory('triceps_corde').rows.map(function(x){return x.id;}),top:recTop('triceps_corde').map(function(x){return x.id;}),"
+    + "w:DB.weights.triceps_corde,del:DB.deletedWeights.triceps_corde,cur:getCurrentWeight('triceps_corde'),logs:DB.logs.length,note:DB.logs[3].live.note20,nx:nxHistory('triceps_corde',4,'2026-12-31').length};})()", { __l: logs });
+  assert.equal(r.n, 3); assert.equal(r.again, null);
+  assert.deepEqual(r.hist, ["3"]); assert.deepEqual(r.top, ["3"]);
+  assert.deepEqual(r.w.map((a) => a.val), [16, 18, 16]); assert.deepEqual(r.del, ["2026-10-01"]);
+  assert.equal(r.cur, 16); assert.equal(r.logs, 4); assert.equal(r.note, 18); assert.equal(r.nx, 1);
+});
