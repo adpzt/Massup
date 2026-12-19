@@ -738,7 +738,8 @@ function asRenderReport(){
       var _inf=findExoIndex(x.key);
       var isAbdo=!!(_inf&&_inf.exo&&_inf.exo.cat==='abdo');
       // Exos abdo : badge et carte en violet OTHERS, jamais en vert (06/08, demande Adrien)
-      var badge=(side&&!counted)
+      var badge=(x.cardio||exoIsCardio(x.key))?'<span class="as-rep-score s-mid" style="font-size:.62rem;">hors note</span>'
+        :(side&&!counted)
         ?'<span class="as-rep-score '+(isAbdo?'s-abdo':'s-mid')+'" style="font-size:.62rem;">'+(isAbdo?'&#x1F525;':'&#x2B50;')+' tent&#xE9;</span>'
         :'<span class="as-rep-score s-'+(sc>=4?'good':sc>=2.5?'mid':'bad')+'">'+String(sc).replace('.',',')+'<small>/5</small></span>';
       // 01/11 (Adrien : « je regarde le nom, ma perf et la note — tout le texte en dessous, c'est un enfer ») :

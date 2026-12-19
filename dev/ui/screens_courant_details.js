@@ -22,6 +22,7 @@ module.exports = [
   ['c_intake_day_gen', [DA, D2]],
   ['c_intake_day_prot', [DA, D2, "INTAKE._metric('prot')"]],
   ['c_intake_manual', [DA, 'INTAKE.open()', 'INTAKE.manual()']],
+  ['c_intake_manual_repl', [DA, 'INTAKE.open()', "INTAKE.manual(null,'repl')"]],
   ['c_note', [DA, "BILAN.note(rankAddDays(rankMonday(todayStr()),-7))"], { scroll: '#blScreen' }],
   ['c_note_cur', [DA, "BILAN.note(rankMonday(todayStr()))"], { scroll: '#blScreen' }],
 ];

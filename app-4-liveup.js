@@ -1447,13 +1447,14 @@ function asRenderEndC(){
 
 // ── Bilan, slides 2 et suivantes (appelées par asRenderReport, app-5) ──
 function dacRepPlain(ic,title,sum,more){ return '<div class="dac-fin dac-plain"><span class="ic dac-rise">'+dacI(ic)+'</span><div class="dac-name">'+title+'</div><div class="dac-fin-s">'+sum+'</div>'+(more||'')+'</div>'; }
+// 19/12 (Adrien : 5 min de marche en fin de séance → « 2,5/5 » au bilan) : le cardio ne se note jamais, ni /20 ni /5 → « hors note »
 function dacRepNotesHtml(disp){
   var h='<div class="dac-name dac-rise">Exo par exo</div><div class="dac-grp dac-rn">';
   AS.reportExos.forEach(function(r,i){
     var x=disp[i]; if(!x) return;
     var side=liveExoSide(x), tried=side&&!liveExoCounted(x), sc=asScoreExo(x), ls=(r.lines||[]).map(dacNoEmo).filter(Boolean);
     h+='<div class="dac-re as-rep-exo compact"'+(ls.length?' role="button" tabindex="0" onclick="this.classList.toggle(\'open\')"':'')+'><div class="tp"><span class="n">'+dacN(r)+(side?'<em>bonus</em>':'')+'</span>'
-      +(tried?'<span class="dac-nt dim">tent&#xE9;</span>':'<span class="dac-nt s-'+(sc>=4?'good':sc>=2.5?'mid':'bad')+'">'+String(sc).replace('.',',')+'<small>/5</small></span>')+'</div>'
+      +(tried?'<span class="dac-nt dim">tent&#xE9;</span>':(x.cardio||exoIsCardio(x.key))?'<span class="dac-nt dim">hors note</span>':'<span class="dac-nt s-'+(sc>=4?'good':sc>=2.5?'mid':'bad')+'">'+String(sc).replace('.',',')+'<small>/5</small></span>')+'</div>'
       +'<div class="bt">'+((x.sets||[]).length?dacSets(x):'<span class="dac-sets"><span class="w">aucune s&#xE9;rie</span></span>')+(ls.length?dacI('chev'):'')+'</div>'
       +(ls.length?'<div class="ls">'+ls.map(function(l){ return '<p>'+l+'</p>'; }).join('')+'</div>':'')+'</div>';
   });

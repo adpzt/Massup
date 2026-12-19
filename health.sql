@@ -93,7 +93,8 @@ begin
   if p_d is null or p_d > current_date + 1 or p_d < date '2020-01-01' then raise exception 'date invalide'; end if;
   for r in select * from jsonb_array_elements(coalesce(p_rows, '[]'::jsonb)) loop
     kk := lower(coalesce(r->>'k', ''));
-    if kk not in ('nu_m_kcal','nu_m_glu','nu_m_prot','nu_m_lip') then continue; end if;
+    -- 19/12 : + nu_a_* = « repas en plus », qui s'AJOUTE aux totaux Yazio du jour
+    if kk !~ '^nu_[ma]_(kcal|glu|prot|lip)$' then continue; end if;
     vv := nullif(replace(regexp_replace(coalesce(r->>'v', ''), '[^0-9,.]', '', 'g'), ',', '.'), '')::numeric;
     if vv is null or vv < 0 or vv > 20000 then continue; end if;
     insert into public.health_days (user_id, d, k, v, updated_at)

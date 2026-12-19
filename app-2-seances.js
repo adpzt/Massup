@@ -20,6 +20,7 @@ function init(){
   try{ weightsSeed1217(); }catch(e){ console.warn('[MASSUP] weightsSeed1217:',e); }
   try{ weightsSeed1217b(); }catch(e){ console.warn('[MASSUP] weightsSeed1217b:',e); }
   try{ cordeReset1217(); }catch(e){ console.warn('[MASSUP] cordeReset1217:',e); }
+  try{ facePull22Hide1219(); }catch(e){ console.warn('[MASSUP] facePull22Hide1219:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -2147,7 +2148,9 @@ function liveLogDetailHtml(l){
     var infA=findExoIndex(x.key);
     var isAbdo=!!(infA&&infA.exo&&infA.exo.cat==='abdo');
     var right='';
-    if(side&&!counted){
+    if(x.cardio||exoIsCardio(x.key)){
+      right='<span class="dld-tag" style="color:var(--mut)">cardio · hors note</span>';
+    } else if(side&&!counted){
       right='<span class="dld-tag" style="color:'+(isAbdo?'#9B8CFF':'var(--yellow)')+'">'+(isAbdo?'🔥':'⭐')+' bonus · '+sets.length+' série'+(sets.length>1?'s':'')+'</span>';
     } else {
       // la note /5 garde ses couleurs de score pour TOUS les exos (retour Adrien 06/08)
@@ -2273,6 +2276,22 @@ function cordeReset1217(){
     DB.weights[K]=keep;
   }
   saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
+  return n;
+}
+// 19/12 (Adrien : « 18 kg c'est bien… tu peux retirer de la liste des records ceux à 22 kg, je devais mal les faire ») :
+// toute séance de face pull avec une série ≥ 22 kg sort des RECORDS seulement (h:1, sans x : reste dans l'historique de l'exo,
+// les bilans et les notes) ; « Remettre » dans la fiche la fait revenir et n'est jamais écrasé. Une fois par appareil, base non vide.
+function facePull22Hide1219(){
+  var flag='massup_facePull22Hide1219', K='face_pull', at=1797706800000, n=0; try{ if(localStorage.getItem(flag)) return; }catch(e){}
+  if(!(DB.logs||[]).some(function(l){ return l&&l.date>='2026-12-15'&&l.live&&(l.live.exos||[]).some(function(x){ return x&&x.key===K; }); })) return;
+  if(!DB.recHidden) DB.recHidden={};
+  var R=DB.recHidden[K]||(DB.recHidden[K]={});
+  DB.logs.forEach(function(l){
+    if(!l||!l.live||!l.live.exos||l.date>'2026-12-19') return;
+    var out=l.live.exos.some(function(x){ return x&&x.key===K&&(x.sets||[]).some(function(s){ return Number(s.w!=null?s.w:x.w)>=22; }); });
+    var c=R[String(l.id)]; if(out&&!(c&&(c.at||0)>at)&&!(c&&c.h)){ R[String(l.id)]={h:1,at:at}; n++; }
+  });
+  if(n) saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
   return n;
 }
 // 17/12 (Adrien) : barre triceps en principal à 18 kg ; face pull à 18 kg en 15-20 reps (22 kg « passaient » mais mal exécutés).
@@ -2706,8 +2725,20 @@ function dacShowDay(date){
   document.getElementById('dayModalTitle').innerHTML='<button type="button" class="jt-x" onclick="closeDayModal()" aria-label="Fermer"><i>'+dacIco('x')+'</i></button>';
   document.getElementById('dayModalContent').innerHTML=head+(l?list:'<div class="jt-list jb">'+logs.map(dacDayActHtml).join('')+dacDayStatsHtml(date)+zen+'</div>')+'<div class="jt-foot">'+foot+'</div>';
   dacSheetDrag();
-  document.getElementById('dayModal').classList.toggle('jt-top',logs.length>0); // les onglets restent à la même place d'un onglet à l'autre
+  // 19/12 (Adrien : « la card est grave haute, pas centrée ») : la fiche est CENTRÉE ; pour que les onglets ne bougent pas
+  // d'un onglet à l'autre, elle prend à l'ouverture la hauteur de son onglet le plus haut (mesurée une fois par jour ouvert).
+  document.getElementById('dayModal').classList.remove('jt-top');
+  if(logs.length&&!DAC_DAY.meas&&DAC_DAY.hFor!==date+'|'+logs.length) return dacDayFixH(date,logs.length);
+  dm.style.minHeight=logs.length&&DAC_DAY.minH>0?Math.ceil(DAC_DAY.minH)+'px':'';
   document.getElementById('dayModal').classList.add('open');
+}
+function dacDayFixH(date,n){
+  var dm=document.querySelector('#dayModal .day-modal'), k={idx:DAC_DAY.idx,der:DAC_DAY.der,del:DAC_DAY.del}, h=0;
+  DAC_DAY.meas=true; dm.style.minHeight='';
+  try{ for(var i=-1;i<n;i++){ DAC_DAY.idx=i; DAC_DAY.der=false; DAC_DAY.del=false; dacShowDay(date); h=Math.max(h,dm.offsetHeight); } }
+  catch(e){ console.warn('[MASSUP] hauteur de la fiche du jour :',e); }
+  DAC_DAY.meas=false; DAC_DAY.idx=k.idx; DAC_DAY.der=k.der; DAC_DAY.del=k.del; DAC_DAY.hFor=date+'|'+n; DAC_DAY.minH=h;
+  dacShowDay(date);
 }
 function dacGelSpan(p){ return p.start===p.end?'le '+dacShortDate(p.start):'du '+dacShortDate(p.start)+' au '+dacShortDate(p.end); }
 function dacDayDer(){ DAC_DAY.der=!DAC_DAY.der; DAC_DAY.del=false; dacShowDay(DAC_DAY.date); }

@@ -19,6 +19,12 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-19',t:'Repas en plus, cardio hors note (19 décembre)',items:[
+      ['🍽️','Nutrition › « Ajouter un repas pas noté » : un repas oublié dans Yazio s’ajoute à ce que Yazio envoie, au lieu de le remplacer. « Toute la journée » reste possible.'],
+      ['🏃','Cardio : plus jamais de note /5 au bilan, même 5 minutes en fin de séance. Il affiche « hors note ».'],
+      ['📅','Fiche du jour au centre de l’écran ; les onglets ne bougent pas quand tu passes de l’un à l’autre.'],
+      ['💪','Face pull : les séances à 22 kg sortent des records (elles restent dans l’historique). Curl incliné : banc à 45°. Tirage vertical : triangle ou barre, au choix.']
+    ]},
     {id:'2026-12-17j',t:'Ce que tu as noté aujourd’hui (17 décembre)',items:[
       ['🔵','Objectifs : un chiffre en bleu = noté 1 fois aujourd’hui, en violet = 2 fois ou plus. Remis à zéro à 5 h du matin.'],
       ['💪','Charges : pec deck 49 kg en 12 à 15 reps, rowing appui 45, rowing unilatéral 28, shrugs 24.']
