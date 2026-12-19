@@ -1669,7 +1669,7 @@ function asOtherSport(){ asCancelSetup(); if(typeof SPORT!=='undefined') SPORT.o
 // Les autres jours : celle du mercredi. Le choix reste modifiable (les autres exos de la routine se cochent à la main).
 // 19/12 (soir) : ses semaines (14/12 : triceps 7,5 séries, biceps 21,5) → la maison complète le TRICEPS (kickback léger, coude),
 // pas les biceps ; épaules latérales à chaque fois ; mollets et abdos/gainage (abdo obligatoire en salle dès le 15/02).
-var SM_DAY={3:{n:'Épaules + triceps',k:['m_elev_lat','m_kickback','m_releves']},5:{n:'Épaules + mollets',k:['m_elev_lat','m_oiseau','m_mollets']},
+var SM_DAY={3:{n:'Épaules + triceps',k:['m_elev_lat','m_kickback','m_releves']},5:{n:'Épaules + pecs',k:['m_elev_lat','pompes','m_mollets']}, // 19/12 : pompes mains sur les haltères (à plat = poignet) ; pas le dimanche, veille du PUSH
   0:{n:'Épaules + triceps',k:['m_elev_lat','m_kickback','gainage']}};
 function smDayPreset(d){ var wd=new Date((d||todayStr())+'T12:00:00').getDay(); return SM_DAY[wd]||SM_DAY[3]; }
 function asChooseSeance(sid){
