@@ -1667,8 +1667,10 @@ function asManualEntry(){ asCancelSetup(); edOpen(null); }
 function asOtherSport(){ asCancelSetup(); if(typeof SPORT!=='undefined') SPORT.open(); }
 // Mini-routines maison (19/12, Adrien) : mercredi, vendredi, dimanche — 3 exos, 2 séries chacun, ~10-15 min, rien qui fait suer.
 // Les autres jours : celle du mercredi. Le choix reste modifiable (les autres exos de la routine se cochent à la main).
-var SM_DAY={3:{n:'Épaules + abdos',k:['m_elev_lat','m_oiseau','m_releves']},5:{n:'Épaules + bras',k:['m_elev_lat','m_marteau_1b','m_mollets']},
-  0:{n:'Épaules + gainage',k:['m_elev_lat','m_oiseau','gainage']}};
+// 19/12 (soir) : ses semaines (14/12 : triceps 7,5 séries, biceps 21,5) → la maison complète le TRICEPS (kickback léger, coude),
+// pas les biceps ; épaules latérales à chaque fois ; mollets et abdos/gainage (abdo obligatoire en salle dès le 15/02).
+var SM_DAY={3:{n:'Épaules + triceps',k:['m_elev_lat','m_kickback','m_releves']},5:{n:'Épaules + mollets',k:['m_elev_lat','m_oiseau','m_mollets']},
+  0:{n:'Épaules + triceps',k:['m_elev_lat','m_kickback','gainage']}};
 function smDayPreset(d){ var wd=new Date((d||todayStr())+'T12:00:00').getDay(); return SM_DAY[wd]||SM_DAY[3]; }
 function asChooseSeance(sid){
   if(AS.sel.sid!==sid){ AS.sel.sid=sid; AS.sel.chosen={}; AS.sel.legsMain=null;
@@ -3810,7 +3812,7 @@ var FS_FEEL_Q={
 // ① échec AVANT la dernière série (affiché en rouge / violet) : S2 = 0,7 · autre série intermédiaire = 0,85 (avant : 1) ;
 // ② dernière série à l'échec SOUS la fourchette (à 2 reps près) : 0,85 (avant : 1) ; ③ 2 échecs ou plus avant la
 // dernière série = charge trop lourde → 3,5/5 max ; ④ /20 : 18+ seulement si aucun exo noté sous 4, 16+ si aucun sous 3.
-var QV=6, QV_FROM='2026-12-21'; // dès une semaine neuve : jamais deux barèmes dans la même note de semaine
+var QV=6, QV_FROM='2026-12-20'; // 19/12 : toutes les séances depuis le 28/10 re-notées en v6 (noteRegradeV6, app-7), donc pas de mélange de barèmes // dès une semaine neuve : jamais deux barèmes dans la même note de semaine
 function asSetQualityV4(x,s,setNo){
   var g=fsGoal(x,setNo)||'echec';
   var fq=(FS_FEEL_Q[g]&&FS_FEEL_Q[g][s.feel]!=null)?FS_FEEL_Q[g][s.feel]:0.8;
@@ -4009,6 +4011,23 @@ function fsAnalyze(out,x,c){
   // qui tient aussi le haut ne bloque pas la hausse (01/11, chest press 50·50·50·55×10) et une séance
   // volontairement sous la référence qui tient tout remonte d'un cran (01/11, incliné 4×10 à 22 kg).
   var base=(c.isKg&&ws.length)?(inv?Math.max.apply(null,ws):Math.min.apply(null,ws)):ref;
+  // 19/12 (audit de ses bilans 28/10 → 19/12) : ① la hausse exige qu'AUCUNE série avant la dernière ne soit à l'échec (élévation
+  // 8 → 10 proposée le 13/12 avec S3 et S4 à l'échec) ; un cran de plus de 15 % (8 → 10 kg) demande 2 reps au-dessus du haut.
+  // ② la baisse n'était proposée que sur un échec en S1 : pec deck 54, marteau 12, tirage 60… jamais baissés. Désormais : 2 séries à
+  // l'échec avant la dernière, ou 2 séries sous le bas, à la charge de référence → avertissement ; 2e séance de suite → un cran en dessous
+  // (pas un jour « énergie » / « malade » déclaré).
+  var preFails=sets.slice(0,n-1).filter(function(s){ return s.feel==='echec'; }).length;
+  var bigStepWait=c.isKg&&!inv&&base>0&&step/base>0.15&&!sets.every(function(s){ return s.reps>=hi+2; });
+  var underN=sets.filter(function(s){ return s.reps<lo; }).length;
+  var atRef=c.isKg&&ref>0&&ws.every(function(w){ return inv?w<=ref:w>=ref; });
+  var heavy=!x.pain&&atRef&&!s1Fail&&(preFails>=2||underN>=2);
+  var heavyWhy=preFails>=2?preFails+' s&#xE9;ries &#xE0; l\'&#xE9;chec avant la derni&#xE8;re':underN+' s&#xE9;ries sous '+lo+' reps';
+  var heavyAgain=false, dayOff=false;
+  if(heavy){
+    try{ var ctxD=AS&&AS.end&&AS.end.context; dayOff=ctxD==='energie'||ctxD==='malade'; }catch(e){}
+    try{ var pv=nxHistory(x.key,n,asSessionDate()).filter(function(p){ return p.w!=null; })[0];
+      heavyAgain=!!(pv&&pv.w===ws[0]&&(pv.feels.slice(0,n-1).filter(function(f){ return f==='echec'; }).length>=1||pv.reps.some(function(r){ return r<lo; }))); }catch(e){}
+  }
   if(s1Fail&&s1.reps<lo){
     out.tone='down';
     var msg='&#x1F4A5; S&#xE9;rie 1 &#xE0; l\'&#xE9;chec sous '+lo+' reps = charge trop lourde.';
@@ -4018,7 +4037,7 @@ function fsAnalyze(out,x,c){
       else { out.suggest=-1; out.suggestTo=inv?ref+step:Math.max(0,ref-step); msg+=' Prochaine fois&#x202F;: <strong>'+wTxt(out.suggestTo)+'</strong>.'; }
     }
     out.lines.push(msg+' Note plafonn&#xE9;e &#xE0; 4/5.');
-  } else if(c.fullSets&&!belowTop&&!block){
+  } else if(c.fullSets&&!belowTop&&!preFails&&!bigStepWait){
     out.tone='up';
     var nxt=(c.isKg&&base>0)?(inv?Math.max(0,base-step):base+step):null;
     var beyondRef=nxt!=null&&ref>0&&(inv?nxt<ref:nxt>ref);
@@ -4026,9 +4045,17 @@ function fsAnalyze(out,x,c){
     out.lines.push('&#x1F680; Toutes les s&#xE9;ries &#xE0; '+hi+'+ &#xE0; '+wTxt(base)+(sameW?'':' (ou plus)')+' sans &#xE9;chec en S1'+(n>=3?'-S2':'')+'&#x202F;: la charge monte'
       +(nxt==null?'.':beyondRef?' &#x2192; <strong>'+wTxt(nxt)+'</strong> la prochaine fois (on repart vers '+lo+' reps).'
         :' &#x2192; <strong>'+wTxt(nxt)+'</strong> la prochaine fois'+(nxt===ref?' (ta r&#xE9;f&#xE9;rence)':' (ta r&#xE9;f&#xE9;rence reste '+wTxt(ref)+')')+'.'));
-  } else if(c.fullSets&&!belowTop&&block){
+  } else if(c.fullSets&&!belowTop&&bigStepWait&&!preFails){
     out.tone='good';
-    out.lines.push('&#x1F3AF; Haut de fourchette partout, mais &#xE9;chec en S1'+(n>=3?' ou S2':'')+' &#x2192; pas encore pr&#xEA;t&#x202F;: on garde '+wTxt(ref)+'. La hausse viendra quand S1 finira &#xE0; OK et S2 &#xE0; DUR.');
+    out.lines.push('&#x1F3AF; Haut de fourchette partout, mais le cran suivant est gros (+'+Math.round(step/base*100)+' %)&#x202F;: vise '+(hi+2)+' reps partout &#xE0; '+wTxt(base)+' avant de monter.');
+  } else if(c.fullSets&&!belowTop&&preFails){
+    out.tone='good';
+    out.lines.push('&#x1F3AF; Haut de fourchette partout, mais '+preFails+' &#xE9;chec'+(preFails>1?'s':'')+' avant la derni&#xE8;re s&#xE9;rie &#x2192; pas encore pr&#xEA;t&#x202F;: on garde '+wTxt(ref)+'. La hausse viendra quand seule la derni&#xE8;re s&#xE9;rie finira &#xE0; l\'&#xE9;chec.');
+  } else if(heavy){
+    if(heavyAgain&&!dayOff){
+      out.tone='down'; out.suggest=-1; out.suggestTo=inv?ref+step:Math.max(0,ref-step);
+      out.lines.push('&#x1F4C9; 2e s&#xE9;ance de suite '+heavyWhy+' &#xE0; '+wTxt(ws[0])+'&#x202F;: trop lourd pour '+lo+'-'+hi+' reps. Prochaine fois&#x202F;: <strong>'+wTxt(out.suggestTo)+'</strong>, tu remonteras par les reps.');
+    } else out.lines.push('&#x26A0;&#xFE0F; '+heavyWhy.charAt(0).toUpperCase()+heavyWhy.slice(1)+(dayOff?'&#x202F;: jour sans, on garde la charge.':'&#x202F;: si &#xE7;a se r&#xE9;p&#xE8;te la prochaine fois, on baisse d\'un cran.'));
   } else if(under){
     out.tone='mid';
     out.lines.push('&#x1F4C9; '+under+' s&#xE9;rie'+(under>1?'s':'')+' sous '+lo+' reps &#x2192; m&#xEA;me charge la prochaine fois.');

@@ -66,3 +66,21 @@ test("barème v6 : échec trop tôt payé, ancien barème intact sans qv", () =>
   assert.equal(Number(run("asScoreExoRaw(" + ok + ")")), 5);
   assert.equal(Number(run("asNote20From([" + ok + "," + mk(true) + "],null,'2026-12-21')")) <= 17, true);
 });
+
+// 19/12 : re-notation v6 des séances depuis le 28/10 (une seule fois, ancienne note gardée) + routine maison = 0,5 séance (dès le 21/12)
+test("noteRegradeV6 : re-note une fois, garde l'ancienne ; maison compte 0,5 au plus 1 séance", () => {
+  const run = load();
+  run("saveDB=function(){};DB.noteGrav={};DB.logs=[{id:5,date:'2026-12-17',sessions:['s1'],live:{note20:18,exos:[{key:'pecdeck',status:'done',main:true,n:4,reps:10,rHi:12,w0:54,w:54,unite:'kg',sets:[{w:54,reps:11,feel:'facile'},{w:54,reps:9,feel:'echec'},{w:54,reps:9,feel:'echec'},{w:54,reps:8,feel:'echec'}]}]}}];");
+  const r1 = JSON.parse(run("JSON.stringify(noteRegradeV6())"));
+  assert.equal(r1.seances, 1);
+  assert.equal(Number(run("DB.logs[0].live.note20V5")), 18);
+  assert.ok(Number(run("DB.logs[0].live.note20")) < 18);
+  assert.equal(JSON.parse(run("JSON.stringify(noteRegradeV6())")).seances, 0);
+  const sm = (id, d) => "{id:" + id + ",date:'" + d + "',sessions:['sm'],live:{exos:[{key:'m_elev_lat',sets:[{reps:15},{reps:15}]},{key:'m_kickback',sets:[{reps:15},{reps:15}]}]}}";
+  const salle = (id, d) => "{id:" + id + ",date:'" + d + "',sessions:['s1'],live:{note20:16,exos:[]}}";
+  run("todayStr=function(){return '2026-12-28';};noteWeekClosed=function(){return true;};noteCanGrave=function(){return false;};getWeekGoal=function(){return 4;};gelWeekGoal=function(){return 4;};");
+  run("DB.logs=[" + [salle(1, "2026-12-21"), salle(2, "2026-12-22"), salle(3, "2026-12-24"), sm(4, "2026-12-23"), sm(5, "2026-12-25")].join(",") + "];");
+  assert.equal(Number(run("bilanNoteWeekV5('2026-12-21').pil[0].c[0][2]")), 5, "3 salle + 2 maison = assiduité pleine");
+  run("DB.logs=[" + [salle(1, "2026-12-21"), salle(2, "2026-12-22"), sm(4, "2026-12-23"), sm(5, "2026-12-25"), sm(6, "2026-12-26"), sm(7, "2026-12-27")].join(",") + "];");
+  assert.ok(Number(run("bilanNoteWeekV5('2026-12-21').pil[0].c[0][2]")) < 5, "2 salle + 4 maison : 1 séance compensée au plus");
+});

@@ -91,7 +91,7 @@ var _radarChart=null;
 var RADAR_GROUPS=[
   {label:'Pecs',keys:['chestpress_v','pecdeck','dev_incline','dev_incline_smith','cable_fly','seated_dips','dips_assist','m_floor_press']},
   {label:'Épaules',keys:['elev_lat','shrug_halt','face_pull','shoulder_press','dev_militaire','m_elev_lat','m_oiseau']},
-  {label:'Triceps',keys:['triceps_corde','triceps_barre','m_triceps']},
+  {label:'Triceps',keys:['triceps_corde','triceps_barre','m_triceps','m_kickback']},
   {label:'Dos',keys:['tirage_vert','rowing_pb','rowing_uni','rowing_appui','tirage_pulldown','traction_assist','m_rowing']},
   {label:'Biceps',keys:['curl_marteau','curl_marteau_croise','curl_incline_neutre','curl_corde','curl_halt','curl_poulie','curl_incline','m_marteau','m_marteau_1b']},
   {label:'Jambes',keys:['leg_press','leg_ext','leg_curl','mollets','abduct','adduct','hip_thrust','m_rdl','m_fentes','m_mollets']},

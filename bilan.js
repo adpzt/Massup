@@ -19,6 +19,12 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-19c',t:'Notes recalculées, conseils corrigés, maison (19 décembre)',items:[
+      ['📏','Tes séances depuis le 28/10 sont re-notées avec le nouveau barème (en moyenne −1 à −2). Les notes de semaine gravées ne bougent que par la Qualité : 0 ou −0,5.'],
+      ['📉','Fin de séance : 2 échecs avant la dernière série (ou 2 séries sous la fourchette) deux séances de suite → l’app propose un cran en dessous. Plus de hausse si une série avant la dernière était à l’échec.'],
+      ['🏠','Les jours sans salle, la carte du jour propose la routine maison (facultative). Dès le 21/12, une routine maison = une demi-séance d’assiduité, au plus une séance compensée par semaine.'],
+      ['💪','Chest press : siège pour des poignées à mi-poitrine, poignet droit (conseils de l’exo).']
+    ]},
     {id:'2026-12-19b',t:'Note plus juste, routines maison (19 décembre)',items:[
       ['📏','Dès lundi 21/12 : un échec en série 2 ou une dernière série sous la fourchette coûtent des points, et 2 échecs avant la fin d’un exo le plafonnent à 3,5/5. 18/20 et plus seulement si aucun exo ne descend sous 4/5. Les notes déjà données ne changent pas.'],
       ['🎯','Fin de séance : « Même charge, plus de reps » donne l’objectif de chaque exo. Si tu dépasses le haut de la fourchette en fin d’exo, toutes les séries visent le haut.'],

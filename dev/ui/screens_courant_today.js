@@ -4,6 +4,8 @@ const GO="switchView('seances',document.querySelectorAll('.bni')[1])";
 const D="var T=todayStr();DB.plan={};DB.prepared=null;DB.logs=(DB.logs||[]).filter(function(l){return l.date<T});DB.logs.push({id:7001,date:rankAddDays(T,-2),time:'18:00',sessions:['s1'],duration_min:62});";
 const P="var w=planWd(T);";
 module.exports=[
+  // 19/12 : un mercredi sans salle → « Routine maison du jour » sous la carte
+  ['c_today_maison',[DA,"todayStr=function(){return '2026-12-23';};"+D+P+"DB.plan.routine={at:1,from:'2026-01-01',days:[(w+1)%7],run:[]};"+GO,"if(dacOn()&&!document.querySelector('#dacToday .dtc-home')) throw new Error('ECHEC ligne maison')"]],
   ['c_today_plan',[DA,D+P+"DB.plan.routine={at:1,from:'2026-01-01',days:[w],run:[w]};"+GO]],
   ['c_today_next',[DA,D+P+"DB.plan.routine={at:1,from:'2026-01-01',days:[(w+2)%7],run:[]};"+GO]],
   ['c_today_done',[DA,D+"DB.logs.push({id:7002,date:T,time:'18:30',sessions:['s2'],duration_min:58,live:{note20:17.5,exos:[]}});"+GO]],

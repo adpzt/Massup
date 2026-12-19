@@ -42,7 +42,7 @@ test("10-10-10-11 en 8-10 (OK · DUR · DUR · ÉCHEC) = 5/5, séance à 20, hau
   assert.equal(app.score(a), 5);
   assert.equal(app.note20([a, b]), 20);
   assert.deepEqual(app.analyze(a), { suggest: 1, to: 60 });
-  assert.deepEqual(app.analyze(b), { suggest: 1, to: 26 }); // échec en S3 : autorisé
+  assert.deepEqual(app.analyze(b), { suggest: 0, to: null }); // 19/12 : échec en S3 (avant la dernière) → plus de hausse (élévation 8 → 10 du 13/12)
 });
 
 test("8-8-8-11 ne suffit pas ; échec en S1 ou S2 = pas prêt de monter", () => {

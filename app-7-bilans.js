@@ -682,6 +682,34 @@ function noteFixDouble(){
   saveDB();
   return n;
 }
+// ── RE-NOTATION v6 du 19/12 (demande explicite d'Adrien : « depuis la première séance du système ok / dur / échec, mets à jour
+// toutes les notes en recalculant tout ») : chaque séance notée depuis le 28/10 passe au barème v6 (x.qv=6, voir asSetQualityV4) ;
+// l'ancienne note reste dans live.note20V5. Les notes de SEMAINE déjà gravées (26/10 → 07/12) gardent tout sauf la Qualité
+// (moyenne des /20 ÷ 4), recalculée → note de semaine ajustée, ancienne gardée dans notePrevV5 (q6=1). Une seule fois.
+var NOTE_V6_FROM='2026-10-28', MAISON_NOTE_FROM='2026-12-21';
+function noteRegradeV6(){
+  var n=0, w=0;
+  (DB.logs||[]).forEach(function(l){
+    if(!l||!l.live||!l.live.exos||l.live.note20==null||l.date<NOTE_V6_FROM||(l.sessions||[]).indexOf('sm')>=0) return;
+    var todo=l.live.exos.filter(function(x){ return x&&x.rHi&&x.qv==null&&!exoIsCardio(x.key); }); if(!todo.length) return;
+    todo.forEach(function(x){ x.qv=QV; });
+    var nv=asNote20From(l.live.exos,l.live.context||null,l.date);
+    if(l.live.note20V5==null) l.live.note20V5=l.live.note20;
+    l.live.note20=nv; n++;
+  });
+  Object.keys(DB.noteGrav||{}).forEach(function(ws){
+    var g=DB.noteGrav[ws]; if(!g||g.q6||g.v!==5||ws<'2026-10-26'||ws>'2026-12-13'||!noteGravValid(ws,g)||g.salleOff||!g.pil) return;
+    var we=rankAddDays(ws,6), notes=(DB.logs||[]).filter(function(l){ return l.date>=ws&&l.date<=we; }).map(liveLogNote20).filter(function(x){ return x!=null; });
+    var P=g.pil.find(function(p){ return p.k==='salle'; }), c=P&&P.c&&P.c[1]; if(!c||!notes.length){ g.q6=1; return; }
+    var avg=notes.reduce(function(a,b){ return a+b; },0)/notes.length, q=Math.round(Math.min(5,avg/4)*10)/10;
+    var raw0=g.pil.reduce(function(a,p){ return a+(p.p||0); },0), mal=(g.malus||[]).reduce(function(a,m){ return a+m.p; },0), mx=g.maxRaw||20;
+    var est0=Math.max(0,Math.min(20,Math.round((raw0*20/mx-mal)*2)/2)), est1=Math.max(0,Math.min(20,Math.round(((raw0-c[2]+q)*20/mx-mal)*2)/2));
+    g.notePrevV5=g.note; g.note=Math.max(0,Math.min(20,g.note+(est1-est0))); // l'écart du barème seul, appliqué à la note gravée
+    c[1]='moy. '+String(Math.round(avg*10)/10).replace('.',',')+'/20'; c[2]=q; P.p=Math.round(P.c.reduce(function(a,x){ return a+x[2]; },0)*10)/10; g.avg=avg; g.q6=1; w++;
+  });
+  if(n||w) saveDB();
+  return {seances:n,semaines:w};
+}
 function bilanNoteWeek(ws){
   var g=noteGravOf(ws);
   if(g) return g;
@@ -700,7 +728,11 @@ function bilanNoteWeekV5(ws){
   var logs=(DB.logs||[]).filter(function(l){ return l.date>=ws&&l.date<=we; });
   var ans=DB.rank&&DB.rank.weekly&&DB.rank.weekly[ws];
   // Salle /10
-  var v=weekValue(logs), goal=gelWeekGoal(ws), salleOn=goal>0; // 07/12 : semaine entièrement gelée → Salle hors note
+  var vS=weekValue(logs), goal=gelWeekGoal(ws), salleOn=goal>0; // 07/12 : semaine entièrement gelée → Salle hors note
+  // 19/12 (Adrien : « 3 séances + 2 routines maison = tous les points ; la maison vaut 0,5, mais je dois viser 4 séances à la salle »),
+  // dès la semaine du 21/12 : une routine maison faite (≥ 2 exos avec ≥ 2 séries) = 0,5 séance d'assiduité, au plus 1 séance compensée.
+  var home=ws>=MAISON_NOTE_FROM?logs.filter(function(l){ return (l.sessions||[]).indexOf('sm')>=0&&l.live&&(l.live.exos||[]).filter(function(x){ return (x.sets||[]).length>=2; }).length>=2; }).length:0;
+  var homeB=Math.min(1,0.5*home,Math.max(0,goal-vS)), v=vS+homeB;
   var pts=[[0,0],[goal-2,1],[goal-1,ws>=ASSID_SOFT_START?3.5:2.5],[goal,5]], pA=0;
   if(v>=goal) pA=5; else for(var i=1;i<pts.length;i++){ if(v<=pts[i][0]){ var a=pts[i-1],b=pts[i]; pA=v<=a[0]?a[1]:a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0]); break; } }
   pA=Math.max(0,pA);
@@ -740,14 +772,14 @@ function bilanNoteWeekV5(ws){
   var nf1=function(x){ return String(Math.round(x)).replace('.',','); };
   var creaLbl=!cw?'pas de donnée':'jauge '+(cw.done?'dim. ':'à ce jour ')+nf1(cw.noteSun)+' %';
   var pil=[
-    salleOn?{k:'salle',i:'🏋️',l:'Salle',m:10,c:[['Assiduité',fmtSeances(v)+'/'+goal+' séances',pA,5],['Qualité',avg!=null?'moy. '+String(r1(avg)).replace('.',',')+'/20':'pas de note',pQ,5]]}
+    salleOn?{k:'salle',i:'🏋️',l:'Salle',m:10,c:[['Assiduité',fmtSeances(vS)+(homeB?' + '+home+' maison':'')+'/'+goal+' séances',pA,5],['Qualité',avg!=null?'moy. '+String(r1(avg)).replace('.',',')+'/20':'pas de note',pQ,5]]}
       :{k:'salle',i:'❄️',l:'Salle · semaine gelée',m:0,off:1,c:[]},
     {k:'nut',i:'🍽️',l:'Nutrition',m:creaOn?5+(cw?2:0)+(shkOn?1:0):6,c:[[SZ&&SAISON.stab(we)?'Jours à l’objectif kcal':NZ.kcalHi!=null?'Jours dans le déficit ('+NZ.kcalLo.toLocaleString('fr-FR')+'-'+NZ.kcalHi.toLocaleString('fr-FR')+' kcal)':'Jours ≥ '+NZ.kcalLo.toLocaleString('fr-FR')+' kcal',kd+'/7',pK,3],['Jours ≥ '+NZ.protDay+' g de protéines',pd+'/7',pP,2]].concat(creaOn?(cw?[['Créatine',creaLbl,pC,2]]:[]).concat(shkOn?[['Shaker',shk+'/'+CREA.SHK_GOAL,pS,1]]:[]):[['Créatine',shk+'/7',pS,1]])},
     {k:'act',i:'👟',l:'Activité',m:stepMax+1+(runOn?1:0),c:[['Pas',sw&&sw.sum?Math.round(sw.sum).toLocaleString('fr-FR')+'/50 000':'non renseignés',pSteps||0,stepMax],['Nuits ≥ 7 h',nights+'/7',pN,1]].concat(runOn?[['Course',(run>=1?1:0)+'/1',pR,1]]:[])}
   ];
   pil.forEach(function(P){ P.c=P.c.map(function(c){ return [c[0],c[1],r1(c[2]),c[3]]; }); P.p=r1(P.c.reduce(function(a,c){ return a+c[2]; },0)); });
   return {v:5,sz:SZ?SZ.id:'masse',note:Math.max(0,Math.min(20,Math.round((tot-mal)*2)/2)),pil:pil,malus:malus,scaled:maxRaw<20?1:0,maxRaw:maxRaw,gelv:2,salleOff:salleOn?0:1,
-    salle:v,goal:goal,avg:avg,stepAvg:sw?sw.avg:null,shk:shk,run:run,maison:ans?(ans.maison||0):nutWeekCount('maison',ws),
+    salle:vS,home:home,homeB:homeB,goal:goal,avg:avg,stepAvg:sw?sw.avg:null,shk:shk,run:run,maison:ans?(ans.maison||0):nutWeekCount('maison',ws),
     kcalDays:kd,protDays:pd,nights:nights,crea:cw,shkOn:shkOn,blood:malus.filter(function(m){ return /pas$/.test(m.l); }).length,runReq:runOn,runMiss:runMiss,declared:!!ans};
 }
 // Détail commun à toutes les versions (écran « pourquoi j'ai X ») : 3 piliers + malus

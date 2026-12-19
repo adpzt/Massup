@@ -5,6 +5,7 @@ function init(){
   loadDB();
   try{ noteRegrade(); }catch(e){ console.warn('[MASSUP] noteRegrade:',e); }
   try{ noteRegradeTemps(); }catch(e){ console.warn('[MASSUP] noteRegradeTemps:',e); }
+  try{ noteRegradeV6(); }catch(e){ console.warn('[MASSUP] noteRegradeV6:',e); }
   try{ noteFixDouble(); }catch(e){ console.warn('[MASSUP] noteFixDouble:',e); }
   try{ creaFixWeek1123(); }catch(e){ console.warn('[MASSUP] creaFixWeek1123:',e); }
   try{ planSeed1213(); }catch(e){ console.warn('[MASSUP] planSeed1213:',e); }
@@ -859,7 +860,7 @@ function renderObjectifs(){
 // État réel au 30/07/2026 (compte rendu coaching). Ne sert qu'au premier démarrage :
 // les données vivantes (localStorage + Supabase) ne sont jamais écrasées.
 var CANONICAL_WEIGHTS = {
-  m_elev_lat:8, m_oiseau:5, m_marteau_1b:9, // mini-routines maison, un haltère (19/12)
+  m_elev_lat:8, m_oiseau:5, m_marteau_1b:9, m_kickback:4, // mini-routines maison, un haltère (19/12)
   'chestpress_v':50,'dev_incline':18,'pecdeck':54,'elev_lat':8,'triceps_corde':22,'seated_dips':40,'dips_assist':30,
   'tirage_vert':48,'rowing_pb':44,'rowing_uni':20,'rowing_appui':35,'curl_halt':12,'curl_poulie':16,'curl_corde':12,
   'shrug_halt':20,'cable_fly':9,'abduct':25,'adduct':25,
@@ -1543,8 +1544,19 @@ function dacTodayRender(){
   box.innerHTML='<div class="dtc-top"><span>'+head+'</span>'
     +(st.run&&st.k!=='done'&&st.k!=='live'?'<span class="dtc-pill">+ cardio 25&#xA0;min</span>':'')+'</div>'
     +'<div class="dtc-name">'+name+'</div><div class="dtc-sub">'+sub+'</div>'
-    +'<button type="button" class="dtc-btn" onclick="'+act+'"><span>'+btn+'</span><i aria-hidden="true"></i></button>';
+    +'<button type="button" class="dtc-btn" onclick="'+act+'"><span>'+btn+'</span><i aria-hidden="true"></i></button>'
+    +dacHomeLine(today,st);
 }
+// 19/12 (Adrien : « proposée le jour, pas obligatoire, du bonus ») : les jours sans salle prévue (mercredi, vendredi, dimanche de sa
+// routine), la mini-routine maison du jour sous la carte — facultative ; faite = coche. Compte 0,5 séance (bilanNoteWeekV5).
+function dacHomeLine(today,st){
+  if(st.k==='today'||st.k==='live'||st.k==='done'||typeof SM_DAY==='undefined') return '';
+  var wd=new Date(today+'T12:00:00').getDay(); if(!SM_DAY[wd]) return '';
+  var done=(DB.logs||[]).some(function(l){ return l&&l.date===today&&(l.sessions||[]).indexOf('sm')>=0; });
+  return '<button type="button" class="dtc-home'+(done?' is-done':'')+'" onclick="'+(done?"showDayModal('"+today+"')":'dacHomeGo()')+'">'
+    +(done?'&#x2713; Routine maison faite':'Routine maison du jour &#xB7; '+SM_DAY[wd].n.toLowerCase()+' &#xB7; ~10&#xA0;min')+'<small>'+(done?'0,5 s&#xE9;ance':'facultative')+'</small></button>';
+}
+function dacHomeGo(){ asOpen(); if(AS&&AS.step==='setup'&&!AS.startTs) asChooseSeance('sm'); }
 // Ouvre le LiveUp directement sur la composition de la séance (ou sur la séance préparée). Une séance déjà composée n'est pas écrasée.
 function dacTodayGo(sid){
   asOpen();
@@ -2303,13 +2315,15 @@ function pushSurMesure1220(){
 // n'existe pas). Chest press : décision après le test à 50 kg du 20/12. One-shot : une référence réglée après le 19/12 n'est jamais touchée.
 function weightsSeed1219(){
   var W={tirage_vert:52,dev_incline:20,curl_marteau_croise:8,adduct:35}, ch=false; if(!DB.weights||!(DB.logs||[]).length) return;
+  var once=false; try{ once=!!localStorage.getItem('massup_weightsSeed1219'); localStorage.setItem('massup_weightsSeed1219','1'); }catch(e){}
+  if(once) W={}; // une fois par appareil : un réglage fait ensuite le même jour n'est jamais réécrit
   Object.keys(W).forEach(function(k){
     var arr=DB.weights[k], last=arr&&arr[arr.length-1]; if(!last||(last.date||'')>'2026-12-19'||last.val===W[k]) return;
     if(last.date==='2026-12-19') last.val=W[k]; else arr.push({date:'2026-12-19',val:W[k]});
     if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-19'; ch=true;
   });
   // Mini-routines maison (19/12) : charge de départ des exos à un haltère, seulement s'ils n'en ont pas encore
-  var H={m_elev_lat:8,m_oiseau:5,m_marteau_1b:9};
+  var H={m_elev_lat:8,m_oiseau:5,m_marteau_1b:9,m_kickback:4};
   Object.keys(H).forEach(function(k){ var a=DB.weights[k]||[]; if(!a.length||(a.length===1&&!(a[0].val>0))){ DB.weights[k]=[{date:'2026-12-19',val:H[k]}]; if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-19'; ch=true; } });
   if(ch) saveDB();
 }
