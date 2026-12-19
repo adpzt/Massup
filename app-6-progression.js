@@ -96,7 +96,7 @@ var RADAR_GROUPS=[
   {label:'Biceps',keys:['curl_marteau','curl_marteau_croise','curl_incline_neutre','curl_corde','curl_halt','curl_poulie','curl_incline','m_marteau','m_marteau_1b']},
   {label:'Jambes',keys:['leg_press','leg_ext','leg_curl','mollets','abduct','adduct','hip_thrust','m_rdl','m_fentes','m_mollets']},
   // Abdos ajoutés au volume hebdo le 06/08 (demande Adrien) — gainage inclus (c'est du tronc)
-  {label:'Abdos',keys:['crunch_poulie','releve_chaise','pallof','dead_bug','hollow_hold','crunch','gainage','crunch_leste','crunch_decline','crunch_decline_leste','m_releves']}
+  {label:'Abdos',keys:['crunch_poulie','releve_chaise','pallof','dead_bug','hollow_hold','crunch','gainage','crunch_leste','crunch_decline','crunch_decline_leste','m_releves','m_crunch_leste']}
 ];
 // Crédit « muscle assistant » pour le VOLUME hebdo (05/08, question Adrien) : chaque série
 // d'un polyarticulaire compte 1 pour son muscle cible + 0,5 pour l'assistant (un tirage

@@ -1669,8 +1669,11 @@ function asOtherSport(){ asCancelSetup(); if(typeof SPORT!=='undefined') SPORT.o
 // Les autres jours : celle du mercredi. Le choix reste modifiable (les autres exos de la routine se cochent à la main).
 // 19/12 (soir) : ses semaines (14/12 : triceps 7,5 séries, biceps 21,5) → la maison complète le TRICEPS (kickback léger, coude),
 // pas les biceps ; épaules latérales à chaque fois ; mollets et abdos/gainage (abdo obligatoire en salle dès le 15/02).
-var SM_DAY={3:{n:'Épaules + triceps',k:['m_elev_lat','m_kickback','m_releves']},5:{n:'Épaules + pecs',k:['m_elev_lat','pompes','m_mollets']}, // 19/12 : pompes mains sur les haltères (à plat = poignet) ; pas le dimanche, veille du PUSH
-  0:{n:'Épaules + triceps',k:['m_elev_lat','m_kickback','gainage']}};
+// 19/12 (nuit, Adrien : abdos à la maison plutôt qu'en fin de séance KO, ~12 séries/sem visées dès janvier) : crunch lesté + relevés
+// de jambes (bassin enroulé) → ~10 séries d'abdos/sem à la maison. Pompes mains sur les haltères (à plat = poignet), jamais le dimanche
+// (veille du PUSH). Gainage remplacé : il tient les abdos mais les fait peu grossir.
+var SM_DAY={3:{n:'Épaules, triceps, abdos',k:['m_elev_lat','m_kickback','m_releves','m_crunch_leste']},5:{n:'Épaules, pecs, abdos',k:['m_elev_lat','pompes','m_releves','m_mollets']},
+  0:{n:'Épaules, triceps, abdos',k:['m_elev_lat','m_kickback','m_releves','m_crunch_leste']}};
 function smDayPreset(d){ var wd=new Date((d||todayStr())+'T12:00:00').getDay(); return SM_DAY[wd]||SM_DAY[3]; }
 function asChooseSeance(sid){
   if(AS.sel.sid!==sid){ AS.sel.sid=sid; AS.sel.chosen={}; AS.sel.legsMain=null;
