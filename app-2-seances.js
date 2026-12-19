@@ -22,6 +22,7 @@ function init(){
   try{ cordeReset1217(); }catch(e){ console.warn('[MASSUP] cordeReset1217:',e); }
   try{ facePull22Hide1219(); }catch(e){ console.warn('[MASSUP] facePull22Hide1219:',e); }
   try{ pushSurMesure1220(); }catch(e){ console.warn('[MASSUP] pushSurMesure1220:',e); }
+  try{ pushSurMesureFix1219(); }catch(e){ console.warn('[MASSUP] pushSurMesureFix1219:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -2287,13 +2288,21 @@ function pushSurMesure1220(){
   if(todayStr()>d||!(DB.logs||[]).length) return;
   if(!DB.prepared){
     var cfg={dev_incline:{n:4,w:20,r:[10,12]},chestpress_v:{n:3,w:50,r:[10,12]},pecdeck:{n:2,w:49,r:[12,15]},elev_lat:{n:3,w:8,r:[12,15]},
-      triceps_barre:{n:3,w:18,r:[10,12]},triceps_corde:{n:2,w:16,r:[12,15]},leg_ext:{n:2,w:35,r:[12,15]},abduct:{n:3,w:40,r:[15,20]}};
+      triceps_barre:{n:3,w:18,r:[10,12]},triceps_corde:{n:2,w:16,r:[12,15]},leg_ext:{n:2,w:35,r:[10,12]},abduct:{n:3,w:35,r:[12,15]}};
     DB.prepared={sel:{sid:'s1',chosen:{triceps_corde:true},extras:['abduct'],legsMain:'leg_ext'},sname:'PUSH sur mesure',title:'PUSH sur mesure',
       count:8,date:'2026-12-19',cfg:cfg,order:['dev_incline','chestpress_v','pecdeck','elev_lat','triceps_barre','triceps_corde','leg_ext','abduct']};
   }
   if(!DB.plan) DB.plan={};
   if(!DB.plan[d]) DB.plan[d]={at:1797706800000};
   saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
+}
+// 19/12 (audit des charges) : abducteurs 40 × 15-20 = échec dès la S2 le 07/12, leg extension à 35 kg = 10-12 reps →
+// corrigés dans la séance déjà préparée sur un appareil qui avait reçu la 1re version (rien si elle a été faite ou supprimée).
+function pushSurMesureFix1219(){
+  var P=DB.prepared; if(!P||P.title!=='PUSH sur mesure'||!P.cfg) return;
+  var ch=false, set=function(k,v){ var c=P.cfg[k]; if(c&&JSON.stringify(c)!==JSON.stringify(v)){ P.cfg[k]=v; ch=true; } };
+  set('leg_ext',{n:2,w:35,r:[10,12]}); set('abduct',{n:3,w:35,r:[12,15]});
+  if(ch) saveDB();
 }
 // 19/12 (Adrien : « 18 kg c'est bien… tu peux retirer de la liste des records ceux à 22 kg, je devais mal les faire ») :
 // toute séance de face pull avec une série ≥ 22 kg sort des RECORDS seulement (h:1, sans x : reste dans l'historique de l'exo,
