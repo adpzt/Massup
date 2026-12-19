@@ -2033,7 +2033,7 @@ header{display:flex;align-items:center;justify-content:space-between;margin-bott
 .as-stopbonus{display:block;margin:.9rem auto 0;background:rgba(255,126,182,.08);border:1px solid rgba(255,126,182,.32);border-radius:var(--x-r-pill);color:var(--acc);font-family:'Manrope',system-ui,sans-serif;font-size:.78rem;font-weight:700;padding:.6rem 1.3rem;cursor:pointer;}
 .as-stopbonus:active{transform:scale(.96);}
 /* Burger v3 : poignée de drag, croix rouge, bouton Ajouter, étoile bonus */
-.as-drag{width:28px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--mut);opacity:.55;font-size:.95rem;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;}
+.as-drag{width:28px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--mut);opacity:1;font-size:.95rem;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;}
 .as-shrow.dragging{opacity:.95;background:rgba(255,126,182,.10);border-color:rgba(255,126,182,.35);box-shadow:0 10px 26px rgba(0,0,0,.45);position:relative;z-index:3;}
 .as-shb{font-style:normal;font-size:.62rem;opacity:.8;}
 .as-shbtns button.del{border-color:rgba(255,107,107,.45);color:#ff6b6b;}

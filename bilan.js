@@ -19,6 +19,12 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-19b',t:'Note plus juste, routines maison (19 décembre)',items:[
+      ['📏','Dès lundi 21/12 : un échec en série 2 ou une dernière série sous la fourchette coûtent des points, et 2 échecs avant la fin d’un exo le plafonnent à 3,5/5. 18/20 et plus seulement si aucun exo ne descend sous 4/5. Les notes déjà données ne changent pas.'],
+      ['🎯','Fin de séance : « Même charge, plus de reps » donne l’objectif de chaque exo. Si tu dépasses le haut de la fourchette en fin d’exo, toutes les séries visent le haut.'],
+      ['🏠','Routine maison : 3 exos, 2 séries, ~10 min, cochés selon le jour (mercredi épaules + abdos, vendredi épaules + bras, dimanche épaules + gainage). Un haltère à la fois.'],
+      ['⚖️','Tirage vertical 52 kg et incliné 20 kg, en 12-15 reps. Marteau croisé 8 kg. Adducteurs 35 kg (crans de 5).']
+    ]},
     {id:'2026-12-19',t:'Repas en plus, cardio hors note (19 décembre)',items:[
       ['🍽️','Nutrition › « Ajouter un repas pas noté » : un repas oublié dans Yazio s’ajoute à ce que Yazio envoie, au lieu de le remplacer. « Toute la journée » reste possible.'],
       ['🏃','Cardio : plus jamais de note /5 au bilan, même 5 minutes en fin de séance. Il affiche « hors note ».'],

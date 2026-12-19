@@ -839,6 +839,19 @@ function asRenderReport(){
       }
       h+='</div>';
     });
+    // 19/12 (Adrien : « tu recommandes pas assez de monter les reps ») : objectif en reps de chaque exo, à la même charge,
+    // sous les changements de charge (avant : seulement dans le détail replié de « Exo par exo »).
+    var _nxs=(AS.reportExos||[]).filter(function(r){ return r&&r.next; });
+    if(_nxs.length){
+      any=true;
+      h+=_dac?'<div class="dac-name dac-rise" style="font-size:20px;margin-top:18px">M&#xEA;me charge, plus de reps</div>':'<div class="as-rep-slide-title" style="margin-top:14px">&#x1F3AF; M&#xEA;me charge, plus de reps</div>';
+      _nxs.forEach(function(r){
+        var x=AS.exos.find(function(e){return e.key===r.key;})||AS.exos.find(function(e){return e.name===r.name;}); if(!x) return;
+        var t=String(r.next).replace(/^[^:]*Prochaine fois&#x202F;: /,'');
+        h+=_dac?dacNextCard(dacN(x),'objectif',null,'<p>'+dacNoEmo(t)+'</p>')
+          :'<div class="as-rep-exo tone-up"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+x.name+'</span></div><div class="as-rep-line">'+r.next+'</div></div>';
+      });
+    }
     if(_dac){ if(!any) h+='<div class="dac-fin-s l">Aucun changement de charge&#x202F;: tu gardes les m&#xEA;mes poids.</div>'; }
     else{
     if(!any) h+='<div class="as-rep-note">Pas d\'ajustement de poids sugg&#xE9;r&#xE9; aujourd\'hui &#x2014; consolide les charges actuelles, la hausse viendra toute seule.</div>';

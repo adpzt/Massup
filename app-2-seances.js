@@ -23,6 +23,7 @@ function init(){
   try{ facePull22Hide1219(); }catch(e){ console.warn('[MASSUP] facePull22Hide1219:',e); }
   try{ pushSurMesure1220(); }catch(e){ console.warn('[MASSUP] pushSurMesure1220:',e); }
   try{ pushSurMesureFix1219(); }catch(e){ console.warn('[MASSUP] pushSurMesureFix1219:',e); }
+  try{ weightsSeed1219(); }catch(e){ console.warn('[MASSUP] weightsSeed1219:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -858,6 +859,7 @@ function renderObjectifs(){
 // État réel au 30/07/2026 (compte rendu coaching). Ne sert qu'au premier démarrage :
 // les données vivantes (localStorage + Supabase) ne sont jamais écrasées.
 var CANONICAL_WEIGHTS = {
+  m_elev_lat:8, m_oiseau:5, m_marteau_1b:9, // mini-routines maison, un haltère (19/12)
   'chestpress_v':50,'dev_incline':18,'pecdeck':54,'elev_lat':8,'triceps_corde':22,'seated_dips':40,'dips_assist':30,
   'tirage_vert':48,'rowing_pb':44,'rowing_uni':20,'rowing_appui':35,'curl_halt':12,'curl_poulie':16,'curl_corde':12,
   'shrug_halt':20,'cable_fly':9,'abduct':25,'adduct':25,
@@ -2287,7 +2289,7 @@ function pushSurMesure1220(){
   var flag='massup_pushSurMesure1220', d='2026-12-20'; try{ if(localStorage.getItem(flag)) return; }catch(e){}
   if(todayStr()>d||!(DB.logs||[]).length) return;
   if(!DB.prepared){
-    var cfg={dev_incline:{n:4,w:20,r:[10,12]},chestpress_v:{n:3,w:50,r:[10,12]},pecdeck:{n:2,w:49,r:[12,15]},elev_lat:{n:3,w:8,r:[12,15]},
+    var cfg={dev_incline:{n:4,w:20,r:[12,15]},chestpress_v:{n:3,w:50,r:[10,12]},pecdeck:{n:2,w:49,r:[12,15]},elev_lat:{n:3,w:8,r:[12,15]},
       triceps_barre:{n:3,w:18,r:[10,12]},triceps_corde:{n:2,w:16,r:[12,15]},leg_ext:{n:2,w:35,r:[10,12]},abduct:{n:3,w:35,r:[12,15]}};
     DB.prepared={sel:{sid:'s1',chosen:{triceps_corde:true},extras:['abduct'],legsMain:'leg_ext'},sname:'PUSH sur mesure',title:'PUSH sur mesure',
       count:8,date:'2026-12-19',cfg:cfg,order:['dev_incline','chestpress_v','pecdeck','elev_lat','triceps_barre','triceps_corde','leg_ext','abduct']};
@@ -2296,12 +2298,27 @@ function pushSurMesure1220(){
   if(!DB.plan[d]) DB.plan[d]={at:1797706800000};
   saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
 }
+// 19/12 (soir, décisions d'Adrien après l'audit des charges) : tirage vertical 52 kg et incliné 20 kg, tous deux en 12-15 reps
+// (REP_RANGE, app-4) ; marteau croisé 8 kg ; adducteurs 35 kg (machine en crans de 5 : 25 · 30 · 35, le « 32 » du bilan du 19/12
+// n'existe pas). Chest press : décision après le test à 50 kg du 20/12. One-shot : une référence réglée après le 19/12 n'est jamais touchée.
+function weightsSeed1219(){
+  var W={tirage_vert:52,dev_incline:20,curl_marteau_croise:8,adduct:35}, ch=false; if(!DB.weights||!(DB.logs||[]).length) return;
+  Object.keys(W).forEach(function(k){
+    var arr=DB.weights[k], last=arr&&arr[arr.length-1]; if(!last||(last.date||'')>'2026-12-19'||last.val===W[k]) return;
+    if(last.date==='2026-12-19') last.val=W[k]; else arr.push({date:'2026-12-19',val:W[k]});
+    if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-19'; ch=true;
+  });
+  // Mini-routines maison (19/12) : charge de départ des exos à un haltère, seulement s'ils n'en ont pas encore
+  var H={m_elev_lat:8,m_oiseau:5,m_marteau_1b:9};
+  Object.keys(H).forEach(function(k){ var a=DB.weights[k]||[]; if(!a.length||(a.length===1&&!(a[0].val>0))){ DB.weights[k]=[{date:'2026-12-19',val:H[k]}]; if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-19'; ch=true; } });
+  if(ch) saveDB();
+}
 // 19/12 (audit des charges) : abducteurs 40 × 15-20 = échec dès la S2 le 07/12, leg extension à 35 kg = 10-12 reps →
 // corrigés dans la séance déjà préparée sur un appareil qui avait reçu la 1re version (rien si elle a été faite ou supprimée).
 function pushSurMesureFix1219(){
   var P=DB.prepared; if(!P||P.title!=='PUSH sur mesure'||!P.cfg) return;
   var ch=false, set=function(k,v){ var c=P.cfg[k]; if(c&&JSON.stringify(c)!==JSON.stringify(v)){ P.cfg[k]=v; ch=true; } };
-  set('leg_ext',{n:2,w:35,r:[10,12]}); set('abduct',{n:3,w:35,r:[12,15]});
+  set('leg_ext',{n:2,w:35,r:[10,12]}); set('abduct',{n:3,w:35,r:[12,15]}); set('dev_incline',{n:4,w:20,r:[12,15]});
   if(ch) saveDB();
 }
 // 19/12 (Adrien : « 18 kg c'est bien… tu peux retirer de la liste des records ceux à 22 kg, je devais mal les faire ») :

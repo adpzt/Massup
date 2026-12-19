@@ -131,7 +131,7 @@ var REP_RANGE={
   rowing_appui:{r:[10,12],step:5}, curl_marteau:{r:[10,12],step:2}, curl_corde:{r:[10,12],step:2},
   tirage_pulldown:{r:[8,10],step:5}, traction_assist:{r:[8,10],step:4}, shrug_halt:{r:[10,12],step:2},
   leg_press:{r:[10,12],step:5}, leg_ext:{r:[10,12],step:5}, hip_thrust:{r:[10,12],step:5},
-  mollets:{r:[12,15],step:5}, abduct:{r:[12,15],step:5}, adduct:{r:[12,15],step:2},
+  mollets:{r:[12,15],step:5}, abduct:{r:[12,15],step:5}, adduct:{r:[12,15],step:5},
   crunch_leste:{r:[12,15],step:2.5}, crunch_decline_leste:{r:[12,15],step:2.5}, pallof:{r:[10,12],step:1}
 };
 // 13/12 (nuit, Adrien, après le diagnostic exo par exo) : fourchettes revues. Curl incliné neutre 10-12 (8 kg × 12),
@@ -141,6 +141,8 @@ REP_RANGE.curl_incline_neutre.r=[10,12]; REP_RANGE.triceps_corde.r=[12,15]; REP_
 (function(){
   var d=new Date(), t=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   [{k:'dev_incline',r:[10,12],to:'2027-01-04'},{k:'tirage_vert',r:[10,12],to:'2027-01-18'}].forEach(function(o){ if(t<o.to) REP_RANGE[o.k].r=o.r; });
+  // 19/12 (Adrien) : incliné 20 kg et tirage vertical 52 kg en 12-15 reps, sans date de fin (la charge remonte quand 15 passe partout)
+  if(t>='2026-12-19'){ REP_RANGE.dev_incline.r=[12,15]; REP_RANGE.tirage_vert.r=[12,15]; }
 })();
 // Consigne de ressenti d'une série (1-based) : 'ok' | 'dur' | 'echec' — null hors système
 // (exo sans fourchette, série bonus au-delà du programme).
@@ -191,9 +193,13 @@ function nxTargets(prev,lo,hi){
   var t=prev.reps.map(function(r){ return Math.min(r,hi); });
   if(t.some(function(r){ return r<lo; })) return {reps:t.map(function(r){ return Math.max(r,lo); }),add:0,floor:true};
   var add=0, order=[];
+  // 19/12 (Adrien : « 13 reps à 45 kg au rowing appui et l'app ne m'a rien proposé ») : une série APRÈS la 1re qui dépasse le haut
+  // de la fourchette = la marge est là → toutes les séries visent le haut directement ; une série « ok » ou « facile » après la 1re
+  // (elle devait être dure) gagne 2 reps au lieu d'une.
+  if(prev.reps.some(function(r,i){ return i>0&&r>hi; })){ t.forEach(function(r,i){ if(r<hi){ add+=hi-r; t[i]=hi; } }); return {reps:t,add:add,floor:false,top:true}; }
   t.forEach(function(r,i){ if(r<hi&&prev.feels[i]!=='echec') order.push(i); });
   t.forEach(function(r,i){ if(r<hi&&prev.feels[i]==='echec') order.push(i); });
-  order.slice(0,2).forEach(function(i){ t[i]++; add++; });
+  order.slice(0,2).forEach(function(i){ var up=(i>0&&(prev.feels[i]==='ok'||prev.feels[i]==='facile'))?2:1; up=Math.min(up,hi-t[i]); t[i]+=up; add+=up; });
   return {reps:t,add:add,floor:false};
 }
 // Exécutions passées de l'exo (avant la séance en cours), la plus récente d'abord
@@ -262,7 +268,8 @@ function asMakeExo(key,extra,eDef,sDef){
     n:t.n,reps:rg?rg[0]:t.reps,rHi:rg?rg[1]:null,w0:getCurrentWeight(key),weight:ev?ev.to:getCurrentWeight(key),
     evo:ev?{from:ev.from,to:ev.to,hi:Math.min(ev.hi||1,t.n)}:null,
     t:st,extra:!!extra,added:false,status:'pending',sets:[],
-    sz:(typeof SAISON!=='undefined'&&SAISON.realIdAt(todayStr())==='seche')?'seche':undefined}; // saison RÉELLE de la séance (04/11)
+    sz:(typeof SAISON!=='undefined'&&SAISON.realIdAt(todayStr())==='seche')?'seche':undefined, // saison RÉELLE de la séance (04/11)
+    qv:todayStr()>=QV_FROM?QV:undefined}; // barème de la note (v6 dès le lundi 21/12) : les exos d'avant n'ont pas ce champ et gardent l'ancien
   // 13/12 : reps par série réglées dans la fiche (à la même charge) → reps visées de la séance (gRc = venues de la fiche)
   if(!_o.repT){ var _rg=null; try{ _rg=repGoalLvl(key,_o.weight); }catch(x){} if(_rg){ _o.gR=_rg; _o.gRc=1; } }
   return _o;
@@ -608,6 +615,7 @@ function asResumeLog(id){
     var e=asMakeExo(x.key,!!x.extra); if(!e) return;
     e.weight=(x.w!=null?x.w:e.weight); e.w0=(x.w0!=null?x.w0:e.w0);
     e.n=x.n||e.n; e.reps=x.reps||e.reps; e.rHi=x.rHi||null; // fourchette gravée : une vieille séance garde son barème
+    e.qv=x.qv||undefined; // barème gravé aussi (v6, 19/12)
     if(x.gR!=null) e.gR=x.gR; // reps visées choisies sur l'intro (06/11)
     e.status=x.status||'pending'; e.sets=(x.sets||[]).slice(); e.skippedSets=x.sk||0; e.pain=!!x.pain; if(x.pp) e.pp={lvl:x.pp.lvl,z:(x.pp.z||[]).slice()};
     if(x.main!=null) e.main=x.main; // statut principal/bonus gravé — une reprise ne le perd pas (31/08)
@@ -652,6 +660,7 @@ function asViewReport(id){
     var e=asMakeExo(x.key,!!x.extra); if(!e) return;
     e.weight=(x.w!=null?x.w:e.weight); e.w0=(x.w0!=null?x.w0:e.w0);
     e.n=x.n||e.n; e.reps=x.reps||e.reps; e.rHi=x.rHi||null; // fourchette gravée : une vieille séance garde son barème
+    e.qv=x.qv||undefined; // barème gravé aussi (v6, 19/12)
     if(x.gR!=null) e.gR=x.gR; // reps visées choisies sur l'intro (06/11)
     e.status=x.status||'done'; e.sets=(x.sets||[]).slice(); e.skippedSets=x.sk||0; e.pain=!!x.pain; if(x.pp) e.pp={lvl:x.pp.lvl,z:(x.pp.z||[]).slice()};
     if(x.main!=null) e.main=x.main; // le bilan relu affiche les statuts gravés, pas ceux du programme du jour
@@ -1261,7 +1270,7 @@ function dacSetupWhy(){
   if(!c) return 'choisis tes exercices';
   if(!asLegsRequirement().ok) return 'il manque ton exo jambes';
   if(!asAbdoRequirement().ok) return 'il manque ton exo abdo';
-  return c+' exercice'+(c>1?'s':'')+(AS.sel.sid&&c<5?' &#xB7; 5 minimum':'');
+  return c+' exercice'+(c>1?'s':'')+(AS.sel.sid&&AS.sel.sid!=='sm'&&c<5?' &#xB7; 5 minimum':'');
 }
 function dacCtMain(){
   var s=dacSelSeance(), l=s?s.exos.filter(function(e){ return !e.hidden&&!e.bonus; }):[];
@@ -1274,7 +1283,7 @@ function dacMoreSub(){
 function dacVolHtml(){ return muscleVolumeBarsHtml(muscleVolume(rankMonday(todayStr()),todayStr()),asSelectionVol(),true); }
 function asRenderSetup2C(){
   var s=dacSelSeance(), isPP=!!(s&&(s.t==='push'||s.t==='pull')), st=s?s.t:null;
-  var count=asCountSelection(), okAll=!!(count&&asLegsRequirement().ok&&asAbdoRequirement().ok&&(!s||count>=5)); // mêmes conditions qu'asRefreshSetup2Foot
+  var count=asCountSelection(), okAll=!!(count&&asLegsRequirement().ok&&asAbdoRequirement().ok&&(!s||s.id==='sm'||count>=5)); // mêmes conditions qu'asRefreshSetup2Foot
   var nm=s?dacCap(s.name):'&#xC0; la carte';
   var h=asHeader('Composer','',false);
   h+='<div class="as-scroll dac-cmp">';
@@ -1656,8 +1665,15 @@ function asRenderSetup(){
 }
 function asManualEntry(){ asCancelSetup(); edOpen(null); }
 function asOtherSport(){ asCancelSetup(); if(typeof SPORT!=='undefined') SPORT.open(); }
+// Mini-routines maison (19/12, Adrien) : mercredi, vendredi, dimanche — 3 exos, 2 séries chacun, ~10-15 min, rien qui fait suer.
+// Les autres jours : celle du mercredi. Le choix reste modifiable (les autres exos de la routine se cochent à la main).
+var SM_DAY={3:{n:'Épaules + abdos',k:['m_elev_lat','m_oiseau','m_releves']},5:{n:'Épaules + bras',k:['m_elev_lat','m_marteau_1b','m_mollets']},
+  0:{n:'Épaules + gainage',k:['m_elev_lat','m_oiseau','gainage']}};
+function smDayPreset(d){ var wd=new Date((d||todayStr())+'T12:00:00').getDay(); return SM_DAY[wd]||SM_DAY[3]; }
 function asChooseSeance(sid){
-  if(AS.sel.sid!==sid){ AS.sel.sid=sid; AS.sel.chosen={}; AS.sel.legsMain=null; }
+  if(AS.sel.sid!==sid){ AS.sel.sid=sid; AS.sel.chosen={}; AS.sel.legsMain=null;
+    if(sid==='sm'){ var _p=smDayPreset(), _s=DATA.find(function(x){ return x.id==='sm'; });
+      (_s?_s.exos:[]).forEach(function(e){ if(!e.hidden) AS.sel.chosen[e.key]=_p.k.indexOf(e.key)>=0; }); } }
   if(!AS.sel.extras) AS.sel.extras=[];
   AS.step='setup2'; asSave(); asRender();
 }
@@ -1866,7 +1882,7 @@ function asRenderSetup2(){
   var count=asCountSelection();
   var reqF=asLegsRequirement();
   var reqAF=asAbdoRequirement();
-  var minOk=!sel.sid||count>=5; // une séance = 5 exos minimum (règle Adrien 01/08)
+  var minOk=!sel.sid||sel.sid==='sm'||count>=5; // une séance = 5 exos minimum (règle Adrien 01/08) ; routine maison : non (19/12)
   var okAll=!!(count&&reqF.ok&&reqAF.ok&&minOk);
   h+='<div class="as-foot">'
     +'<button class="as-ghost-btn" onclick="asBackToChoose()">&#x2039;</button>'
@@ -2123,7 +2139,7 @@ function asSavePrepared(){
   var _req=asLegsRequirement();
   if(!_req.ok){ showToast('&#x1F9B5; Il te faut ton exo jambes du jour'); return; }
   if(!asAbdoRequirement().ok){ showToast('&#x1F525; Il te faut ton exo abdo du jour'); return; }
-  if(AS.sel.sid&&asCountSelection()<5){ showToast('&#x26A0; Une s&#xE9;ance = 5 exercices minimum'); return; }
+  if(AS.sel.sid&&AS.sel.sid!=='sm'&&asCountSelection()<5){ showToast('&#x26A0; Une s&#xE9;ance = 5 exercices minimum'); return; }
   if(!asCountSelection()){ showToast('&#x26A0; S&#xE9;lectionne au moins un exercice'); return; }
   var s=AS.sel.sid?DATA.find(function(x){return x.id===AS.sel.sid;}):null;
   DB.prepared={
@@ -2197,7 +2213,7 @@ function asRefreshSetup2Foot(){
   var count=asCountSelection();
   var req=asLegsRequirement();
   var reqA=asAbdoRequirement();
-  var minOk=!AS.sel.sid||count>=5;
+  var minOk=!AS.sel.sid||AS.sel.sid==='sm'||count>=5;
   var allOk=!!(count&&req.ok&&reqA.ok&&minOk);
   var cta=document.getElementById('asSetup2Cta');
   if(cta){ if(allOk) cta.removeAttribute('disabled'); else cta.setAttribute('disabled',''); }
@@ -2306,7 +2322,7 @@ function asToReady(){
   if(!_req.ok){ showToast('&#x1F9B5; Il te faut ton exo jambes du jour pour continuer'); return; }
   // Séance préparée AVANT la règle abdo (04/08) : on laisse passer, le hint fera le rappel au prochain setup
   if(!AS.fromPrep&&!asAbdoRequirement().ok){ showToast('&#x1F525; Il te faut ton exo abdo du jour pour continuer'); return; }
-  if(AS.sel.sid&&asCountSelection()<5){ showToast('&#x26A0; Une s&#xE9;ance = 5 exercices minimum'); return; }
+  if(AS.sel.sid&&AS.sel.sid!=='sm'&&asCountSelection()<5){ showToast('&#x26A0; Une s&#xE9;ance = 5 exercices minimum'); return; }
   var sel=AS.sel, list=[];
   if(sel.sid){
     var s=DATA.find(function(x){return x.id===sel.sid;});
@@ -2317,7 +2333,7 @@ function asToReady(){
       var x=asMakeExo(e.key,!!e.bonus,e,s); // la définition de CETTE séance fait foi (cible/repos)
       if(x){ x.main=asSetupEffMain(e.key); list.push(x); } // statut FIGÉ dès la création (31/08 : choisi au setup, même sur une séance programme)
     });
-    AS.sname=s.name; AS.sid=s.id; AS.stype=s.t;
+    AS.sname=s.id==='sm'?'Maison · '+smDayPreset().n:s.name; AS.sid=s.id; AS.stype=s.t; // mini-routine du jour (19/12)
   } else { AS.sname='Exos &#xE0; la carte'; AS.sid=null; AS.stype=null; }
   // Exo jambes du jour = PRINCIPAL (compte dans le /20, non supprimable) — règle Adrien 02/08
   if(sel.legsMain&&(AS.stype==='push'||AS.stype==='pull')){
@@ -3694,7 +3710,7 @@ function asPersistLog(){
   var live={
     // main = statut principal/bonus FIGÉ au moment de la séance (15/08) : les refontes de
     // programme ne réécrivent plus les notes passées. note20 = la note /20 gravée (idem).
-    exos:AS.exos.map(function(x){return {key:x.key,w:x.weight,w0:x.w0,n:x.n,reps:x.reps,rHi:x.rHi||undefined,gR:x.gR!=null?x.gR:undefined,unite:x.unite,cnt:x.cnt||null,status:x.status,extra:!!(x.extra||x.added),main:!liveExoSide(x),sets:x.sets,sk:x.skippedSets||0,pain:!!x.pain,pp:x.pp&&x.pp.lvl?{lvl:x.pp.lvl,z:(x.pp.z||[]).slice()}:undefined,tc:x.tc||undefined,sz:x.sz||undefined,evo:x.evo?{from:x.evo.from,to:x.evo.to,hi:x.evo.hi}:null,cardio:x.cardio&&(x.sets||[]).length?x.cardio:undefined};}),
+    exos:AS.exos.map(function(x){return {key:x.key,w:x.weight,w0:x.w0,n:x.n,reps:x.reps,rHi:x.rHi||undefined,gR:x.gR!=null?x.gR:undefined,unite:x.unite,cnt:x.cnt||null,status:x.status,extra:!!(x.extra||x.added),main:!liveExoSide(x),sets:x.sets,sk:x.skippedSets||0,pain:!!x.pain,pp:x.pp&&x.pp.lvl?{lvl:x.pp.lvl,z:(x.pp.z||[]).slice()}:undefined,tc:x.tc||undefined,sz:x.sz||undefined,qv:x.qv||undefined,evo:x.evo?{from:x.evo.from,to:x.evo.to,hi:x.evo.hi}:null,cardio:x.cardio&&(x.sets||[]).length?x.cardio:undefined};}),
     pain:AS.end.pain,painAny:AS.end.painAny,pains:(AS.end.pains||[]).filter(function(p){return p.lvl;}),painNote:AS.end.painNote||'',
     painOut:AS.end.painOut&&AS.end.painOut.lvl?{lvl:AS.end.painOut.lvl,z:(AS.end.painOut.z||[]).slice()}:undefined, // douleur hors exo (16/11)
     context:AS.end.context||null,
@@ -3789,16 +3805,24 @@ var FS_FEEL_Q={
   dur:{dur:1,ok:1,facile:0.85,echec:1},
   echec:{echec:1,dur:0.9,ok:0.8,facile:0.6}
 };
+// Barème v6 (19/12, Adrien : « j'ai toujours une bonne note, même quand je suis éclaté ») — seulement les exos créés
+// depuis (x.qv>=6, posé par asMakeExo) : les notes gravées et les /5 des anciennes séances ne bougent pas.
+// ① échec AVANT la dernière série (affiché en rouge / violet) : S2 = 0,7 · autre série intermédiaire = 0,85 (avant : 1) ;
+// ② dernière série à l'échec SOUS la fourchette (à 2 reps près) : 0,85 (avant : 1) ; ③ 2 échecs ou plus avant la
+// dernière série = charge trop lourde → 3,5/5 max ; ④ /20 : 18+ seulement si aucun exo noté sous 4, 16+ si aucun sous 3.
+var QV=6, QV_FROM='2026-12-21'; // dès une semaine neuve : jamais deux barèmes dans la même note de semaine
 function asSetQualityV4(x,s,setNo){
   var g=fsGoal(x,setNo)||'echec';
   var fq=(FS_FEEL_Q[g]&&FS_FEEL_Q[g][s.feel]!=null)?FS_FEEL_Q[g][s.feel]:0.8;
+  var v6=x.qv>=QV;
+  if(v6&&g==='dur'&&s.feel==='echec') fq=setNo===2?0.7:0.85;
   var lo=x.reps, rq=1;
   if(lo&&s.reps<lo){
     var near=s.reps>=lo-setTol(lo);
     var sw=(s.w!=null?s.w:x.w)||0;
     var heavier=/kg/.test(x.unite||'')&&x.w0>0&&!asIsInverse(x.key)&&sw>x.w0;
     var hold=x.sz==='seche'&&s.reps>=lo-1&&/kg/.test(x.unite||'')&&x.w0>0&&(asIsInverse(x.key)?sw<=x.w0:sw>=x.w0); // Sèche (04/11) : MAINTIEN de la charge à 1 rep près = réussi
-    rq=near?((g==='echec'&&s.feel==='echec')||heavier||hold?1:0.75):0.4; // 03/11 : 0,8 → 0,75 · 0,5 → 0,4 (reps sous la fourchette)
+    rq=near?((g==='echec'&&s.feel==='echec')?(v6&&!heavier&&!hold?0.85:1):heavier||hold?1:0.75):0.4; // 03/11 : 0,8 → 0,75 · 0,5 → 0,4 (reps sous la fourchette)
   }
   return fq*rq;
 }
@@ -3891,6 +3915,7 @@ function asScoreExoRaw(x){
   // v4 : série 1 à l'échec = charge mal choisie → 4/5 max (le seul échec qui coûte, règle du
   // 28/10). Pas sur un arrêt douleur (la douleur explique la série).
   if(v4&&!x.pain&&sets.length>=2&&sets[0].feel==='echec'&&(x.n||3)>1) val=Math.min(val,4);
+  if(v4&&x.qv>=QV&&!x.pain&&sets.slice(0,Math.max(0,(x.n||3)-1)).filter(function(s){ return s.feel==='echec'; }).length>=2) val=Math.min(val,3.5);
   return val; // valeur BRUTE — l'arrondi d'affichage vit dans asScoreExo
 }
 // ── /20 v3.2 (31/08, demande Adrien « regarde si mes 18/20 sont mérités ») ──
@@ -3931,6 +3956,7 @@ function asNote20From(list,ctx,date){
   ex.forEach(function(x){ var v=asScoreExoRaw(x); t+=v; if(v<mn) mn=v; });
   var g=Math.floor(t/ex.length*4+1e-9);
   if(g>=20&&mn<4.75) g=19;
+  if(ex.some(function(x){ return x.qv>=QV; })){ if(g>=18&&mn<4) g=17; if(g>=16&&mn<3) g=15; }
   return Math.max(0,Math.min(20,g));
 }
 function asSessionDate(){ // date de la séance en cours (reprise d'un log = sa date d'origine)
@@ -4340,7 +4366,7 @@ function asAnalyzeExo(x){
     }
   }catch(e){}
   var _res=asCoachTrim(out,x);
-  try{ var _nx=asNextPlanLine(x,out); if(_nx) _res.lines.push(_nx); }catch(e){}
+  try{ var _nx=asNextPlanLine(x,out); if(_nx){ _res.lines.push(_nx); _res.next=_nx; } }catch(e){} // aussi sur la dernière page du bilan (19/12)
   return _res;
 }
 // ── Bilan « pertinent » (03/11, audit de ses 13 vrais bilans d'octobre — étape 5 du plan) ──
