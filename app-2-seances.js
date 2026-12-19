@@ -21,6 +21,7 @@ function init(){
   try{ weightsSeed1217b(); }catch(e){ console.warn('[MASSUP] weightsSeed1217b:',e); }
   try{ cordeReset1217(); }catch(e){ console.warn('[MASSUP] cordeReset1217:',e); }
   try{ facePull22Hide1219(); }catch(e){ console.warn('[MASSUP] facePull22Hide1219:',e); }
+  try{ pushSurMesure1220(); }catch(e){ console.warn('[MASSUP] pushSurMesure1220:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -1517,7 +1518,7 @@ function dacTodayRender(){
   if(!box){ box=document.createElement('div'); box.id='dacToday'; g.parentNode.insertBefore(box,g.nextSibling); }
   var today=todayStr(), st=dacTodayState(today), s=DATA.find(function(x){ return x.id===st.sid; });
   var cap=function(n){ n=String(n||''); return n.charAt(0)+n.slice(1).toLowerCase(); };
-  var name=s?cap(s.name):(st.name||'S&#xE9;ance'), t=s?s.t:'push', head, sub, btn, act;
+  var name=st.prep&&DB.prepared&&DB.prepared.title?DB.prepared.title:s?cap(s.name):(st.name||'S&#xE9;ance'), t=s?s.t:'push', head, sub, btn, act;
   if(st.k==='done'){
     var n20=liveLogNote20(st.log);
     head='Fait aujourd&#x2019;hui'; act="asViewReport('"+st.log.id+"')"; btn='Bilan de la s&#xE9;ance';
@@ -2277,6 +2278,22 @@ function cordeReset1217(){
   }
   saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
   return n;
+}
+// 19/12 (Adrien : « prépare-la, que l'app affiche une séance push sur mesure à faire demain ») : PUSH « combler les trous »
+// du dimanche 20/12, sans échec (2 reps en réserve), charges baissées d'un cran. Une fois par appareil, jusqu'au 20/12 inclus,
+// jamais par-dessus une séance préparée par Adrien ; le 20/12 devient un jour prévu (un retrait fait par lui n'est pas réécrit).
+function pushSurMesure1220(){
+  var flag='massup_pushSurMesure1220', d='2026-12-20'; try{ if(localStorage.getItem(flag)) return; }catch(e){}
+  if(todayStr()>d||!(DB.logs||[]).length) return;
+  if(!DB.prepared){
+    var cfg={dev_incline:{n:4,w:20,r:[10,12]},chestpress_v:{n:3,w:50,r:[10,12]},pecdeck:{n:2,w:49,r:[12,15]},elev_lat:{n:3,w:8,r:[12,15]},
+      triceps_barre:{n:3,w:18,r:[10,12]},triceps_corde:{n:2,w:16,r:[12,15]},leg_ext:{n:2,w:35,r:[12,15]},abduct:{n:3,w:40,r:[15,20]}};
+    DB.prepared={sel:{sid:'s1',chosen:{triceps_corde:true},extras:['abduct'],legsMain:'leg_ext'},sname:'PUSH sur mesure',title:'PUSH sur mesure',
+      count:8,date:'2026-12-19',cfg:cfg,order:['dev_incline','chestpress_v','pecdeck','elev_lat','triceps_barre','triceps_corde','leg_ext','abduct']};
+  }
+  if(!DB.plan) DB.plan={};
+  if(!DB.plan[d]) DB.plan[d]={at:1797706800000};
+  saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
 }
 // 19/12 (Adrien : « 18 kg c'est bien… tu peux retirer de la liste des records ceux à 22 kg, je devais mal les faire ») :
 // toute séance de face pull avec une série ≥ 22 kg sort des RECORDS seulement (h:1, sans x : reste dans l'historique de l'exo,

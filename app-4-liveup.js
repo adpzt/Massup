@@ -2136,6 +2136,22 @@ function asSavePrepared(){
   _asDir='back'; AS.step='setup'; asSave(); asRender();
   showToast('&#x26A1; S&#xE9;ance enregistr&#xE9;e &#x2014; elle t\'attend au prochain LiveUp');
 }
+// Séance « sur mesure » préparée par le coach (19/12) : DB.prepared.cfg = {key:{n, w, r:[bas,haut]}} règle séries, charge et
+// fourchette de CETTE séance seulement. La charge donnée devient la référence du jour (x.w0) : faire 12 reps à 20 kg quand la
+// fiche dit 22 est noté plein pot (c'est le plan, pas une régression). DB.weights ne change pas. order = ordre des exos, title = nom.
+function asApplyPrepCfg(list,P){
+  var cfg=P.cfg||{};
+  list.forEach(function(x){
+    var c=cfg[x.key]; if(!c) return;
+    if(c.n>0) x.n=c.n;
+    if(c.r&&c.r.length===2&&!x.repT){ x.reps=c.r[0]; x.rHi=c.r[1]; }
+    if(c.w>0){ x.w0=x.weight=c.w; x.evo=null; delete x.gR; delete x.gRc; if(!x.repT){ var g=null; try{ g=repGoalLvl(x.key,c.w); }catch(e){} if(g){ x.gR=g; x.gRc=1; } } }
+    x.prepCfg=1;
+  });
+  if(P.order&&P.order.length){ var ix=function(x){ var i=P.order.indexOf(x.key); return i<0?99:i; }; list=list.slice().sort(function(a,b){ return ix(a)-ix(b); }); }
+  if(P.title) AS.sname=P.title;
+  return list;
+}
 function asLaunchPrepared(){
   if(!DB.prepared) return;
   AS.sel=JSON.parse(JSON.stringify(DB.prepared.sel));
@@ -2328,6 +2344,7 @@ function asToReady(){
   // Les principaux d'abord, les bonus en fin de séance (l'ordre reste réglable à l'écran suivant)
   list.sort(function(a,b){ return (a.main===false?1:0)-(b.main===false?1:0); });
   if(AS.stype==='push'){ asPushAlternateFirst(list); asPushPecDeckAfterPresses(list); }
+  if(AS.fromPrep&&DB.prepared&&DB.prepared.cfg) list=asApplyPrepCfg(list,DB.prepared);
   AS.exos=list; AS.cur=0; AS.setIdx=1; AS.phase='intro'; AS.introIdx=0; AS.step='ready';
   asSave(); asRender();
 }
