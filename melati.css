@@ -3043,3 +3043,6 @@ span.bn-hero-bar i.n-gold,.bn-hero-bar i.n-blue{color:transparent;}
   .su-btn.on .su-ck{color:var(--txt);}
   .su-dot.half{background:linear-gradient(90deg,var(--acc) 50%,rgba(13,18,37,.14) 50%);}
 }
+
+/* 20/12 : rappel de la course / courbature sous la question douleur */
+.as-pain-cd{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}

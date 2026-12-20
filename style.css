@@ -2952,3 +2952,6 @@ span.bn-hero-bar i.n-gold,.bn-hero-bar i.n-blue{color:transparent;}
 .wst-in.reps{color:var(--txt)}
 .wst:focus-within{border-color:var(--acc)}
 .wst-date{margin-top:0;overflow-wrap:anywhere}
+
+/* 20/12 : rappel de la course / courbature sous la question douleur */
+.as-pain-cd{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}

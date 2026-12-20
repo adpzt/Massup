@@ -19,6 +19,13 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-20c',t:'Ta séance du 20/12 a fait bouger l’app',items:[
+      ['🔄','Pré-fatigue : un exo fait après d’autres séries du même muscle (incliné après chest press et pec deck) est jugé avec 1 à 3 reps de tolérance. Jamais pour la simple place dans la séance.'],
+      ['📉','Plus de « baisse d’un cran » à cause de séries faites plus lourd que ta référence (ton 22 kg faute d’haltères de 20).'],
+      ['🟢','Objectifs : le vert ne s’allume qu’au maximum (7/7, dents 14/14, plats maison 12/12). La note, elle, reste pleine dès 5/7 et 10.'],
+      ['🧖','La nouvelle note compte dès cette semaine. Skincare : jugée sur les jours depuis tes produits (4 soirs, 3 matins).'],
+      ['💢','Douleur : Non · Courbature · Oui. Une courbature n’est pas une blessure, et ce que tu as dit pendant la course est repris.'],
+      ['🏃','Une course compte dès 10 min. Le cardio fait pendant une séance a son propre bloc dans la fiche du jour.']]},
     {id:'2026-12-20b',t:'Nouvelle note de semaine (dès le 21 décembre)',items:[
       ['🧖','Nouveau bloc Soin : brossage (1 par jour minimum et 10 dans la semaine) et skincare (5 matins, 5 soirs).'],
       ['💊','Plats maison (objectif 10) et compléments (huile, zinc, collagène : 5 jours sur 7 chacun) comptent dans la Nutrition.'],
@@ -565,7 +572,7 @@ var BILAN=(function(){
   // Les coches faites avant le 17/12 n'avaient pas de jour : affichées « sans jour précis ».
   var OBJ_ICO={maison:'🍲',vitd:'🫒',colla:'🦴',zinc:'🛡️',lait:'🥛',kiwi:'🥝',run:'🏃',skinM:'☀️',skinS:'🌙',taie:'🛏️',dents:'🪥'};
   function objDays(k){ return !!OBJ_ICO[k]; }
-  function objGoal(k,mon){ return k==='maison'?(nutObjectives(mon).maison||10):k==='run'?1:k==='taie'?1:k==='dents'?14:7; }
+  function objGoal(k,mon){ return k==='maison'?objFullAt('maison',nutObjectives(mon).maison||10):k==='run'?1:k==='taie'?1:k==='dents'?14:7; }
   function objDaysHtml(k){
     var t=today(), mon=rankMonday(t), skin=k==='skinM'||k==='skinS', per=skin?1:nutPerDay(k), sum=0, list='';
     for(var d=t;d>=mon;d=addD(d,-1)){
@@ -588,7 +595,7 @@ var BILAN=(function(){
   }
   var OBJ_LBL={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir',skinM:'Skincare matin',skinS:'Skincare soir',taie:'Taie d’oreiller',dents:'Brossage de dents'};
   function objSummary(rows){
-    var t=today(), p=creaAt(t), act=rows.filter(function(r){ return r[5]===true&&r[4]>0; }), ok=act.filter(function(r){ return r[3]>=supplOkAt(r[0],r[4]); }).length;
+    var t=today(), p=creaAt(t), act=rows.filter(function(r){ return r[5]===true&&r[4]>0; }), ok=act.filter(function(r){ return r[3]>=objFullAt(r[0],r[4]); }).length;
     return (p!=null?'🔋 '+Math.round(p)+NB+'% · ':'')+ok+'/'+act.length+' atteints';
   }
   function waitRow(r){
@@ -606,8 +613,8 @@ var BILAN=(function(){
     return '<div class="bl-shk'+(only?' bl-shk--solo':'')+'"'+(only?'':' id="blShk"')+'>'+items.map(function(x){
       var k=x[0], v=x[4], off=v==null, later=off&&supplGot(k)&&supplStartOf(k)>t;
       var lbl=x[2]+(later?' <span class="bl-shk__h">· dès '+supplStartOf(k).slice(8,10)+'/'+supplStartOf(k).slice(5,7)+'</span>':only?'':off?' <span class="bl-shk__h">· off</span>':x[3]?' <span class="bl-shk__h">· '+x[3]+'</span>':'');
-      if(only&&!off) lbl='<span>'+lbl+'</span><span class="bl-trk"><i class="'+(v>=supplOkAt(k,7)?'is-done':'')+'" style="width:'+Math.min(100,v/7*100).toFixed(0)+'%"></i></span>'; // Premium : même barre que les autres lignes
-      var val=off?'':v>0?'<button type="button" class="bl-num bl-shk__v bl-obj__vb'+(v>=supplOkAt(k,7)&&SUPPL_OK5[k]?' is-done':'')+dayCls(k)+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+x[2]+' : '+v+' sur 7'+dayLbl(k)+'. Toucher pour retirer 1">'+v+u('/7')+'</button>':'<span class="bl-num bl-shk__v is-zero">0'+u('/7')+'</span>';
+      if(only&&!off) lbl='<span>'+lbl+'</span><span class="bl-trk"><i class="'+(v>=objFullAt(k,7)?'is-done':'')+'" style="width:'+Math.min(100,v/7*100).toFixed(0)+'%"></i></span>'; // Premium : même barre que les autres lignes
+      var val=off?'':v>0?'<button type="button" class="bl-num bl-shk__v bl-obj__vb'+(v>=objFullAt(k,7)?' is-done':'')+dayCls(k)+'" onclick="BILAN.dec(\''+k+'\')" aria-label="'+x[2]+' : '+v+' sur 7'+dayLbl(k)+'. Toucher pour retirer 1">'+v+u('/7')+'</button>':'<span class="bl-num bl-shk__v is-zero">0'+u('/7')+'</span>';
       var btn=later?'':off?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.supplGot(\''+k+'\')" aria-label="'+x[2]+' reçu : activer">Reçu</button>'
         :v>=7?'<button type="button" class="bl-plus bl-plus--soft bl-shk__p" onclick="BILAN.reset(\''+k+'\')" aria-label="Remettre à 0 · '+x[2]+'">↺</button>'
         :'<button type="button" class="bl-plus bl-shk__p'+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+x[2]+' ('+v+' sur 7)">+</button>';
@@ -677,7 +684,7 @@ var BILAN=(function(){
       return SUPPL_EARLY[k]&&SUPPL_FROM[k]&&SUPPL_FROM[k]>t?[k,e,l,nutWeekCount(k,mon),7,'early']:[k,e,l,0,0,'wait']; };
     var shkOn=shakerOnDay(t);
     var rows=[
-      ['maison','🍲','Plats maison',nutWeekCount('maison',mon),o.maison||10,true],
+      ['maison','🍲','Plats maison',nutWeekCount('maison',mon),objFullAt('maison',o.maison||10),true],
       ['shaker','🥤','Shaker',nutWeekCount('shaker',mon),o.shk||7,shkOn?true:'off'],
       supRow('zinc','🛡️','Zinc'),
       supRow('vitd','☀️','Vitamine D3'),
@@ -689,7 +696,7 @@ var BILAN=(function(){
     var head='<button type="button" class="bl-obj__head" aria-expanded="'+S.obj+'" aria-controls="blObj" onclick="BILAN.toggle(\'obj\')"><span class="bl-obj__ht"><span class="bl-sec__t"><span aria-hidden="true">🎯</span>Objectifs de la semaine</span>'+(S.obj?'':'<span class="bl-obj__sum">'+objSummary(rows)+'</span>')+'</span><span class="bl-fold__i" aria-hidden="true">›</span></button>';
     if(!S.obj) return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'</section>';
     var one=function(r){
-      var k=r[0],v=r[3],g=r[4],done=v>=supplOkAt(k,g), cls=done?'is-done':v===0?'is-zero':''; // 13/12 : D3 atteinte dès 5/7
+      var k=r[0],v=r[3],g=r[4],done=v>=objFullAt(k,g), cls=done?'is-done':v===0?'is-zero':''; // 13/12 : D3 atteinte dès 5/7
       if(r[5]==='wait') return waitRow(r);
       if(r[5]==='early') return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0"><div class="bl-obj__n">'+r[2]+'</div><div class="bl-obj__s">compte dès lundi '+dshort(SUPPL_FROM[k])+'</div></div>'
         +valHtml(k,v,7,r[2],v===0?'is-zero':'')

@@ -233,7 +233,18 @@ test("note v7 (dès le 21/12) : soin, plats maison, compléments, nuits à 5/7, 
   b = JSON.parse(B("2026-12-21"));
   assert.equal(crit(b, "Compléments"), 1); assert.equal(crit(b, "Skincare"), 1); assert.equal(crit(b, "Plats maison"), 1);
   assert.equal(b.malus.some((m) => /pas$/.test(m.l)), false);
-  // semaine d'avant : ancien barème
-  assert.equal(JSON.parse(B("2026-12-14")).b, undefined);
+  // 20/12 (soir) : v7 dès la semaine du 14/12 ; celle du 07/12 garde l'ancien barème
+  assert.equal(JSON.parse(B("2026-12-14")).b, 7);
+  assert.equal(JSON.parse(B("2026-12-07")).b, undefined);
+  // skincare au prorata des jours depuis les gels (reçus le 17/12) : 4 soirs + 3 matins = plein ; brossage : jours d'avant le 17/12 ignorés
+  run("DB.profile.suppl={gels:'2026-12-17'}; ['2026-12-17','2026-12-18','2026-12-19','2026-12-20'].forEach(function(d,i){ var e=ensureNutriDay(d); e.skinS=true; if(i) e.skinM=true; DB.objDay[d]={dents:{n:2,at:1}}; }); nutWeekFill('dents','2026-12-14',10)");
+  b = JSON.parse(B("2026-12-14"));
+  assert.equal(crit(b, "Skincare"), 1); assert.equal(crit(b, "Brossage"), 1);
+  assert.equal(run("skinPossible('2026-12-14','skinS')+'/'+skinPossible('2026-12-14','skinM')+'/'+skinPossible('2026-12-21','skinM')"), "4/3/7");
   run("todayStr=" + tsn + "; creaNowDay=" + ctn);
+});
+
+test("objectifs : vert seulement au maximum (dents 14, plats maison 12, le reste au total)", () => {
+  assert.equal(run("objFullAt('dents',14)+'/'+objFullAt('maison',10)+'/'+objFullAt('zinc',7)+'/'+objFullAt('taie',1)"), "14/12/7/1");
+  assert.equal(run("supplOkAt('zinc',7)"), 5, "la note reste pleine à 5/7");
 });

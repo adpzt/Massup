@@ -2635,7 +2635,7 @@ function asPersistLog(){
       ws:x.sets.map(function(s){return s.w!=null?s.w:x.weight;}),bonus:x.bonus||undefined,pain:x.pain||undefined};}),
     skip:AS.exos.filter(function(x){return !x.sets.length&&!x.bonus&&!x.pain;}).map(function(x){return x.key;}),
     painSkip:AS.exos.filter(function(x){return !x.sets.length&&x.pain;}).map(function(x){return x.key;}),
-    painAny:AS.end.painAny,pains:(AS.end.painAny===true?(painDerive(),AS.end.pains||[]):[]).filter(function(p){return p.lvl;}),
+    painAny:AS.end.painAny,sore:AS.end.painAny===false&&AS.end.sore?1:undefined,pains:(AS.end.painAny===true?(painDerive(),AS.end.pains||[]):[]).filter(function(p){return p.lvl;}),
     // 16/11 : intensité par exo (k = clé, '_hors' = hors exo) et zones de chaque exo
     painExos:AS.end.painAny===true?AS.exos.filter(function(x){return x.pp&&x.pp.lvl;}).map(function(x){return {k:x.key,lvl:x.pp.lvl,z:(x.pp.z||[]).slice()};})
       .concat(AS.end.painOut&&AS.end.painOut.lvl?[{k:'_hors',lvl:AS.end.painOut.lvl,z:(AS.end.painOut.z||[]).slice()}]:[]):undefined,

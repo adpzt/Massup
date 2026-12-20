@@ -31,6 +31,9 @@ module.exports = function (A) {
   const END = "(function(){var L=['tirage_vert','rowing_pb','curl_marteau','face_pull','leg_press'].map(function(k){var x=asMakeExo(k);x.weight=x.w0=x.w0||10;x.sets=[1,2,3,4].slice(0,x.n).map(function(){return {w:x.weight,reps:x.reps,feel:'ok'};});x.status='done';return x;});AS={createdTs:Date.now(),step:'end',sel:{sid:'s2',chosen:{},extras:[]},sound:false,startTs:Date.now()-3600000,exos:L,cur:4,setIdx:1,phase:'intro',introIdx:0,restEnd:null,restTotal:0,end:{},applied:[],repIdx:0,hype:'',sname:'PULL',sid:'s2',stype:'pull'};asSave();asShowOverlay();})()";
   out.push(['c_lv2_end', [DA, END], S]);
   out.push(['c_lv2_end_ok', [DA, END, "asEndSet('energy',4);asEndSet('feeling',3);asPainAny(false);asEndCtx('temps')"], S]);
+  // 20/12 : Non · Courbature · Oui ; la course de la séance (mollet, courbature) pré-remplit la réponse
+  out.push(['c_lv2_end_courb', [DA, END, "var c=asMakeExo('cardio_liss',true);c.status='done';c.sets=[{reps:12}];c.cardio={type:'course',segs:[{k:'r',min:12,kmh:8,inc:5}],pain:'mollet',painK:'courb',res:{min:12,km:1.25}};AS.exos.push(c);AS.end.painAny=null;asEndSet('energy',3);asEndSet('feeling',5)"], S]);
+  out.push(['c_lv2_end_bless', [DA, END, "var c=asMakeExo('cardio_liss',true);c.status='done';c.sets=[{reps:12}];c.cardio={type:'course',segs:[{k:'r',min:12,kmh:8,inc:5}],pain:'genou',painK:'bless',res:{min:12,km:1.25}};AS.exos.push(c);AS.end.painAny=null;asEndSet('energy',3)"], S]);
   re('a_report_notes', 'report_notes'); re('a_fs_notes', 'fs_notes'); re('a_fs_notes_open', 'fs_notes_open'); re('a_fs_sugg', 'fs_sugg'); re('a_report_rec', 'report_rec');
   re('a_fs_intro', 'conseils', ['asIntroGoto(1)'], S); re('a_fs_intro', 'eviter', ['asIntroGoto(2)'], S);
   re('a_weight_hist', 'weight_hist');

@@ -207,7 +207,7 @@ function nxHistory(key,n,before){
   var cur=[String(AS&&AS.savedLogId),String(AS&&AS.resumeLogId)], out=[];
   (DB.logs||[]).filter(function(l){ return l.live&&l.live.exos&&l.date&&l.date<=before&&cur.indexOf(String(l.id))<0&&!recIsOut(key,l.id); })
     .sort(function(a,b){ return b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||''); })
-    .forEach(function(l){ l.live.exos.forEach(function(x){ if(x.key===key&&liveExoCounted(x)){ var o=nxSetsOf(x,n); out.push(o?{date:l.date,w:o.w,reps:o.reps,feels:o.feels}:{date:l.date,w:null}); } }); });
+    .forEach(function(l){ l.live.exos.forEach(function(x){ if(x.key===key&&liveExoCounted(x)){ var o=nxSetsOf(x,n); out.push(o?{date:l.date,w:o.w,reps:o.reps,feels:o.feels,lo:x.reps}:{date:l.date,w:null}); } }); });
   return out;
 }
 function nxOk(x){ return !!(x&&x.rHi&&!x.repT&&!asIsInverse(x.key)&&/kg/.test(x.unite||'')); }
@@ -629,7 +629,7 @@ function asResumeLog(id){
   AS={createdTs:Date.now(),step:'exo',sel:{sid:sid,chosen:{},extras:[]},sound:true,
     startTs:Date.now()-(l.duration_min||0)*60000,
     exos:exos,cur:0,setIdx:1,phase:'intro',introIdx:0,restEnd:null,restTotal:0,
-    end:{energy:l.energy||null,feeling:l.feeling||null,pain:(l.live.pain!=null?l.live.pain:null),painAny:liveLogPainAny(l.live),pains:liveLogPains(l.live),painOut:l.live.painOut?{lvl:l.live.painOut.lvl,z:(l.live.painOut.z||[]).slice()}:null,painNote:l.comment||'',context:l.live.context||null,stretch:l.live.stretch===true},
+    end:{energy:l.energy||null,feeling:l.feeling||null,pain:(l.live.pain!=null?l.live.pain:null),painAny:liveLogPainAny(l.live),pains:liveLogPains(l.live),painOut:l.live.painOut?{lvl:l.live.painOut.lvl,z:(l.live.painOut.z||[]).slice()}:null,painNote:l.comment||'',sore:l.live.sore||0,context:l.live.context||null,stretch:l.live.stretch===true},
     applied:[],repIdx:0,hype:asPick(AS_HYPE),
     sname:sdata?sdata.name:cardioOnlyExos(exos)?'Cardio':'Exos &#xE0; la carte',sid:sid,stype:sdata?sdata.t:null,
     resumeLogId:l.id};
@@ -674,7 +674,7 @@ function asViewReport(id){
   AS={createdTs:Date.now(),step:'report',sel:{sid:sid,chosen:{},extras:[]},sound:true,
     startTs:Date.now()-(l.duration_min||0)*60000,
     exos:exos,cur:0,setIdx:1,phase:'intro',introIdx:0,restEnd:null,restTotal:0,
-    end:{energy:l.energy||null,feeling:l.feeling||null,pain:(l.live.pain!=null?l.live.pain:null),painAny:liveLogPainAny(l.live),pains:liveLogPains(l.live),painOut:l.live.painOut?{lvl:l.live.painOut.lvl,z:(l.live.painOut.z||[]).slice()}:null,painNote:l.comment||'',context:l.live.context||null,stretch:l.live.stretch===true},
+    end:{energy:l.energy||null,feeling:l.feeling||null,pain:(l.live.pain!=null?l.live.pain:null),painAny:liveLogPainAny(l.live),pains:liveLogPains(l.live),painOut:l.live.painOut?{lvl:l.live.painOut.lvl,z:(l.live.painOut.z||[]).slice()}:null,painNote:l.comment||'',sore:l.live.sore||0,context:l.live.context||null,stretch:l.live.stretch===true},
     applied:[],repIdx:0,hype:asPick(AS_HYPE),
     sname:sdata?sdata.name:cardioOnlyExos(exos)?'Cardio':'Exos &#xE0; la carte',sid:sid,stype:sdata?sdata.t:null,
     savedLogId:l.id,viewOnly:true};
@@ -1449,7 +1449,7 @@ function asRenderEndC(){
     rows+='<div class="dac-ex"><span class="n">'+dacN(x)+'<small>'+lc.lbl+'</small></span><span class="v'+(lc.ratio>=0.75?' hot':'')+'">'+lc.doneTxt+'<small> / '+lc.target+'</small></span></div>'; });
   if(rows) h+='<div class="dac-folds">'+dacFoldHtml('exec','S&#xE9;ries &#xE0; ta charge actuelle','aujourd&#x2019;hui inclus',rows)+'</div>';
   h+='</div>';
-  var why=!e.energy?'il manque ton &#xE9;nergie':!e.feeling?'il manque ton ressenti':!asPainAnswered(e)?(e.painAny===true?'pr&#xE9;cise la douleur':'une douleur&#x202F;? oui ou non'):'';
+  var why=!e.energy?'il manque ton &#xE9;nergie':!e.feeling?'il manque ton ressenti':!asPainAnswered(e)?(e.painAny===true?'pr&#xE9;cise la douleur':'une douleur&#x202F;?'):'';
   return h+'<div class="as-foot dac-foot"><button class="dac-sq" onclick="asBackToExo()" aria-label="Retour aux exercices">'+dacI('back')+'</button>'
     +'<button class="dac-cta why" '+(ok?'':'disabled')+' onclick="asSaveAndReport()"><span class="dac-cta-t">Voir le bilan</span>'+(why?'<small>'+why+'</small>':'')+'</button></div>';
 }
@@ -3715,15 +3715,15 @@ function asPersistLog(){
   var live={
     // main = statut principal/bonus FIGÉ au moment de la séance (15/08) : les refontes de
     // programme ne réécrivent plus les notes passées. note20 = la note /20 gravée (idem).
-    exos:AS.exos.map(function(x){return {key:x.key,w:x.weight,w0:x.w0,n:x.n,reps:x.reps,rHi:x.rHi||undefined,gR:x.gR!=null?x.gR:undefined,unite:x.unite,cnt:x.cnt||null,status:x.status,extra:!!(x.extra||x.added),main:!liveExoSide(x),sets:x.sets,sk:x.skippedSets||0,pain:!!x.pain,pp:x.pp&&x.pp.lvl?{lvl:x.pp.lvl,z:(x.pp.z||[]).slice()}:undefined,tc:x.tc||undefined,sz:x.sz||undefined,qv:x.qv||undefined,evo:x.evo?{from:x.evo.from,to:x.evo.to,hi:x.evo.hi}:null,cardio:x.cardio&&(x.sets||[]).length?x.cardio:undefined};}),
-    pain:AS.end.pain,painAny:AS.end.painAny,pains:(AS.end.pains||[]).filter(function(p){return p.lvl;}),painNote:AS.end.painNote||'',
+    exos:AS.exos.map(function(x){return {key:x.key,w:x.weight,w0:x.w0,n:x.n,reps:x.reps,rHi:x.rHi||undefined,gR:x.gR!=null?x.gR:undefined,unite:x.unite,cnt:x.cnt||null,status:x.status,extra:!!(x.extra||x.added),main:!liveExoSide(x),sets:x.sets,sk:x.skippedSets||0,pain:!!x.pain,pp:x.pp&&x.pp.lvl?{lvl:x.pp.lvl,z:(x.pp.z||[]).slice()}:undefined,tc:x.tc||undefined,sz:x.sz||undefined,qv:x.qv||undefined,pf:x.pf||undefined,pfP:x.pf?x.pfP:undefined,evo:x.evo?{from:x.evo.from,to:x.evo.to,hi:x.evo.hi}:null,cardio:x.cardio&&(x.sets||[]).length?x.cardio:undefined};}),
+    pain:AS.end.pain,painAny:AS.end.painAny,sore:AS.end.painAny===false&&AS.end.sore?1:undefined,pains:(AS.end.pains||[]).filter(function(p){return p.lvl;}),painNote:AS.end.painNote||'',
     painOut:AS.end.painOut&&AS.end.painOut.lvl?{lvl:AS.end.painOut.lvl,z:(AS.end.painOut.z||[]).slice()}:undefined, // douleur hors exo (16/11)
     context:AS.end.context||null,
     stretch:AS.end.stretch===true,
     // (rituel posture de fin supprimé le 04/08 — abdo obligatoire au setup + routines dans Détente)
     warmup:AS.warmupDone===true
   };
-  try{ if(liveNotedExos(AS.exos).length&&AS.sid!=='sm'){ live.note20=asGlobalScore(); live.n20v=6; live.n20x=1; } }catch(e){} // n20v 6 = barème du 03/11 (pas de regravure) // la note /20 se grave ici, une fois pour toutes (cardio seul : pas de note, 19/10)
+  try{ if(liveNotedExos(AS.exos).length&&AS.sid!=='sm'){ live.note20=asGlobalScore(); live.n20v=6; live.n20x=1; live.pfv=1; } }catch(e){} // n20v 6 = barème du 03/11 (pas de regravure) // la note /20 se grave ici, une fois pour toutes (cardio seul : pas de note, 19/10)
   // Reprise après gel (26/08) : contexte figé avec la note — le coach relit la séance avec
   try{ live.reprise=gelRepriseCtx(prevLog?prevLog.date:todayStr()); }catch(e){ live.reprise=null; }
   DB.logs.push({id:logId,date:prevLog?prevLog.date:todayStr(),
@@ -3815,6 +3815,58 @@ var FS_FEEL_Q={
 // ① échec AVANT la dernière série (affiché en rouge / violet) : S2 = 0,7 · autre série intermédiaire = 0,85 (avant : 1) ;
 // ② dernière série à l'échec SOUS la fourchette (à 2 reps près) : 0,85 (avant : 1) ; ③ 2 échecs ou plus avant la
 // dernière série = charge trop lourde → 3,5/5 max ; ④ /20 : 18+ seulement si aucun exo noté sous 4, 16+ si aucun sous 3.
+// ── Pré-fatigue du MÊME muscle dans la séance (20/12, demande d'Adrien : « l'incliné fait en 6e, après le chest press et le pec deck,
+// il me dit de baisser à 18 alors que c'était pas mauvais » ; « si c'est la 1re fois que tu travailles ce muscle, l'excuse ne marche pas ») ──
+// On compte les séries faites AVANT la 1re série de l'exo (horodatage, donc les supersets sont justes) qui ont travaillé son muscle
+// principal : 1 si c'est aussi leur muscle principal, 0,5 si c'est un muscle assistant (développés → triceps / épaules avant).
+// Pondération par ressenti : échec et dur 1, OK 0,7, facile 0,4. Sous 2 séries : rien. Sinon le bas de la fourchette baisse de
+// 4 % par série (25 % max, 3 reps max) — 12-15 après 5 séries de pecs → jugé à partir de 10. La position dans la séance seule
+// (fatigue générale) ne compte jamais : une élévation latérale après 7 séries de pecs reste jugée à 12.
+// Seulement les séances dès le 20/12 (PF_FROM) : x.pf (reps tolérées) et x.pfP (séries comptées) sont gravés dans le log.
+var PF_FROM='2026-12-20';
+var PF_MUSC={
+  chestpress_v:{pecs:1,delt_av:.5,triceps:.5},dev_incline:{pecs:1,delt_av:.5,triceps:.5},dev_incline_smith:{pecs:1,delt_av:.5,triceps:.5},
+  pecdeck:{pecs:1},cable_fly:{pecs:1},seated_dips:{pecs:1,triceps:.5},dips_assist:{pecs:1,triceps:.5},m_floor_press:{pecs:1,triceps:.5},pompes:{pecs:1,triceps:.5},
+  elev_lat:{delt_lat:1},m_elev_lat:{delt_lat:1},face_pull:{delt_post:1,dos:.5},m_oiseau:{delt_post:1},shrug_halt:{trapezes:1},
+  shoulder_press:{delt_av:1,delt_lat:.5,triceps:.5},dev_militaire:{delt_av:1,delt_lat:.5,triceps:.5},
+  triceps_corde:{triceps:1},triceps_barre:{triceps:1},m_triceps:{triceps:1},m_kickback:{triceps:1},
+  tirage_vert:{dos:1,biceps:.5},tirage_pulldown:{dos:1,biceps:.5},traction_assist:{dos:1,biceps:.5},rowing_pb:{dos:1,biceps:.5},
+  rowing_uni:{dos:1,biceps:.5},rowing_appui:{dos:1,biceps:.5},m_rowing:{dos:1,biceps:.5},
+  leg_press:{quadris:1,fessiers:.5},leg_ext:{quadris:1},m_fentes:{quadris:1,fessiers:.5},leg_curl:{ischios:1},m_rdl:{ischios:1,fessiers:.5},
+  hip_thrust:{fessiers:1,ischios:.5},abduct:{fessiers:1},adduct:{adducteurs:1},mollets:{mollets:1},m_mollets:{mollets:1}
+};
+var PF_FEEL={echec:1,dur:1,ok:0.7,facile:0.4};
+var PF_NAME={pecs:'pecs',delt_av:'&#xE9;paules (avant)',delt_lat:'&#xE9;paules',delt_post:'arri&#xE8;re d\'&#xE9;paule',trapezes:'trap&#xE8;zes',triceps:'triceps',dos:'dos',biceps:'biceps',
+  quadris:'quadriceps',fessiers:'fessiers',ischios:'ischios',adducteurs:'adducteurs',mollets:'mollets',abdos:'abdos'};
+function pfMuscOf(key){
+  if(PF_MUSC[key]) return PF_MUSC[key];
+  var g=null; try{ g=rankGroupOf(key); }catch(e){}
+  var m={Biceps:'biceps',Triceps:'triceps',Dos:'dos',Pecs:'pecs',Abdos:'abdos'}[g]; var o={}; if(m) o[m]=1; return o;
+}
+function pfMainMusc(key){ var m=pfMuscOf(key); return Object.keys(m).filter(function(k){ return m[k]>=1; })[0]||null; }
+function pfLoadBefore(list,x){
+  var t0=x.sets&&x.sets[0]&&x.sets[0].t, mm=pfMainMusc(x.key); if(!t0||!mm) return 0;
+  var P=0;
+  (list||[]).forEach(function(y){
+    if(y===x||y.key===x.key||exoIsCardio(y.key)) return;
+    var w=pfMuscOf(y.key)[mm]||0; if(!w) return;
+    (y.sets||[]).forEach(function(s){ if(s.t&&s.t<t0) P+=w*(PF_FEEL[s.feel]!=null?PF_FEEL[s.feel]:0.7); });
+  });
+  return P;
+}
+function pfAllow(lo,P){ return (lo>0&&P>=2)?Math.min(3,Math.round(lo*Math.min(0.25,0.04*P))):0; }
+function asPfApply(list,date){
+  if(!list||(date||todayStr())<PF_FROM) return;
+  list.forEach(function(x){
+    if(!x||!x.rHi||x.repT||exoIsCardio(x.key)||!(x.sets||[]).length) return;
+    var P=pfLoadBefore(list,x), a=pfAllow(x.reps,P);
+    if(a){ x.pf=a; x.pfP=Math.round(P*10)/10; } else { delete x.pf; delete x.pfP; }
+  });
+}
+function pfLine(x){
+  if(!x||!x.pf) return '';
+  return '&#x1F504; Pr&#xE9;-fatigue&#x202F;: ~'+String(x.pfP).replace('.',',')+' s&#xE9;ries de '+(PF_NAME[pfMainMusc(x.key)]||'ce muscle')+' juste avant &#x2192; jug&#xE9; &#xE0; partir de <strong>'+(x.reps-x.pf)+' reps</strong> au lieu de '+x.reps+'.'+(Object.keys(pfMuscOf(x.key)).length>1?' Pour le juger frais, fais-le plus t&#xF4;t dans la s&#xE9;ance.':' Normal pour un exo de finition.');
+}
 var QV=6, QV_FROM='2026-12-20'; // 19/12 : toutes les séances depuis le 28/10 re-notées en v6 (noteRegradeV6, app-7), donc pas de mélange de barèmes // dès une semaine neuve : jamais deux barèmes dans la même note de semaine
 function asSetQualityV4(x,s,setNo){
   var g=fsGoal(x,setNo)||'echec';
@@ -3822,6 +3874,7 @@ function asSetQualityV4(x,s,setNo){
   var v6=x.qv>=QV;
   if(v6&&g==='dur'&&s.feel==='echec') fq=setNo===2?0.7:0.85;
   var lo=x.reps, rq=1;
+  if(lo&&x.pf>0) lo=Math.max(1,lo-x.pf); // pré-fatigue du même muscle (20/12)
   if(lo&&s.reps<lo){
     var near=s.reps>=lo-setTol(lo);
     var sw=(s.w!=null?s.w:x.w)||0;
@@ -3955,6 +4008,7 @@ function liveGradedExos(list,ctx,date){
   return out.length?out:ex;
 }
 function asNote20From(list,ctx,date){
+  try{ asPfApply(list,date); }catch(e){}
   var ex=liveGradedExos(list,ctx,date);
   if(!ex.length) return 0;
   var t=0, mn=5;
@@ -4001,6 +4055,7 @@ function asGradeSummary(g,doneCt,skipCt,total){
 // Série 1 à l'échec sous le bas → un cran en dessous (au bas ou plus : charge à la limite, gardée).
 function fsAnalyze(out,x,c){
   var n=c.n, lo=c.lo, hi=x.rHi, inv=c.inv, u=x.unite;
+  var loTxt=lo; if(x.pf>0&&lo) lo=Math.max(1,lo-x.pf); // pré-fatigue (20/12) : seuils « sous le bas » jugés à lo − pf
   var sets=c.sets.slice(0,n), ws=c.ws.slice(0,n);
   var step=fsStep(x), ref=x.w0;
   var wTxt=function(w){ return w+' '+u+(inv?' d\'assistance':''); };
@@ -4023,13 +4078,20 @@ function fsAnalyze(out,x,c){
   var bigStepWait=c.isKg&&!inv&&base>0&&step/base>0.15&&!sets.every(function(s){ return s.reps>=hi+2; });
   var underN=sets.filter(function(s){ return s.reps<lo; }).length;
   var atRef=c.isKg&&ref>0&&ws.every(function(w){ return inv?w<=ref:w>=ref; });
-  var heavy=!x.pain&&atRef&&!s1Fail&&(preFails>=2||underN>=2);
-  var heavyWhy=preFails>=2?preFails+' s&#xE9;ries &#xE0; l\'&#xE9;chec avant la derni&#xE8;re':underN+' s&#xE9;ries sous '+lo+' reps';
+  // 20/12 : seules les séries À la référence prouvent qu'elle est trop lourde (le 20/12 : 2 séries à 22 kg faute d'haltères de 20,
+  // l'app concluait « 20 kg trop lourd → 18 »). Une série plus lourde ratée ne compte pas.
+  var atRefIdx=[], hvFails=preFails, hvUnder=underN; ws.forEach(function(w,i){ if(w===ref) atRefIdx.push(i); });
+  if(c.isKg&&ref>0&&atRefIdx.length<ws.length){
+    hvFails=atRefIdx.filter(function(i){ return i<n-1&&sets[i].feel==='echec'; }).length;
+    hvUnder=atRefIdx.filter(function(i){ return sets[i].reps<lo; }).length;
+  }
+  var heavy=!x.pain&&atRef&&!s1Fail&&(hvFails>=2||hvUnder>=2);
+  var heavyWhy=hvFails>=2?hvFails+' s&#xE9;ries &#xE0; l\'&#xE9;chec avant la derni&#xE8;re':hvUnder+' s&#xE9;ries sous '+lo+' reps';
   var heavyAgain=false, dayOff=false;
   if(heavy){
     try{ var ctxD=AS&&AS.end&&AS.end.context; dayOff=ctxD==='energie'||ctxD==='malade'; }catch(e){}
     try{ var pv=nxHistory(x.key,n,asSessionDate()).filter(function(p){ return p.w!=null; })[0];
-      heavyAgain=!!(pv&&pv.w===ws[0]&&(pv.feels.slice(0,n-1).filter(function(f){ return f==='echec'; }).length>=1||pv.reps.some(function(r){ return r<lo; }))); }catch(e){}
+      heavyAgain=!!(pv&&pv.w===ref&&(pv.feels.slice(0,n-1).filter(function(f){ return f==='echec'; }).length>=1||pv.reps.some(function(r){ return r<(pv.lo||lo); }))); }catch(e){}
   }
   if(s1Fail&&s1.reps<lo){
     out.tone='down';
@@ -4046,7 +4108,7 @@ function fsAnalyze(out,x,c){
     var beyondRef=nxt!=null&&ref>0&&(inv?nxt<ref:nxt>ref);
     if(nxt==null||beyondRef){ out.suggest=1; if(nxt!=null) out.suggestTo=nxt; }
     out.lines.push('&#x1F680; Toutes les s&#xE9;ries &#xE0; '+hi+'+ &#xE0; '+wTxt(base)+(sameW?'':' (ou plus)')+' sans &#xE9;chec en S1'+(n>=3?'-S2':'')+'&#x202F;: la charge monte'
-      +(nxt==null?'.':beyondRef?' &#x2192; <strong>'+wTxt(nxt)+'</strong> la prochaine fois (on repart vers '+lo+' reps).'
+      +(nxt==null?'.':beyondRef?' &#x2192; <strong>'+wTxt(nxt)+'</strong> la prochaine fois (on repart vers '+loTxt+' reps).'
         :' &#x2192; <strong>'+wTxt(nxt)+'</strong> la prochaine fois'+(nxt===ref?' (ta r&#xE9;f&#xE9;rence)':' (ta r&#xE9;f&#xE9;rence reste '+wTxt(ref)+')')+'.'));
   } else if(c.fullSets&&!belowTop&&bigStepWait&&!preFails){
     out.tone='good';
@@ -4057,7 +4119,7 @@ function fsAnalyze(out,x,c){
   } else if(heavy){
     if(heavyAgain&&!dayOff){
       out.tone='down'; out.suggest=-1; out.suggestTo=inv?ref+step:Math.max(0,ref-step);
-      out.lines.push('&#x1F4C9; 2e s&#xE9;ance de suite '+heavyWhy+' &#xE0; '+wTxt(ws[0])+'&#x202F;: trop lourd pour '+lo+'-'+hi+' reps. Prochaine fois&#x202F;: <strong>'+wTxt(out.suggestTo)+'</strong>, tu remonteras par les reps.');
+      out.lines.push('&#x1F4C9; 2e s&#xE9;ance de suite '+heavyWhy+' &#xE0; '+wTxt(ref)+'&#x202F;: trop lourd pour '+loTxt+'-'+hi+' reps. Prochaine fois&#x202F;: <strong>'+wTxt(out.suggestTo)+'</strong>, tu remonteras par les reps.');
     } else out.lines.push('&#x26A0;&#xFE0F; '+heavyWhy.charAt(0).toUpperCase()+heavyWhy.slice(1)+(dayOff?'&#x202F;: jour sans, on garde la charge.':'&#x202F;: si &#xE7;a se r&#xE9;p&#xE8;te la prochaine fois, on baisse d\'un cran.'));
   } else if(under){
     out.tone='mid';
@@ -4069,9 +4131,11 @@ function fsAnalyze(out,x,c){
   if(s1Fail&&s1.reps>=lo) out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie 1 &#xE0; l\'&#xE9;chec&#x202F;: charge &#xE0; ta limite, pas pr&#xEA;t de monter. Elle doit finir &#xE0; OK (3 reps de marge). Note plafonn&#xE9;e &#xE0; 4/5.');
   else if(n>=3&&sets[1]&&sets[1].feel==='echec') out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie 2 &#xE0; l\'&#xE9;chec&#x202F;: pas encore pr&#xEA;t de monter. Vise DUR (1 ou 2 reps en r&#xE9;serve).');
   if(lastS&&lastS.feel!=='echec') out.lines.push('&#x1F50B; Derni&#xE8;re s&#xE9;rie arr&#xEA;t&#xE9;e avant l\'&#xE9;chec&#x202F;: pousse-la jusqu\'au max de reps.');
+  if(x.pf>0) out.lines.push(pfLine(Object.assign({},x,{reps:loTxt})));
   if(!sameW&&c.isKg) out.lines.push('&#x2696;&#xFE0F; Charges diff&#xE9;rentes d\'une s&#xE9;rie &#xE0; l\'autre ('+ws.join(' &#xB7; ')+') &#x2014; la r&#xE8;gle&#x202F;: la m&#xEA;me charge sur toutes les s&#xE9;ries.');
 }
 function asAnalyzeExo(x){
+  try{ if(AS&&AS.exos&&AS.exos.indexOf(x)>=0) asPfApply(AS.exos,asSessionDate()); }catch(e){}
   var out={key:x.key,name:x.name,lines:[],suggest:0,tone:'mid'};
   var tRep=x.reps, n=x.n, sets=x.sets;
   var inv=asIsInverse(x.key);
@@ -4406,7 +4470,7 @@ function asAnalyzeExo(x){
 // Retiré : compteur ⏳ (ancien système, chiffres faux), phrases tournantes 📈, « bonne décision de baisser » (contredit
 // la règle « même charge »), 🥵 / 🔁 / 🎢 / 🧩 / 🔑 / « gauche = droite », bonus hors note, doublons.
 var COACH_VERDICT=['&#x1F4A5;','&#x1F680;','&#x1F3AF;','&#x1F4C9;','&#x2705;','&#x26A0;'];
-var COACH_ALERT=['&#x26A0;&#xFE0F; S&#xE9;rie','&#x1F6A9;','&#x1F448;','&#x1F449;','&#x1F50B;','&#x267B;','&#x1F195;','&#x1F4AA; &#xC9;court&#xE9;','&#x1F4AA; ','&#x1F4CC;','&#x2696;&#xFE0F; Charges diff','&#x1FA79;','&#x1F3C3;'];
+var COACH_ALERT=['&#x1F504; Pr&#xE9;-fatigue','&#x26A0;&#xFE0F; S&#xE9;rie','&#x1F6A9;','&#x1F448;','&#x1F449;','&#x1F50B;','&#x267B;','&#x1F195;','&#x1F4AA; &#xC9;court&#xE9;','&#x1F4AA; ','&#x1F4CC;','&#x2696;&#xFE0F; Charges diff','&#x1FA79;','&#x1F3C3;'];
 function asCoachTrim(out,x){
   if(!out||!out.lines||!out.lines.length) return out;
   var src=out.lines, verdict=null, alerts=[], seen={};
@@ -4419,6 +4483,8 @@ function asCoachTrim(out,x){
   });
   // « 💪 écourté » et « 💪 N/4 puis stop » disent la même chose : un seul
   var ec=false; alerts=alerts.filter(function(l){ if(l.indexOf('&#x1F4AA; ')!==0) return true; if(ec) return false; ec=true; return true; });
+  // 20/12 : la pré-fatigue explique la note → toujours visible, en premier
+  alerts.sort(function(p,q){ return (q.indexOf('&#x1F504;')===0)-(p.indexOf('&#x1F504;')===0); });
   out.lines=(verdict?[verdict]:[]).concat(alerts.slice(0,verdict?2:3));
   if(!out.lines.length) out.lines=src.slice(0,1);
   return out;

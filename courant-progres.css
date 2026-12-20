@@ -410,3 +410,6 @@ html.da-courant .set-acct #acctMsg{margin:0!important;padding:0 16px 12px;font-s
 html.da-courant .set-acct-b{display:block!important;margin:0!important}
 html.da-courant .set-acct-b button{display:block;width:100%;height:52px;padding:0 16px!important;border:solid rgba(255,255,255,.07)!important;border-width:1px 0 0!important;border-radius:0!important;background:none!important;box-shadow:none;text-align:left;font-size:16px!important;font-weight:400;color:var(--acc)!important}
 html.da-courant .set-acct-b button:last-child{color:#FF8A95!important}
+/* 20/12 : cardio fait pendant une séance de muscu, bloc distinct à la couleur de la course */
+html.da-courant .dac-jt .jt-cd{margin-top:14px;padding:12px 14px 6px;border-radius:18px;background:color-mix(in srgb,var(--c) 12%,transparent);box-shadow:inset 3px 0 0 var(--c)}
+html.da-courant .dac-jt .jt-cd-h{font-size:12.5px;font-weight:600;letter-spacing:.02em;color:var(--c);margin-bottom:4px;overflow-wrap:anywhere}

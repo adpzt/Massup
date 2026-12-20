@@ -149,7 +149,8 @@ function asPainAnswered(e){
 // DA « Courant » (MASSUP seulement, 16/12) : mêmes actions, rendu sans emoji (briques dac* d'app-4). Melati : jamais.
 function painDac(){ return typeof asDAC==='function'&&typeof dacQ==='function'&&asDAC(); }
 function asPainBlockC(e){
-  var zs=e.pains||[], cand, h=dacQ('Une douleur\u202f?')+'<div class="dac-ops two">'+dacOpt('Non',e.painAny===false,'asPainAny(false)')+dacOpt('Oui',e.painAny===true,'asPainAny(true)')+'</div>';
+  var cn=asPainCardioNote(), zs=e.pains||[], cand, h=dacQ('Une douleur\u202f?')+'<div class="dac-ops three">'+dacOpt('Non',e.painAny===false&&!e.sore,'asPainNo()')+dacOpt('Courbature',e.painAny===false&&!!e.sore,'asPainSore()')+dacOpt('Oui',e.painAny===true,'asPainYes()')+'</div>'
+    +(cn?'<p class="as-pain-cd">'+cn+'</p>':'')+(e.painAny===false&&e.sore?'<p class="as-pain-cd">Courbature ou crampe&#x202F;: normal apr&#xE8;s l\'effort, pas une blessure. Rien n\'est not&#xE9; dans tes douleurs.</p>':'');
   if(e.painAny!==true) return h;
   h+='<div class="dac-pain">'+dacQ('Où\u202f?');
   if(zs.length){ h+='<div class="dac-ops">'; zs.forEach(function(p,i){ h+='<button type="button" class="dac-op on" onclick="asPainZoneDel('+i+')" aria-label="Retirer '+painZoneLabel(p.z)+'">'+painZoneLabel(p.z)+dacI('x')+'</button>'; }); h+='</div>'; }
@@ -189,13 +190,34 @@ function painScale(ei,v){
   for(var i=1;i<=5;i++) h+='<button class="as-scale-btn'+(v===i?' on':'')+'" onclick="asPainExLvl('+ei+','+i+')">'+i+'</button>';
   return h+'</div>';
 }
+// 20/12 (Adrien : « on me demande 2 fois, après la course puis au bilan ; et il faut dissocier courbature / crampe et douleur de
+// blessure ») : 3 réponses — Non · Courbature (painAny false + sore, ni zone ni journal de douleur) · Oui, une douleur.
+// Course faite dans la séance : sa réponse « douleur » pré-remplit la question (courbature → Courbature, sinon Oui + la zone).
+function asPainNo(){ AS.end.sore=0; asPainAny(false); }
+function asPainSore(){ AS.end.sore=1; asPainAny(false); }
+function asPainYes(){ AS.end.sore=0; asPainAny(true); }
+function asPainFromCardio(e){
+  if(e.painAny!=null) return; // tant qu'il n'a pas répondu lui-même
+  var cx=(AS.exos||[]).filter(function(x){ return x.cardio&&(x.sets||[]).length&&x.cardio.pain; }); if(!cx.length) return;
+  var hurt=cx.filter(function(x){ return x.cardio.painK!=='courb'; });
+  if(!hurt.length){ e.painAny=false; e.sore=1; return; }
+  e.painAny=true; if(!e.pains) e.pains=[];
+  hurt.forEach(function(x){ var z=x.cardio.pain; if(!e.pains.some(function(p){ return p.z===z; })) e.pains.push({z:z,lvl:null}); x.pp=x.pp||{lvl:null,z:[]}; if(x.pp.z.indexOf(z)<0) x.pp.z.push(z); });
+}
+function asPainCardioNote(){
+  var cx=(AS.exos||[]).filter(function(x){ return x.cardio&&(x.sets||[]).length&&x.cardio.pain; });
+  return cx.length?'Not&#xE9; pendant la course&#x202F;: '+cx.map(function(x){ return painZoneLabel(x.cardio.pain)+(x.cardio.painK==='courb'?' (courbature)':x.cardio.painK==='bless'?' (douleur)':''); }).join(', ')+'.':'';
+}
 function asPainBlock(e){
+  try{ asPainFromCardio(e); }catch(_){}
   // Un arrêt douleur fait pendant la séance (bouton 🩹) répond déjà « oui » et coche l'exo
   if(e.painAny==null&&AS.exos.some(function(x){ return x.pain; })) e.painAny=true;
   if(painDac()){ if(e.painAny===true){ AS.exos.forEach(function(x){ if(x.pain&&!x.pp) x.pp={lvl:null,z:[]}; }); painDerive(); } return asPainBlockC(e); }
   var h='<div class="as-lbl">🩹 Une douleur pendant la séance ?</div><div class="as-ctx-row">'
-    +'<button class="as-ctx-btn'+(e.painAny===false?' on':'')+'" onclick="asPainAny(false)">👌 Non</button>'
-    +'<button class="as-ctx-btn'+(e.painAny===true?' on':'')+'" onclick="asPainAny(true)">🩹 Oui</button></div>';
+    +'<button class="as-ctx-btn'+(e.painAny===false&&!e.sore?' on':'')+'" onclick="asPainNo()">👌 Non</button>'
+    +'<button class="as-ctx-btn'+(e.painAny===false&&e.sore?' on':'')+'" onclick="asPainSore()">💢 Courbature</button>'
+    +'<button class="as-ctx-btn'+(e.painAny===true?' on':'')+'" onclick="asPainYes()">🩹 Oui, douleur</button></div>'
+    +(asPainCardioNote()?'<p class="as-pain-cd">'+asPainCardioNote()+'</p>':'');
   if(e.painAny!==true) return h;
   AS.exos.forEach(function(x){ if(x.pain&&!x.pp) x.pp={lvl:null,z:[]}; });
   painDerive();

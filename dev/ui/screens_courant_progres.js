@@ -51,6 +51,9 @@ module.exports = [
   ['c_progres_jour_course', [DA, CAS, PROG, "showDayModal(_d(-3))", "dacDayPick(1)"]],
   ['c_progres_jour_cardio', [DA, CAS, PROG, "showDayModal(_d(-4))", 'dacDayPick(0)']],
   ['c_progres_jour_bilan', [DA, CAS, PROG, "showDayModal(_d(-1))"]],
+  // 20/12 : cardio fait pendant une séance de muscu → ligne à part (Bilan du jour) et bloc distinct (onglet de la séance)
+  ['c_progres_jour_incardio', [DA, CAS, PROG, "showDayModal(_d(-3))"]],
+  ['c_progres_jour_incardio_tab', [DA, CAS, PROG, "showDayModal(_d(-3));dacDayPick(0)"]],
   ['c_progres_jour_suppr', [DA, CAS, PROG, "showDayModal(_d(-2))", 'dacDayPick(0)', 'dacDayAskDel(true)']],
   ['c_progres_jour_ferme', [DA, PROG, "(function(){var d=rankAddDays(todayStr(),3);DB.plan[d]={at:1};DB.plan.early={at:1,days:{}};DB.plan.early.days[d]={by:'12:00',close:'14:00'};showDayModal(d);})()"]],
   ['c_progres_jour_gele', [DA, CAS, PROG, "showDayModal(_d(9))"]],

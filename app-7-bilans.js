@@ -470,6 +470,11 @@ var SUPPL_EARLY={vitd:true}; // reçue le 29/11 : se coche avant son lundi de d�
 var SUPPL_MIN={zinc:'2026-12-14',lait:'2027-01-04',colla:'2026-12-14'};
 // 13/12 (Adrien) : kiwi et D3 = objectif ATTEINT dès 5/7 (affichés /7) ; zinc reste à 7/7. Hors de toute note.
 var SUPPL_OK5={kiwi:true,vitd:true,zinc:true,colla:true,skinM:true,skinS:true}; // 20/12 (Adrien) : zinc, collagène, skincare atteints dès 5/7
+// 20/12 (Adrien : « le vert me dissuade, ça donne l'impression que c'est bon, plus besoin de remplir ») : dans Objectifs, le VERT
+// (barre et chiffre) ne s'allume qu'au maximum possible — 7/7, dents 14/14, plats maison 12/12, taie et course 1/1. La NOTE ne change
+// pas : elle reste pleine dès supplOkAt (5/7, dents 10, plats maison 10).
+var OBJ_FULL={maison:12,dents:14};
+function objFullAt(k,g){ return OBJ_FULL[k]||g; }
 function supplOkAt(k,g){ return k==='dents'?Math.min(g,10):SUPPL_OK5[k]?Math.min(g,Math.ceil(g*5/7)):g; }
 function supplStartOf(k){ var p=DB.profile&&DB.profile.suppl, s=(p&&p[k])||SUPPL_FROM[k]||null, m=SUPPL_MIN[k]; return s&&m&&s<m?m:s; }
 function supplGot(k){ var p=DB.profile&&DB.profile.suppl; return !!((p&&p[k])||SUPPL_FROM[k]); }
@@ -705,12 +710,32 @@ function noteFixDouble(){
 // (moyenne des /20 ÷ 4), recalculée → note de semaine ajustée, ancienne gardée dans notePrevV5 (q6=1). Une seule fois.
 var NOTE_V6_FROM='2026-10-28', MAISON_NOTE_FROM='2026-12-21';
 // 20/12 (Adrien : « ok valide, on enlève le malus des pas, départ demain ») : barème v7 dès la semaine du 21/12 (bilanNoteWeekV5)
-var NOTE_V7_FROM='2026-12-21';
+var NOTE_V7_FROM='2026-12-14'; // 20/12 (soir, Adrien : « je veux que ça compte dès cette semaine, là maintenant ») : 21/12 → 14/12
+var OBJDAY_FROM='2026-12-17'; // 1er jour où l'app note le jour exact d'un objectif (DB.objDay) : avant, le brossage n'a pas de jour
+// Skincare : jours possibles de la semaine depuis la réception des gels (DB.profile.suppl.gels) — soir dès ce jour-là, matin dès le
+// lendemain. Le point plein = min(5, jours possibles) : la semaine du 14/12 (gels reçus le 17) = 4 soirs et 3 matins.
+function skinPossible(ws,k){
+  var g=DB.profile&&DB.profile.suppl&&DB.profile.suppl.gels, n=0; if(!g) return 7;
+  var from=k==='skinM'?rankAddDays(g,1):g;
+  for(var i=0;i<7;i++){ if(rankAddDays(ws,i)>=from) n++; }
+  return n;
+}
 // Brossage : jours de la semaine (passés, ou aujourd'hui s'il est déjà noté) avec au moins 1 brossage, d'après DB.objDay
 function dentsWeek(ws){
   var t=todayStr(), closed=noteWeekClosed(ws), days=0, seen=0;
-  for(var i=0;i<7;i++){ var d=rankAddDays(ws,i); if(d>t) break; var n=objDayAt('dents',d); if(d===t&&!closed&&!n) continue; seen++; if(n>=1) days++; }
+  for(var i=0;i<7;i++){ var d=rankAddDays(ws,i); if(d>t) break; if(d<OBJDAY_FROM) continue; var n=objDayAt('dents',d); if(d===t&&!closed&&!n) continue; seen++; if(n>=1) days++; }
   return {n:nutWeekCount('dents',ws),days:days,seen:seen,miss:seen-days};
+}
+// 20/12 : pré-fatigue (asPfApply, app-4) posée sur les séances déjà enregistrées depuis PF_FROM (le PUSH du 20/12) pour que leur
+// bilan l'affiche. La note /20 gravée ne bouge pas (le 20/12 : 17 avant comme après — l'élévation à 3,9/5 plafonne à 17).
+function notePfSeed(){
+  var n=0;
+  (DB.logs||[]).forEach(function(l){
+    if(!l||!l.live||!l.live.exos||l.live.pfv||(l.date||'')<PF_FROM) return;
+    asPfApply(l.live.exos,l.date); l.live.pfv=1; n++;
+  });
+  if(n) saveDB();
+  return n;
 }
 function noteRegradeV6(){
   var n=0, w=0;
@@ -803,7 +828,7 @@ function bilanNoteWeekV5(ws){
     var SUP=[['vitd','D3'],['zinc','zinc'],['colla','collagène']].filter(function(x){ return supplOn(x[0],ws); }).map(function(x){ return x.concat([nutWeekCount(x[0],ws)]); });
     var pSup=SUP.length?SUP.reduce(function(a,x){ return a+Math.min(1,x[2]/5); },0)/SUP.length:0;
     var DW=dentsWeek(ws), allD=DW.miss===0, ten=DW.n>=10, pD=allD&&ten?1:allD||ten?0.5:0;
-    var sM=nutWeekCount('skinM',ws), sS=nutWeekCount('skinS',ws), pSk=0.5*Math.min(1,sM/5)+0.5*Math.min(1,sS/5);
+    var sM=nutWeekCount('skinM',ws), sS=nutWeekCount('skinS',ws), gM=Math.max(1,Math.min(5,skinPossible(ws,'skinM'))), gS=Math.max(1,Math.min(5,skinPossible(ws,'skinS'))), pSk=0.5*Math.min(1,sM/gM)+0.5*Math.min(1,sS/gS);
     var pN7=Math.min(1,nights/5);
     var mal7=malus.filter(function(m){ return !/pas$/.test(m.l); }), mt7=mal7.reduce(function(a,m){ return a+m.p; },0);
     var max7=(salleOn?10:0)+5+(cw?2:0)+1+(SUP.length?1:0)+1+1+1+1, raw7=pA+pQ+pK+pP+pC+pM+pSup+pD+pSk+pN7+pR;
@@ -813,7 +838,7 @@ function bilanNoteWeekV5(ws){
         :{k:'salle',i:'❄️',l:'Salle · semaine gelée',m:0,off:1,c:[]},
       {k:'nut',i:'🍽️',l:'Nutrition',m:5+(cw?2:0)+1+(SUP.length?1:0),c:[[SZ&&SAISON.stab(we)?'Jours à l’objectif kcal':NZ.kcalHi!=null?'Jours dans le déficit ('+NZ.kcalLo.toLocaleString('fr-FR')+'-'+NZ.kcalHi.toLocaleString('fr-FR')+' kcal)':'Jours ≥ '+NZ.kcalLo.toLocaleString('fr-FR')+' kcal',kd+'/7',pK,3],['Jours ≥ '+NZ.protDay+' g de protéines',pd+'/7',pP,2]]
         .concat(cw?[['Créatine',creaL7,pC,2]]:[]).concat([['Plats maison',maison+'/10',pM,1]]).concat(SUP.length?[['Compléments',SUP.map(function(x){ return x[1]+' '+x[2]+'/7'; }).join(' · ')+' (5 = plein)',pSup,1]]:[])},
-      {k:'soin',i:'🧖',l:'Soin',m:2,c:[['Brossage',DW.n+'/14 · '+(DW.miss?DW.miss+' jour'+(DW.miss>1?'s':'')+' sans':'chaque jour'),pD,1],['Skincare','matin '+sM+'/7 · soir '+sS+'/7',pSk,1]]},
+      {k:'soin',i:'🧖',l:'Soin',m:2,c:[['Brossage',DW.n+'/14 · '+(DW.miss?DW.miss+' jour'+(DW.miss>1?'s':'')+' sans':'chaque jour'),pD,1],['Skincare',gM<5||gS<5?'matin '+Math.min(sM,gM)+'/'+gM+' · soir '+Math.min(sS,gS)+'/'+gS:'matin '+sM+'/7 · soir '+sS+'/7',pSk,1]]},
       {k:'act',i:'🌙',l:'Récup & course',m:2,c:[['Nuits ≥ 7 h',nights+'/7 (5 = plein)',pN7,1],['Course',(run>=1?1:0)+'/1',pR,1]]}
     ];
     pil7.forEach(function(P){ P.c=P.c.map(function(c){ return [c[0],c[1],r1(c[2]),c[3]]; }); P.p=r1(P.c.reduce(function(a,c){ return a+c[2]; },0)); });

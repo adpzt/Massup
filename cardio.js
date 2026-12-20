@@ -198,9 +198,12 @@ function cardioSegsTxt(c){
 // Une course tapis menée au bout = une sortie « Courir » de la semaine (objectif + 🏃 calendrier)
 function cardioLogHasRun(l){
   if(!l) return false;
-  if(l.sport==='course') return true;
+  // 20/12 (Adrien : « si ça dure moins de 10 minutes, ça ne devrait pas compter ») : une course compte dès 10 min au total
+  // (échauffement et retour au calme compris). Durée inconnue (vieilles saisies) = comptée comme avant.
+  var long=function(m){ return m==null||!(m>0)||m>=10; };
+  if(l.sport==='course') return long(l.duration_min);
   return !!(l.live&&l.live.exos||[]).some(function(x){
-    return x.cardio&&x.cardio.type==='course'&&(x.sets||[]).length>0;
+    return x.cardio&&x.cardio.type==='course'&&(x.sets||[]).length>0&&long(x.cardio.res&&x.cardio.res.min);
   });
 }
 // Rien que du cardio (r2, Adrien : « la séance cardio s'appelle juste Séance ») : elle s'appelle Cardio partout.
@@ -878,7 +881,12 @@ function cdcEffortHtml(c){
   h+='</div><div class="cdc-lh">Douleur</div><div class="cdc-pain" role="group" aria-label="Douleur">';
   CDC_PAINS.forEach(function(p){ var on=(c.pain||'')===p[0];
     h+='<button type="button" class="'+(on?(p[0]?'hurt':'on'):'')+'" aria-pressed="'+on+'" onclick="cdcPain(\''+p[0]+'\')">'+p[1]+'</button>'; });
-  return h+'</div>';
+  h+='</div>';
+  // 20/12 (Adrien) : courbature / crampe ≠ douleur de blessure ; la réponse remplit aussi la question de fin de séance
+  if(c.pain) h+='<div class="cdc-lh">C\'est plut&#xF4;t&#x2026;</div><div class="cdc-pain" role="group" aria-label="Type de douleur">'
+    +[['courb','Courbature ou crampe'],['bless','Douleur (tendon, articulation)']].map(function(k){ var on=c.painK===k[0];
+      return '<button type="button" class="'+(on?(k[0]==='bless'?'hurt':'on'):'')+'" aria-pressed="'+on+'" onclick="cdcPainK(\''+k[0]+'\')">'+k[1]+'</button>'; }).join('')+'</div>';
+  return h;
 }
 
 // ── 4 bis. Marche + course sur tapis, hors programme (17/12) : une ligne par bloc, puis ce que la machine affiche ──
@@ -948,9 +956,10 @@ function cdcRpe(v){
   x.cardio.rpe=v; x.cardio.feel=cdcRpeFeel(v);
   cdcDirty(x); asSave(); asRender();
 }
+function cdcPainK(k){ var x=asCardioCur(); if(!x) return; x.cardio.painK=x.cardio.painK===k?undefined:k; cdcDirty(x); asSave(); asRender(); }
 function cdcPain(z){
   var x=asCardioCur(); if(!x) return;
-  if(z) x.cardio.pain=z; else delete x.cardio.pain;
+  if(z) x.cardio.pain=z; else { delete x.cardio.pain; delete x.cardio.painK; }
   cdcDirty(x);
   asSave(); asRender();
 }

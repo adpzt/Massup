@@ -6,6 +6,7 @@ function init(){
   try{ noteRegrade(); }catch(e){ console.warn('[MASSUP] noteRegrade:',e); }
   try{ noteRegradeTemps(); }catch(e){ console.warn('[MASSUP] noteRegradeTemps:',e); }
   try{ noteRegradeV6(); }catch(e){ console.warn('[MASSUP] noteRegradeV6:',e); }
+  try{ notePfSeed(); }catch(e){ console.warn('[MASSUP] notePfSeed:',e); }
   try{ noteFixDouble(); }catch(e){ console.warn('[MASSUP] noteFixDouble:',e); }
   try{ creaFixWeek1123(); }catch(e){ console.warn('[MASSUP] creaFixWeek1123:',e); }
   try{ planSeed1213(); }catch(e){ console.warn('[MASSUP] planSeed1213:',e); }
@@ -2651,6 +2652,7 @@ function dacExoRowsHtml(l){
   var rows='', i=0;
   (l.live.exos||[]).forEach(function(x){
     var sets=x.sets||[], n=x.n||3;
+    if(x.cardio&&sets.length) return; // 20/12 : le cardio fait dans la séance a son propre bloc (dacInCardioHtml)
     if(!sets.length){
       if(!dacExoMissed(x)) return;
       i++; rows+='<div class="jt-ex jt-ex--off"><span class="jt-i">'+i+'</span><span class="jt-n">'+getExoName(x.key)+'</span><span class="jt-sc">pas fait</span></div>'; return;
@@ -2678,6 +2680,14 @@ function dacCardioRowsHtml(l){
       +dacKvHtml([['Durée',r.min?cardioFr(r.min,1)+' min':''],['Distance',r.km?cardioFr(r.km,2)+' km':''],['Allure',cardioPace(r)?cardioPace(r)+' /km':''],['Dénivelé',r.dplus?r.dplus+' m':''],
         ['Fréquence cardiaque',c.hr?cardioNum(c.hr)+' bpm':''],['Calories',r.kcal?r.kcal+' kcal':'']]); });
   return out;
+}
+// 20/12 (Adrien : « si j'ajoute du cardio pendant le PUSH, qu'il apparaisse bien distinct quand je touche un jour du calendrier ») :
+// dans une séance de muscu, la course ou la marche a son bloc à part, à la couleur de la course, avec ses mesures.
+function dacInCardio(l){ return ((l&&l.live&&l.live.exos)||[]).filter(function(x){ return x.cardio&&(x.sets||[]).length; }); }
+function dacInCardioHtml(l){
+  var cx=dacInCardio(l); if(!cx.length) return '';
+  return '<div class="jt-cd" style="--c:var(--run)"><div class="jt-cd-h">Cardio pendant la séance</div>'+dacCardioRowsHtml(l)
+    +cx.filter(function(x){ return x.cardio.pain; }).map(function(x){ return dacKvHtml([['Douleur',(typeof painZoneLabel==='function'?painZoneLabel(x.cardio.pain):x.cardio.pain)+(x.cardio.painK==='courb'?' · courbature':x.cardio.painK==='bless'?' · douleur':'')]]); }).join('')+'</div>';
 }
 // Déroulé de la séance (▶ Revoir) : exo par exo, note /5 (asScoreExo), charge et ressentis — mêmes règles d'affichage
 // que liveLogDetailHtml (annexe jamais commencé masqué, bonus non comptés « hors note », exo passé), sans emoji
@@ -2711,7 +2721,11 @@ function dacDayActHtml(l,i){
     if(mi) m.push(mi<60?mi+' min':Math.floor(mi/60)+' h '+String(mi%60).padStart(2,'0')); if(ex.length) m.push(ex.length+' exo'+(ex.length>1?'s':'')); if(ns) m.push(ns+' série'+(ns>1?'s':'')); }
   if(note!=null) right='<span class="jb-note" style="color:'+dacNoteVar(note)+'">'+String(note).replace('.',',')+'<small>/20</small></span>';
   else if(km) right='<span class="jb-note">'+String(Math.round(km*100)/100).replace('.',',')+'<small>km</small></span>';
-  return '<button type="button" class="jb-act" style="--c:'+DAC_TC[dacLogType(l)]+'" onclick="dacDayPick('+i+')"><i></i><span class="jb-n"><b>'+dacLogName(l)+'</b>'+(m.length?'<small>'+m.join(' · ')+'</small>':'')+'</span>'+right+dacIco('chev')+'</button>';
+  var act='<button type="button" class="jb-act" style="--c:'+DAC_TC[dacLogType(l)]+'" onclick="dacDayPick('+i+')"><i></i><span class="jb-n"><b>'+dacLogName(l)+'</b>'+(m.length?'<small>'+m.join(' · ')+'</small>':'')+'</span>'+right+dacIco('chev')+'</button>';
+  if(!cardio) dacInCardio(l).forEach(function(x){ var c=x.cardio, r=c.res||cardioCalc(c,getProfileBodyWeight()); // 20/12 : le cardio de la séance, sa propre ligne
+    act+='<button type="button" class="jb-act" style="--c:var(--run)" onclick="dacDayPick('+i+')"><i></i><span class="jb-n"><b>'+cardioName(c)+'</b><small>pendant '+dacLogName(l)+(r.min?' · '+cardioFr(r.min,1)+' min':'')+'</small></span>'
+      +(r.km?'<span class="jb-note">'+String(Math.round(r.km*100)/100).replace('.',',')+'<small>km</small></span>':'')+dacIco('chev')+'</button>'; });
+  return act;
 }
 function dacDayStatsHtml(date){
   if(date>todayStr()) return '';
@@ -2756,7 +2770,7 @@ function dacShowDay(date){
     var edit=l.sport&&typeof SPORT!=='undefined'?'SPORT.edit(\''+id+'\')':'edOpen(\''+id+'\')';
     if(hasLive&&!cardio) head+='<div class="jt-btns"><button type="button" class="jt-play" onclick="dacDayDer()" aria-expanded="'+DAC_DAY.der+'">'+dacIco(DAC_DAY.der?'up':'play')+(DAC_DAY.der?'Résumé':'Revoir')+'</button>'
       +'<button type="button" class="jt-bil" onclick="dacDayReport(\''+id+'\')">Bilan de la séance'+dacIco('chev')+'</button></div>';
-    var body=cardio?dacCardioRowsHtml(l):hasLive?(DAC_DAY.der?dacDerouleHtml(l):dacExoRowsHtml(l))
+    var body=cardio?dacCardioRowsHtml(l):hasLive?(DAC_DAY.der?dacDerouleHtml(l):dacExoRowsHtml(l)+dacInCardioHtml(l))
       :(l.sessions||[]).filter(function(k){ return k.indexOf('exo:')===0; }).map(function(k,i){ return '<div class="jt-ex"><span class="jt-i">'+(i+1)+'</span><span class="jt-n">'+getExoName(k.slice(4))+'</span></div>'; }).join('');
     if(l.comment) body+='<div class="jt-com">'+String(l.comment).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>';
     if(body) list='<div class="jt-list'+(DAC_DAY.der?' jt-der':'')+'">'+body+'</div>';
