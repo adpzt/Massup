@@ -189,8 +189,8 @@ test("mémo du jour : compte ce qui est touché aujourd'hui (jusqu'à 5 h), retr
   run("nutUntapWeek('maison')"); assert.equal(run("objDayN('maison')"), 2);
   run("DB.nutrition['2026-12-17']=Object.assign(DB.nutrition['2026-12-17']||{},{crea:10,skinS:true})");
   assert.equal(run("objDayN('crea')"), 2); assert.equal(run("objDayN('skinS')"), 1); assert.equal(run("objDayN('skinM')"), 0);
-  run("DB.objDay['2026-12-01']={zinc:{n:1,at:1}}; nutUntapWeek('zinc')");
-  assert.equal(run("objDayN('zinc')"), 0); assert.equal(run("DB.objDay['2026-12-01']===undefined"), true, "vieux jours retirés");
+  run("DB.objDay['2026-11-01']={zinc:{n:1,at:1}}; nutUntapWeek('zinc')");
+  assert.equal(run("objDayN('zinc')"), 0); assert.equal(run("DB.objDay['2026-11-01']===undefined"), true, "vieux jours retirés");
   run("creaNowDay=function(){return '2026-12-18';}"); assert.equal(run("objDayN('maison')"), 0, "nouveau jour : remis à zéro");
   run("DB.objDay={'2026-12-17':{kiwi:{n:1,at:100},zinc:{n:2,at:300}}}; mergeBackupIntoDB({objDay:{'2026-12-17':{kiwi:{n:2,at:200},zinc:{n:1,at:200}}}})");
   assert.equal(run("DB.objDay['2026-12-17'].kiwi.n"), 2); assert.equal(run("DB.objDay['2026-12-17'].zinc.n"), 2);
@@ -212,4 +212,28 @@ test("jour par jour (20/12) : corriger un jour précis, retrait sur le jour not�
   assert.equal(run("skinOn('skinS','2026-12-16')"), true); assert.equal(run("objDayAt('skinS','2026-12-16')"), 1);
   run("objDayStep('skinS','2026-12-16',-1)"); assert.equal(run("skinOn('skinS','2026-12-16')"), false);
   run("creaNowDay=" + ctn + "; todayStr=" + tsn);
+});
+
+test("note v7 (dès le 21/12) : soin, plats maison, compléments, nuits à 5/7, pas hors note", () => {
+  const tsn = run("todayStr.toString()"), ctn = run("creaNowDay.toString()");
+  run("todayStr=function(){return '2026-12-30';}; creaNowDay=function(){return '2026-12-30';}; DB.nutrition={}; DB.objDay={}; DB.logs=[]; DB.sleepLog={}; DB.profile.suppl={}; DB.noteGrav={}");
+  const B = (ws) => run("JSON.stringify(bilanNoteWeekV5('" + ws + "'))");
+  let b = JSON.parse(B("2026-12-21"));
+  assert.equal(b.b, 7); assert.equal(b.pil.some((P) => P.k === "soin"), true);
+  assert.equal(JSON.stringify(b.pil).includes("Pas"), false, "pas hors note");
+  const crit = (b, n) => { for (const P of b.pil) for (const c of P.c) if (c[0] === n) return c[2]; return null; };
+  assert.equal(crit(b, "Brossage"), 0);
+  // 1 brossage par jour, 3 jours à 2 → 10 : plein
+  run("for(var i=0;i<7;i++){ var d=rankAddDays('2026-12-21',i); DB.objDay[d]={dents:{n:i<3?2:1,at:1}}; } nutWeekFill('dents','2026-12-21',10)");
+  assert.equal(crit(JSON.parse(B("2026-12-21")), "Brossage"), 1);
+  run("DB.objDay['2026-12-24'].dents.n=0"); // un jour sans, toujours 10 au total → 0,5
+  assert.equal(crit(JSON.parse(B("2026-12-21")), "Brossage"), 0.5);
+  // compléments : D3 et zinc actifs, 5/7 chacun = plein ; skincare 5 + 5 = plein ; plats 10 = plein
+  run("nutWeekFill('vitd','2026-12-21',5); nutWeekFill('zinc','2026-12-21',5); nutWeekFill('maison','2026-12-21',10); for(var i=0;i<5;i++){ var e=ensureNutriDay(rankAddDays('2026-12-21',i)); e.skinM=e.skinS=true; }");
+  b = JSON.parse(B("2026-12-21"));
+  assert.equal(crit(b, "Compléments"), 1); assert.equal(crit(b, "Skincare"), 1); assert.equal(crit(b, "Plats maison"), 1);
+  assert.equal(b.malus.some((m) => /pas$/.test(m.l)), false);
+  // semaine d'avant : ancien barème
+  assert.equal(JSON.parse(B("2026-12-14")).b, undefined);
+  run("todayStr=" + tsn + "; creaNowDay=" + ctn);
 });

@@ -285,7 +285,7 @@ test("13/12 : zinc dès le 14/12, lait (donc le Shaker) seulement dès le 04/01 
   assert.deepEqual(run("[supplOn('zinc','2026-12-13'),supplOn('zinc','2026-12-14'),supplOn('colla','2026-12-13'),supplOn('colla','2026-12-14'),supplOn('lait','2027-01-03'),supplOn('lait','2027-01-04'),shakerOnWeek('2026-12-28'),shakerOnWeek('2027-01-04')]"), [false, true, false, true, false, true, false, true]);
   run("(DB.profile.suppl={colla:'2027-01-20'},1)");
   assert.equal(run("supplStartOf('colla')"), "2027-01-20", "reçu après le 04/01 : sa propre date");
-  assert.deepEqual(run("[supplOkAt('kiwi',7),supplOkAt('vitd',7),supplOkAt('zinc',7),supplOkAt('vitd',4)]"), [5, 5, 7, 3]);
+  assert.deepEqual(run("[supplOkAt('kiwi',7),supplOkAt('vitd',7),supplOkAt('zinc',7),supplOkAt('vitd',4),supplOkAt('dents',14),supplOkAt('maison',10)]"), [5, 5, 5, 3, 10, 10]);
 });
 
 test("semaine du 23/11 (27/11) : l'ancien compteur devient 2 × 5 g de créatine, Shaker à 0 ; note créatine /1 = jours saisis", () => {

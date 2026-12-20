@@ -161,6 +161,10 @@ var WK=(function(){
       else if(lb==='Shaker') act='Vise 5 shakers dans la semaine : kiwi, lait Alpro, collagène et 5 g de créatine dedans.';
       else if(lb==='Pas') act=S?'Il manque '+nf(Math.max(0,S.goal-S.sum))+' pas : ~'+nf(Math.max(0,S.goal-S.sum)/700)+' min de marche par jour.':'Marche 20 min par jour.';
       else if(/Nuits/.test(lb)) act=S&&S.avgBed!=null?'Coucher moyen '+hm(S.avgBed)+' : vise 45 min plus tôt, lever à heure fixe.':'Note tes nuits et vise 7 h.';
+      else if(lb==='Plats maison') act='Vise 10 plats maison : cuisine 2 fois en grande quantité dans la semaine.';
+      else if(lb==='Compléments') act='Huile, zinc, collagène : au moins 5 jours sur 7 chacun. Pose-les à côté de ta brosse à dents.';
+      else if(lb==='Brossage') act='Au moins 1 brossage chaque jour, et 10 dans la semaine (3 jours à 2 brossages suffisent).';
+      else if(lb==='Skincare') act='Matin et soir, au moins 5 jours sur 7 chacun.';
       else if(lb==='Course') act='20-25 min faciles une fois dans la semaine.';
       else act='À travailler.';
       L.push({l:lb,pil:P.l,i:P.i,lost:lost,a:act,v:c[1]});
@@ -330,7 +334,7 @@ var WRC=(function(){
   var TH={mint:['#71FFB4','#71FFB4','#3FD9FF'],blue:['#4D9DFF','#8EC1FF','#4D9DFF'],gold:['#FFC94D','#FFE08A','#E8B23A'],cyan:['#3FD9FF','#9BEBFF','#3FD9FF'],
     ora:['#FF9F5A','#FFB86B','#FF7A3D'],grn:['#3FD68A','#5BF0A6','#2FB774'],vio:['#9B8CFF','#B4A8FF','#7C6CF0']};
   var SE={push:['PUSH','#FF8452'],pull:['PULL','#4D9DFF'],pull2:['PULL','#4D9DFF'],legs:['LEGS','#C97BFF'],maison:['Maison','#9B8CFF']};
-  var PIL={'Salle':['dumb','#4D9DFF'],'Nutrition':['food','#FF9F5A'],'Activité':['steps','#3FD68A'],'Pas':['steps','#3FD68A'],'Malus':['alert','#FF7B72']};
+  var PIL={'Salle':['dumb','#4D9DFF'],'Nutrition':['food','#FF9F5A'],'Activité':['steps','#3FD68A'],'Soin':['face','#C792EA'],'Récup & course':['moon','#3FD68A'],'Pas':['steps','#3FD68A'],'Malus':['alert','#FF7B72']};
   var TIER={gold:'#E8B23A',ok:'#4D9DFF',low:'#E8EAF0',blood:'#FF7B72',over:'#FF9F5A'};
   // icônes absentes de courant.js (les autres viennent de son sprite #dai-…)
   var OWN={home:'<path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5M10 20v-5h4v5"/>',arms:'<circle cx="12" cy="4.6" r="1.8"/><path d="M4 9.5h16M12 9.5v5M12 14.5l-4 6M12 14.5l4 6"/>',

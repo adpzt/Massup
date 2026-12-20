@@ -19,6 +19,10 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-20b',t:'Nouvelle note de semaine (dès le 21 décembre)',items:[
+      ['🧖','Nouveau bloc Soin : brossage (1 par jour minimum et 10 dans la semaine) et skincare (5 matins, 5 soirs).'],
+      ['💊','Plats maison (objectif 10) et compléments (huile, zinc, collagène : 5 jours sur 7 chacun) comptent dans la Nutrition.'],
+      ['🌙','Sommeil : 5 nuits de 7 h suffisent pour le point plein. Les pas ne sont plus notés, et le malus sous 1 000 pas est supprimé.']]},
     {id:'2026-12-20a',t:'Objectifs : jour par jour (20 décembre)',items:[
       ['📅','Touche le nom d’un objectif (dents, plats maison, zinc, huile, kiwi, skincare, taie, courir…) : tu vois combien de fois tu l’as noté chaque jour de la semaine, et tu peux corriger un jour oublié avec − / +.']]},
     {id:'2026-12-19c',t:'Notes recalculées, conseils corrigés, maison (19 décembre)',items:[
@@ -1158,7 +1162,7 @@ var BILAN=(function(){
       +'<div class="dcd-scale" aria-hidden="true"><i style="flex:8;background:var(--bl-note-1)"></i><i style="flex:4;background:var(--bl-note-2)"></i><i style="flex:2;background:var(--bl-note-3)"></i><i style="flex:4;background:var(--bl-note-4)"></i><i style="flex:2;background:var(--bl-note-5)"></i>'
       +'<span class="dcd-mk" style="left:calc('+Math.min(100,tot/20*100).toFixed(1)+'% - 1.5px)"></span></div>'
       +'<div class="dcd-ticks" aria-hidden="true"><span style="left:0;transform:none">0</span><span style="left:40%">8</span><span style="left:60%">12</span><span style="left:70%">14</span><span style="left:90%">18</span><span style="left:auto;right:0;transform:none">20</span></div></div>';
-    var GC={salle:'#4D9DFF',nut:'#FF9F5A',act:'#3FD68A'};
+    var GC={salle:'#4D9DFF',nut:'#FF9F5A',soin:'#C792EA',act:'#3FD68A'};
     h+=D.pil.map(function(P,i){
       var c=GC[P.k||['salle','nut','act'][i]]||'#A3AAB8';
       if(P.off) return '<div class="dcd-card dcd-grp" style="--c:#7FD3FF"><div class="dcd-grp__h"><span class="dcd-grp__i">'+P.i+'</span><b>'+P.l+'</b><span class="dcd-lab">hors note</span></div></div>';

@@ -239,7 +239,7 @@ var OBJ_DAY_K=['maison','shaker','lait','kiwi','colla','zinc','vitd','huile','de
 function objDaySnap(monday){ var s={}; OBJ_DAY_K.forEach(function(k){ s[k]=nutWeekCount(k,monday); }); return s; }
 function objDaySave(snap,monday){
   if(!DB.objDay) DB.objDay={};
-  var d=creaNowDay(), old=rankAddDays(d,-8), at=Date.now();
+  var d=creaNowDay(), old=rankAddDays(d,-35), at=Date.now(); // 20/12 : 35 jours (le brossage noté en dépend)
   OBJ_DAY_K.forEach(function(k){
     var dl=nutWeekCount(k,monday)-snap[k]; if(!dl) return;
     if(dl>0){ (DB.objDay[d]||(DB.objDay[d]={}))[k]={n:objDayMan(k,d)+dl,at:at}; return; }
@@ -469,8 +469,8 @@ var SUPPL_EARLY={vitd:true}; // reçue le 29/11 : se coche avant son lundi de d�
 // donc le Shaker (lait + collagène) reste hors note jusqu'au 04/01.
 var SUPPL_MIN={zinc:'2026-12-14',lait:'2027-01-04',colla:'2026-12-14'};
 // 13/12 (Adrien) : kiwi et D3 = objectif ATTEINT dès 5/7 (affichés /7) ; zinc reste à 7/7. Hors de toute note.
-var SUPPL_OK5={kiwi:true,vitd:true};
-function supplOkAt(k,g){ return SUPPL_OK5[k]?Math.min(g,Math.ceil(g*5/7)):g; }
+var SUPPL_OK5={kiwi:true,vitd:true,zinc:true,colla:true,skinM:true,skinS:true}; // 20/12 (Adrien) : zinc, collagène, skincare atteints dès 5/7
+function supplOkAt(k,g){ return k==='dents'?Math.min(g,10):SUPPL_OK5[k]?Math.min(g,Math.ceil(g*5/7)):g; }
 function supplStartOf(k){ var p=DB.profile&&DB.profile.suppl, s=(p&&p[k])||SUPPL_FROM[k]||null, m=SUPPL_MIN[k]; return s&&m&&s<m?m:s; }
 function supplGot(k){ var p=DB.profile&&DB.profile.suppl; return !!((p&&p[k])||SUPPL_FROM[k]); }
 function supplOn(k,d){ var s=supplStartOf(k); return !!s&&s<=d; }
@@ -704,6 +704,14 @@ function noteFixDouble(){
 // l'ancienne note reste dans live.note20V5. Les notes de SEMAINE déjà gravées (26/10 → 07/12) gardent tout sauf la Qualité
 // (moyenne des /20 ÷ 4), recalculée → note de semaine ajustée, ancienne gardée dans notePrevV5 (q6=1). Une seule fois.
 var NOTE_V6_FROM='2026-10-28', MAISON_NOTE_FROM='2026-12-21';
+// 20/12 (Adrien : « ok valide, on enlève le malus des pas, départ demain ») : barème v7 dès la semaine du 21/12 (bilanNoteWeekV5)
+var NOTE_V7_FROM='2026-12-21';
+// Brossage : jours de la semaine (passés, ou aujourd'hui s'il est déjà noté) avec au moins 1 brossage, d'après DB.objDay
+function dentsWeek(ws){
+  var t=todayStr(), closed=noteWeekClosed(ws), days=0, seen=0;
+  for(var i=0;i<7;i++){ var d=rankAddDays(ws,i); if(d>t) break; var n=objDayAt('dents',d); if(d===t&&!closed&&!n) continue; seen++; if(n>=1) days++; }
+  return {n:nutWeekCount('dents',ws),days:days,seen:seen,miss:seen-days};
+}
 function noteRegradeV6(){
   var n=0, w=0;
   (DB.logs||[]).forEach(function(l){
@@ -787,6 +795,32 @@ function bilanNoteWeekV5(ws){
   if(!salleOn){ pA=0; pQ=0; }
   var maxRaw=(salleOn?10:0)+5+(creaOn?(cw?2:0)+(shkOn?1:0):1)+stepMax+1+(runOn?1:0), raw=pA+pQ+pK+pP+pS+pC+(pSteps||0)+pN+(runOn?pR:0), tot=raw*20/maxRaw;
   var nf1=function(x){ return String(Math.round(x)).replace('.',','); };
+  if(ws>=NOTE_V7_FROM){
+    // v7 (20/12, Adrien) : Salle /10 · kcal /3 · prot. /2 · créatine /2 (jauge) · plats maison /1 (obj. 10) · compléments /1 (D3, zinc,
+    // collagène : chacun plein à 5/7) · brossage /1 (≥ 1 par jour ET 10 dans la semaine ; un des deux = 0,5) · skincare /1 (matin 0,5 + soir 0,5,
+    // plein à 5/7) · nuits ≥ 7 h /1 (plein à 5/7 : 2 soirs de marge) · course /1. Pas hors note, plus de malus de pas, plus de point Shaker.
+    var maison=nutWeekCount('maison',ws), pM=Math.min(1,maison/10);
+    var SUP=[['vitd','D3'],['zinc','zinc'],['colla','collagène']].filter(function(x){ return supplOn(x[0],ws); }).map(function(x){ return x.concat([nutWeekCount(x[0],ws)]); });
+    var pSup=SUP.length?SUP.reduce(function(a,x){ return a+Math.min(1,x[2]/5); },0)/SUP.length:0;
+    var DW=dentsWeek(ws), allD=DW.miss===0, ten=DW.n>=10, pD=allD&&ten?1:allD||ten?0.5:0;
+    var sM=nutWeekCount('skinM',ws), sS=nutWeekCount('skinS',ws), pSk=0.5*Math.min(1,sM/5)+0.5*Math.min(1,sS/5);
+    var pN7=Math.min(1,nights/5);
+    var mal7=malus.filter(function(m){ return !/pas$/.test(m.l); }), mt7=mal7.reduce(function(a,m){ return a+m.p; },0);
+    var max7=(salleOn?10:0)+5+(cw?2:0)+1+(SUP.length?1:0)+1+1+1+1, raw7=pA+pQ+pK+pP+pC+pM+pSup+pD+pSk+pN7+pR;
+    var creaL7=!cw?'pas de donnée':'jauge '+(cw.done?'dim. ':'à ce jour ')+nf1(cw.noteSun)+' %';
+    var pil7=[
+      salleOn?{k:'salle',i:'🏋️',l:'Salle',m:10,c:[['Assiduité',fmtSeances(vS)+(homeB?' + '+home+' maison':'')+'/'+goal+' séances',pA,5],['Qualité',avg!=null?'moy. '+String(r1(avg)).replace('.',',')+'/20':'pas de note',pQ,5]]}
+        :{k:'salle',i:'❄️',l:'Salle · semaine gelée',m:0,off:1,c:[]},
+      {k:'nut',i:'🍽️',l:'Nutrition',m:5+(cw?2:0)+1+(SUP.length?1:0),c:[[SZ&&SAISON.stab(we)?'Jours à l’objectif kcal':NZ.kcalHi!=null?'Jours dans le déficit ('+NZ.kcalLo.toLocaleString('fr-FR')+'-'+NZ.kcalHi.toLocaleString('fr-FR')+' kcal)':'Jours ≥ '+NZ.kcalLo.toLocaleString('fr-FR')+' kcal',kd+'/7',pK,3],['Jours ≥ '+NZ.protDay+' g de protéines',pd+'/7',pP,2]]
+        .concat(cw?[['Créatine',creaL7,pC,2]]:[]).concat([['Plats maison',maison+'/10',pM,1]]).concat(SUP.length?[['Compléments',SUP.map(function(x){ return x[1]+' '+x[2]+'/7'; }).join(' · ')+' (5 = plein)',pSup,1]]:[])},
+      {k:'soin',i:'🧖',l:'Soin',m:2,c:[['Brossage',DW.n+'/14 · '+(DW.miss?DW.miss+' jour'+(DW.miss>1?'s':'')+' sans':'chaque jour'),pD,1],['Skincare','matin '+sM+'/7 · soir '+sS+'/7',pSk,1]]},
+      {k:'act',i:'🌙',l:'Récup & course',m:2,c:[['Nuits ≥ 7 h',nights+'/7 (5 = plein)',pN7,1],['Course',(run>=1?1:0)+'/1',pR,1]]}
+    ];
+    pil7.forEach(function(P){ P.c=P.c.map(function(c){ return [c[0],c[1],r1(c[2]),c[3]]; }); P.p=r1(P.c.reduce(function(a,c){ return a+c[2]; },0)); });
+    return {v:5,b:7,sz:SZ?SZ.id:'masse',note:Math.max(0,Math.min(20,Math.round((raw7*20/max7-mt7)*2)/2)),pil:pil7,malus:mal7,scaled:1,maxRaw:max7,gelv:2,salleOff:salleOn?0:1,
+      salle:vS,home:home,homeB:homeB,goal:goal,avg:avg,stepAvg:sw?sw.avg:null,shk:shk,run:run,maison:maison,dents:DW,skin:[sM,sS],sup:SUP,
+      kcalDays:kd,protDays:pd,nights:nights,crea:cw,shkOn:false,blood:0,runReq:runOn,runMiss:runMiss,declared:!!ans};
+  }
   var creaLbl=!cw?'pas de donnée':'jauge '+(cw.done?'dim. ':'à ce jour ')+nf1(cw.noteSun)+' %';
   var pil=[
     salleOn?{k:'salle',i:'🏋️',l:'Salle',m:10,c:[['Assiduité',fmtSeances(vS)+(homeB?' + '+home+' maison':'')+'/'+goal+' séances',pA,5],['Qualité',avg!=null?'moy. '+String(r1(avg)).replace('.',',')+'/20':'pas de note',pQ,5]]}
