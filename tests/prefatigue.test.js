@@ -58,7 +58,8 @@ test("incliné du 20/12 : plus de baisse à 18 kg, note meilleure, explication a
   const before = Number(run("(function(){ var x=JSON.parse(JSON.stringify(AS.exos[" + i + "])); return asScoreExoRaw(x); })()"));
   const out = JSON.parse(run("JSON.stringify(asAnalyzeExo(AS.exos[" + i + "]))"));
   assert.equal(out.suggest, 0, "pas de baisse proposée");
-  assert.ok(out.lines.some((l) => l.indexOf("Pr&#xE9;-fatigue") >= 0), "la ligne pré-fatigue est visible");
+  assert.ok(!out.lines.some((l) => l.indexOf("Pr&#xE9;-fatigue") >= 0), "20/12 soir : jugée mais plus affichée (Adrien)");
+  assert.ok(!out.lines.some((l) => /sous 12 reps/.test(l)), "pas de reproche sous 12 : la tolérance s'applique");
   const after = Number(run("asScoreExoRaw(AS.exos[" + i + "])"));
   assert.ok(after > before, "note de l'exo plus juste : " + before.toFixed(2) + " → " + after.toFixed(2));
   assert.equal(Number(run("asNote20From(AS.exos,null,'2026-12-20')")), 17, "/20 du 20/12 inchangé");
@@ -70,4 +71,19 @@ test("course : comptée dès 10 min seulement", () => {
   assert.equal(run("cardioLogHasRun(" + lg(12, "course") + ")"), true);
   assert.equal(run("cardioLogHasRun(" + lg(5, "course") + ")"), false);
   assert.equal(run("cardioLogHasRun(" + lg(20, "marche") + ")"), false);
+});
+
+test("course à la main : repère 10 / 15 / 20 min tiré du mode sèche", () => {
+  const run = load();
+  run("DB.logs=[]");
+  const P = (t) => JSON.parse(run("JSON.stringify(cdcMixPlan(" + t + "))"));
+  for (const t of [10, 15, 20]) {
+    const p = P(t), tot = p.segs.reduce((a, g) => a + g.min, 0);
+    assert.equal(tot, t, t + " min au total");
+    assert.ok(p.segs.filter((g) => g.k === "r").every((g) => g.inc === 1 && g.kmh === 7.5 && g.min <= 6), "course à 1 %, 7,5 km/h, blocs du programme");
+  }
+  assert.equal(P(15).n, 2); assert.equal(P(10).n, 1);
+  // il court déjà à 8 km/h → on garde son allure (+0,5 au plus)
+  run("DB.logs=[{id:1,date:'2026-12-20',time:'19:00',live:{exos:[{key:'cardio_liss',sets:[{reps:12}],cardio:{type:'course',segs:[{k:'r',min:5,kmh:8,inc:5}]}}]}}]");
+  assert.equal(P(15).segs.find((g) => g.k === "r").kmh, 8);
 });

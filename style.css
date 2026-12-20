@@ -2955,3 +2955,10 @@ span.bn-hero-bar i.n-gold,.bn-hero-bar i.n-blue{color:transparent;}
 
 /* 20/12 : rappel de la course / courbature sous la question douleur */
 .as-pain-cd{margin:8px 0 0;font-size:13px;line-height:1.4;color:var(--mut);overflow-wrap:anywhere}
+/* 20/12 : historique de l'exo (2 dernières fois + 3 meilleures perfs) à la place du compteur de séries */
+.ph .ph-h{font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:.45rem 0 .15rem}
+.ph .ph-h:first-child{margin-top:0}
+.ph-r{display:flex;align-items:baseline;gap:.6rem;min-width:0;font-size:.85rem;line-height:1.35;padding:.1rem 0}
+.ph-d{flex:none;min-width:2.9rem;color:var(--mut);font-variant-numeric:tabular-nums}
+.ph-v{flex:1;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ph-s{flex:none;color:var(--yellow)}

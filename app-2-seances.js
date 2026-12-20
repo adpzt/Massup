@@ -23,6 +23,8 @@ function init(){
   try{ weightsSeed1217b(); }catch(e){ console.warn('[MASSUP] weightsSeed1217b:',e); }
   try{ cordeReset1217(); }catch(e){ console.warn('[MASSUP] cordeReset1217:',e); }
   try{ facePull22Hide1219(); }catch(e){ console.warn('[MASSUP] facePull22Hide1219:',e); }
+  try{ refsSeed1220(); }catch(e){ console.warn('[MASSUP] refsSeed1220:',e); }
+  try{ laitSeed1221(); }catch(e){ console.warn('[MASSUP] laitSeed1221:',e); }
   try{ pushSurMesure1220(); }catch(e){ console.warn('[MASSUP] pushSurMesure1220:',e); }
   try{ pushSurMesureFix1219(); }catch(e){ console.warn('[MASSUP] pushSurMesureFix1219:',e); }
   try{ weightsSeed1219(); }catch(e){ console.warn('[MASSUP] weightsSeed1219:',e); }
@@ -1261,7 +1263,46 @@ function getProgressNudge(key){
 }
 // Même barre EN SÉANCE (01/11, demande Adrien : « avoir un œil dessus » à l'intro et pendant le repos) :
 // plein = séries déjà faites à la charge, irisé = celles du jour, pointillé = celles qui restent prévues.
+// ── 20/12 (Adrien : « le compteur de séries sert à rien : à 18 kg la barre repart de 0 alors que 4 séries à 20 valent plus ;
+// montre plutôt mes 2 dernières fois et mes 3 meilleures perfs ») : historique de l'exo à la place de la barre, au LiveUp
+// (intro, repos) et dans la fiche. Meilleure perf = la meilleure série en force estimée (Epley, comme les records) ;
+// séances sorties des records exclues. loadCount reste (palier de reps visées, gR).
+function perfHist(key){
+  var inv=asIsInverse(key), cur=[String(AS&&AS.savedLogId),String(AS&&AS.resumeLogId)], rows=[];
+  (DB.logs||[]).forEach(function(l){
+    if(!l||!l.live||!l.live.exos||cur.indexOf(String(l.id))>=0||recIsHidden(key,l.id)) return;
+    l.live.exos.forEach(function(x){
+      if(!x||x.key!==key||!liveExoCounted(x)) return;
+      var ss=(x.sets||[]).filter(function(st){ return st.reps>0; }).map(function(st){ var w=st.w!=null?st.w:(x.w!=null?x.w:x.weight); return {w:w,r:st.reps}; });
+      if(!ss.length) return;
+      var sc=-1e9; ss.forEach(function(st){ var w=Number(st.w)||0, v=inv?st.r-w*3:(w>0?w*(1+st.r/30):st.r); if(v>sc) sc=v; });
+      rows.push({id:String(l.id),date:l.date,time:l.time||'',ss:ss,sc:sc,u:x.unite||''});
+    });
+  });
+  var last=rows.slice().sort(function(a,b){ return b.date.localeCompare(a.date)||b.time.localeCompare(a.time); }).slice(0,2);
+  var best=rows.slice().sort(function(a,b){ return b.sc-a.sc||b.date.localeCompare(a.date); }).slice(0,3);
+  return {last:last,best:best};
+}
+function perfFmt(o){
+  var f=function(v){ return String(v).replace('.',','); }, u=(o.u||'').replace('/main','').replace('/côté','').replace('/c&#xF4;t&#xE9;','');
+  var same=o.ss.every(function(st){ return st.w===o.ss[0].w; }), kg=/kg/.test(o.u||'')&&o.ss[0].w!=null;
+  if(!kg) return o.ss.map(function(st){ return st.r; }).join('&#xB7;');
+  return same?f(o.ss[0].w)+' '+u+' &#xD7; '+o.ss.map(function(st){ return st.r; }).join('&#xB7;'):o.ss.map(function(st){ return f(st.w)+'&#xD7;'+st.r; }).join(' &#xB7; ');
+}
+function perfHistHtml(key,id){
+  if(!key||exoIsCardio(key)) return '';
+  var H=perfHist(key); if(!H.last.length) return '';
+  var bestIds=H.best.map(function(o){ return o.id; });
+  var d=function(x){ return x.slice(8,10)+'/'+x.slice(5,7); };
+  var row=function(o,star){ return '<div class="ph-r"><span class="ph-d">'+d(o.date)+'</span><span class="ph-v">'+perfFmt(o)+'</span>'+(star?'<span class="ph-s" aria-label="dans tes 3 meilleures">&#x2605;</span>':'')+'</div>'; };
+  return '<div class="lc-box ph"'+(id?' id="'+id+'"':'')+'><div class="ph-h">Derni&#xE8;res fois</div>'+H.last.map(function(o){ return row(o,bestIds.indexOf(o.id)>=0); }).join('')
+    +'<div class="ph-h">Meilleures perfs</div>'+H.best.map(function(o){ return row(o,false); }).join('')+'</div>';
+}
 function lcLiveHtml(x){
+  if(!x) return '';
+  return perfHistHtml(x.key,'as-lc');
+}
+function lcLiveHtmlOld(x){
   if(!x||exoIsCardio(x.key)) return '';
   var g={w:x.weight,r:x.gR}; // palier du jour : poids de travail × reps visées (06/11)
   var base=loadCount(x.key,{key:x.key,sets:[]},g); if(!base) return '';
@@ -1279,7 +1320,8 @@ function lcLiveHtml(x){
     +'</div>';
 }
 // Barre « séries à cette charge » de la fiche d'un exo (toujours visible dès qu'il y a des séries)
-function loadCountHtml(key){
+function loadCountHtml(key){ return perfHistHtml(key); } // 20/12 : historique à la place du compteur
+function loadCountHtmlOld(key){
   var lc=loadCount(key); if(!lc||!lc.done) return '';
   var cls=lc.ratio>=1?' hot':lc.ratio>=0.75?' warn':'';
   if(dacOn()) return '<div class="lc-box'+cls+'"><div class="lc-top"><span>S&#xE9;ries &#xE0; cette charge</span><strong>'+lc.doneTxt+'<small>/'+lc.target+'</small></strong></div>'
@@ -2339,6 +2381,38 @@ function pushSurMesureFix1219(){
 // 19/12 (Adrien : « 18 kg c'est bien… tu peux retirer de la liste des records ceux à 22 kg, je devais mal les faire ») :
 // toute séance de face pull avec une série ≥ 22 kg sort des RECORDS seulement (h:1, sans x : reste dans l'historique de l'exo,
 // les bilans et les notes) ; « Remettre » dans la fiche la fait revenir et n'est jamais écrasé. Une fois par appareil, base non vide.
+// 20/12 (soir, Adrien après son PUSH : « je te laisse mettre à jour sur l'app ») : charge × reps visées (DB.repGoal, ce que le LiveUp
+// propose à chaque série) ; fourchettes dans REP_RANGE (app-4) ; leg extension en 3 séries (app-1). Records : chest press au-dessus de
+// 55 kg et pec deck au-dessus de 54 kg sortis (« je le faisais sûrement mal »). Une fois par appareil ; un réglage fait après le 20/12
+// n'est jamais réécrit.
+function refsSeed1220(){
+  var flag='massup_refsSeed1220', at=1797800400000; try{ if(localStorage.getItem(flag)) return; }catch(e){}
+  if(!DB.weights||!(DB.logs||[]).length) return;
+  var G={chestpress_v:[55,10],abduct:[40,15],pecdeck:[49,10],leg_ext:[35,15],elev_lat:[8,12],dev_incline:[20,10],triceps_barre:[20,12]};
+  if(!DB.repGoal) DB.repGoal={};
+  Object.keys(G).forEach(function(k){
+    var w=G[k][0], arr=DB.weights[k]||(DB.weights[k]=[]), last=arr[arr.length-1];
+    if(!last||((last.date||'')<='2026-12-20'&&last.val!==w)){ if(last&&last.date==='2026-12-20') last.val=w; else arr.push({date:'2026-12-20',val:w}); if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-20'; }
+    var g=DB.repGoal[k]; if(!(g&&(g.at||0)>at)) DB.repGoal[k]={w:w,r:G[k][1],at:at};
+  });
+  if(!DB.recHidden) DB.recHidden={};
+  [['chestpress_v',55],['pecdeck',54]].forEach(function(o){
+    var K=o[0], R=DB.recHidden[K]||(DB.recHidden[K]={});
+    DB.logs.forEach(function(l){
+      if(!l||!l.live||!l.live.exos) return;
+      var out=l.live.exos.some(function(x){ return x&&x.key===K&&(x.sets||[]).some(function(s){ return Number(s.w!=null?s.w:x.w)>o[1]; }); });
+      var c=R[String(l.id)]; if(out&&!(c&&(c.at||0)>at)&&!(c&&c.h)) R[String(l.id)]={h:1,at:at};
+    });
+  });
+  saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
+}
+// 20/12 (Adrien : « fais en sorte que demain matin le lait soit enclenché comme reçu ») : lait Alpro reçu le 21/12, dès 5 h
+function laitSeed1221(){
+  if(todayStr()<'2026-12-21'||todayStr()>'2026-12-31') return;
+  if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
+  if(DB.profile.suppl.lait) return;
+  DB.profile.suppl.lait='2026-12-21'; saveDB();
+}
 function facePull22Hide1219(){
   var flag='massup_facePull22Hide1219', K='face_pull', at=1797706800000, n=0; try{ if(localStorage.getItem(flag)) return; }catch(e){}
   if(!(DB.logs||[]).some(function(l){ return l&&l.date>='2026-12-15'&&l.live&&(l.live.exos||[]).some(function(x){ return x&&x.key===K; }); })) return;
@@ -3258,7 +3332,7 @@ function muscleVolume(startDate,endDate){
     if(l.live&&l.live.exos){
       l.live.exos.forEach(function(x){
         if(!liveExoCounted(x)&&!(liveExoSide(x)&&(x.sets||[]).length>0)) return;
-        volAddSets(vol,x.key,(x.sets||[]).length);
+        volAddSets(vol,x.key,volSetsEff(x)); // 20/12 : série facile = 0,5
       });
       return;
     }
@@ -3296,7 +3370,7 @@ function muscleVolumeBarsHtml(vol,extra,compact,extraCls){
     var pW=Math.min(100,v/SCALE*100), xW=Math.min(100-pW,x/SCALE*100);
     var cls=volTier(g.label,tot);
     // les demi-séries du crédit « assistant » s'affichent arrondies (11,5 → 12)
-    var vd=Math.round(v), xd=Math.round(x);
+    var h5=function(n){ return String(Math.round(n*2)/2).replace('.',','); }, vd=h5(v), xd=h5(x); // 20/12 : au demi près (séries faciles et assistants en fractions)
     h+='<div class="mv-row'+(compact?' compact':'')+'">'
       +'<span class="mv-name">'+g.label+'</span>'
       +'<div class="mv-bar"><div class="mv-fill '+cls+'" style="width:'+pW+'%"></div>'

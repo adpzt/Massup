@@ -633,7 +633,7 @@ function noteGravOf(ws){
 // séance (live.n20v = 6). Les semaines ≥ 26/10 se regravent ensuite (rgv 2). Rien avant le 26/10 ne bouge.
 var NOTE_REGRADE_FROM='2026-10-26';
 // Fourchettes telles qu'elles étaient le 03/11 : changer une fourchette aujourd'hui ne doit jamais re-juger une séance d'avant (17/12)
-var RANGE_0311={pecdeck:[10,12],face_pull:[12,15],triceps_corde:[10,12],curl_incline_neutre:[8,10],leg_press:[10,12],dev_incline:[8,10],tirage_vert:[8,10]};
+var RANGE_0311={chestpress_v:[8,10],leg_ext:[10,12],pecdeck:[10,12],face_pull:[12,15],triceps_corde:[10,12],curl_incline_neutre:[8,10],leg_press:[10,12],dev_incline:[8,10],tirage_vert:[8,10]};
 function noteRegrade(){
   var n=0;
   (DB.logs||[]).forEach(function(l){

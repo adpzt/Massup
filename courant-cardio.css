@@ -221,3 +221,7 @@ html.da-courant #asOverlay .dac-seams{overflow:hidden}
 
 /* 16/12 : aurore en canvas (courant.js), comme la maquette */
 html.da-courant .cdc-band::after{background:linear-gradient(90deg,rgba(5,6,8,.55),rgba(5,6,8,.05) 70%)}
+/* 20/12 : repère du jour en haut de « Marche + course » (10 · 15 · 20 min) */
+html.da-courant .cdc-plan-q{margin:0 0 14px}
+html.da-courant .cdc-plan-q .cdc-lh{margin-top:0}
+html.da-courant .cdc-plan-t{margin:8px 2px 0;font-size:13px;line-height:1.4;color:var(--cdc-mut);overflow-wrap:anywhere}

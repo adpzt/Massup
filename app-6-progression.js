@@ -110,8 +110,28 @@ var VOL_SECONDARY={
   face_pull:{'Dos':.5},
   m_floor_press:{'Triceps':.5},m_rowing:{'Biceps':.5}
 };
+// ── 20/12 (Adrien : « je veux être beaucoup plus précis, quitte à aller dans les 0,25 ») : poids de chaque exo par groupe.
+// Principal = 1. Assistant : 0,5 quand le muscle travaille vraiment près de l'échec avec lui (triceps sur un développé, biceps sur
+// un tirage, épaules avant sur l'incliné), 0,25 quand il aide peu (épaules sur un chest press, arrière d'épaule sur un rowing,
+// dos sur le face pull). Petits muscles de hanche (abducteurs, adducteurs) et mollets = 0,5 « Jambes » : une série d'abducteurs
+// ne vaut pas une série de presse pour la jambe. Gainage statique = 0,5. Haussements d'épaules = trapèzes → 0,5 « Dos », plus
+// « Épaules ». Exo absent de la table : groupe du radar à 1 + VOL_SECONDARY. Affichage seulement : jamais la note.
+var VOL_W={
+  chestpress_v:{'Pecs':1,'Triceps':.5,'Épaules':.25},dev_incline:{'Pecs':1,'Épaules':.5,'Triceps':.5},dev_incline_smith:{'Pecs':1,'Épaules':.5,'Triceps':.5},
+  seated_dips:{'Pecs':1,'Triceps':.5,'Épaules':.25},dips_assist:{'Pecs':1,'Triceps':.5,'Épaules':.25},m_floor_press:{'Pecs':1,'Triceps':.5},pompes:{'Pecs':1,'Triceps':.5,'Épaules':.25},
+  pecdeck:{'Pecs':1},cable_fly:{'Pecs':1},
+  elev_lat:{'Épaules':1},m_elev_lat:{'Épaules':1},m_oiseau:{'Épaules':1},face_pull:{'Épaules':1,'Dos':.25},
+  shoulder_press:{'Épaules':1,'Triceps':.5},dev_militaire:{'Épaules':1,'Triceps':.5},shrug_halt:{'Dos':.5},
+  tirage_vert:{'Dos':1,'Biceps':.5},tirage_pulldown:{'Dos':1,'Biceps':.5},traction_assist:{'Dos':1,'Biceps':.5},
+  rowing_pb:{'Dos':1,'Biceps':.5,'Épaules':.25},rowing_appui:{'Dos':1,'Biceps':.5,'Épaules':.25},rowing_uni:{'Dos':1,'Biceps':.5,'Épaules':.25},m_rowing:{'Dos':1,'Biceps':.5,'Épaules':.25},
+  abduct:{'Jambes':.5},adduct:{'Jambes':.5},mollets:{'Jambes':.5},m_mollets:{'Jambes':.5},
+  gainage:{'Abdos':.5},hollow_hold:{'Abdos':.5},pallof:{'Abdos':.5},dead_bug:{'Abdos':.5}
+};
+// Série « facile » (4 reps ou plus en réserve) = 0,5 : trop loin de l'échec pour compter comme une série dure
+function volSetsEff(x){ return (x&&x.sets||[]).reduce(function(a,s){ return a+(s&&s.feel==='facile'?0.5:1); },0); }
 function volAddSets(vol,key,n){
   if(!n) return;
+  var W=VOL_W[key]; if(W){ Object.keys(W).forEach(function(g){ vol[g]=(vol[g]||0)+n*W[g]; }); return; }
   var g=rankGroupOf(key);
   if(g) vol[g]=(vol[g]||0)+n;
   var sec=VOL_SECONDARY[key];

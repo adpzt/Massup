@@ -143,6 +143,8 @@ REP_RANGE.curl_incline_neutre.r=[10,12]; REP_RANGE.triceps_corde.r=[12,15]; REP_
   [{k:'dev_incline',r:[10,12],to:'2027-01-04'},{k:'tirage_vert',r:[10,12],to:'2027-01-18'}].forEach(function(o){ if(t<o.to) REP_RANGE[o.k].r=o.r; });
   // 19/12 (Adrien) : incliné 20 kg et tirage vertical 52 kg en 12-15 reps, sans date de fin (la charge remonte quand 15 passe partout)
   if(t>='2026-12-19'){ REP_RANGE.dev_incline.r=[12,15]; REP_RANGE.tirage_vert.r=[12,15]; }
+  // 20/12 (soir, Adrien) : chest press 55 en 10-12 · pec deck 49 en 4×10 (10-12) · leg extension 35 en 12-15 · incliné 20 en 10-12
+  if(t>='2026-12-20'){ REP_RANGE.chestpress_v.r=[10,12]; REP_RANGE.pecdeck.r=[10,12]; REP_RANGE.leg_ext.r=[12,15]; REP_RANGE.dev_incline.r=[10,12]; }
 })();
 // Consigne de ressenti d'une série (1-based) : 'ok' | 'dur' | 'echec' — null hors système
 // (exo sans fourchette, série bonus au-delà du programme).
@@ -1447,7 +1449,7 @@ function asRenderEndC(){
   var rows='';
   AS.exos.filter(function(x){ return liveExoCounted(x); }).forEach(function(x){ var lc=loadCount(x.key,x); if(!lc) return;
     rows+='<div class="dac-ex"><span class="n">'+dacN(x)+'<small>'+lc.lbl+'</small></span><span class="v'+(lc.ratio>=0.75?' hot':'')+'">'+lc.doneTxt+'<small> / '+lc.target+'</small></span></div>'; });
-  if(rows) h+='<div class="dac-folds">'+dacFoldHtml('exec','S&#xE9;ries &#xE0; ta charge actuelle','aujourd&#x2019;hui inclus',rows)+'</div>';
+  // 20/12 (Adrien) : le compteur « séries à ta charge actuelle » retiré de la fin de séance
   h+='</div>';
   var why=!e.energy?'il manque ton &#xE9;nergie':!e.feeling?'il manque ton ressenti':!asPainAnswered(e)?(e.painAny===true?'pr&#xE9;cise la douleur':'une douleur&#x202F;?'):'';
   return h+'<div class="as-foot dac-foot"><button class="dac-sq" onclick="asBackToExo()" aria-label="Retour aux exercices">'+dacI('back')+'</button>'
@@ -3551,7 +3553,7 @@ function asRenderEnd(){
   h+='<textarea class="as-note" id="asPainNote" rows="2" placeholder="Machine prise, douleur sur un exo, ce qui a bien march&#xE9;...">'+(e.painNote||'')+'</textarea>';
   // Exécutions au poids actuel (remplace « je me sens prêt à monter »)
   var doneEx=AS.exos.filter(function(x){return liveExoCounted(x);});
-  if(doneEx.length){
+  if(false&&doneEx.length){ // 20/12 : compteur retiré (Adrien)
     h+='<div class="as-lbl">&#x1F4CA; S&#xE9;ries &#xE0; ta charge actuelle <span class="as-lbl-hint">aujourd\'hui inclus &#xB7; objectif adapt&#xE9; &#xE0; chaque exo</span></div>';
     h+='<div class="as-execs">';
     doneEx.forEach(function(x){
@@ -4131,7 +4133,7 @@ function fsAnalyze(out,x,c){
   if(s1Fail&&s1.reps>=lo) out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie 1 &#xE0; l\'&#xE9;chec&#x202F;: charge &#xE0; ta limite, pas pr&#xEA;t de monter. Elle doit finir &#xE0; OK (3 reps de marge). Note plafonn&#xE9;e &#xE0; 4/5.');
   else if(n>=3&&sets[1]&&sets[1].feel==='echec') out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie 2 &#xE0; l\'&#xE9;chec&#x202F;: pas encore pr&#xEA;t de monter. Vise DUR (1 ou 2 reps en r&#xE9;serve).');
   if(lastS&&lastS.feel!=='echec') out.lines.push('&#x1F50B; Derni&#xE8;re s&#xE9;rie arr&#xEA;t&#xE9;e avant l\'&#xE9;chec&#x202F;: pousse-la jusqu\'au max de reps.');
-  if(x.pf>0) out.lines.push(pfLine(Object.assign({},x,{reps:loTxt})));
+  // 20/12 (soir, Adrien : « pas besoin d'afficher la pré-fatigue, c'est de la comptabilité ») : jugée, plus affichée
   if(!sameW&&c.isKg) out.lines.push('&#x2696;&#xFE0F; Charges diff&#xE9;rentes d\'une s&#xE9;rie &#xE0; l\'autre ('+ws.join(' &#xB7; ')+') &#x2014; la r&#xE8;gle&#x202F;: la m&#xEA;me charge sur toutes les s&#xE9;ries.');
 }
 function asAnalyzeExo(x){

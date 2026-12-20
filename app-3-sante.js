@@ -1724,7 +1724,7 @@ function exportCoachDossier(opts){
     return 'non fait';
   }
   function hardSetsLog(l){ var v={}; if(!l.live||!l.live.exos) return v;
-    l.live.exos.forEach(function(x){ var c=false; try{ c=liveExoCounted(x); }catch(e){} if(!c&&!(liveExoSide(x)&&(x.sets||[]).length)) return; volAddSets(v,x.key,(x.sets||[]).length); });
+    l.live.exos.forEach(function(x){ var c=false; try{ c=liveExoCounted(x); }catch(e){} if(!c&&!(liveExoSide(x)&&(x.sets||[]).length)) return; volAddSets(v,x.key,volSetsEff(x)); });
     return v; }
   function logTonnage(l){ var t=0; ((l.live&&l.live.exos)||[]).forEach(function(x){ (x.sets||[]).forEach(function(s){ var w=s.w!=null?s.w:x.w; if(isLoad(x.key,x)&&w&&s.reps) t+=w*s.reps; }); }); return t; }
   var CTX={temps:'manque de temps',blessure:'blessure / douleur',energie:'énergie / sommeil',malade:'malade'};

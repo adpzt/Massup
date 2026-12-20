@@ -19,6 +19,12 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-20d',t:'Tes réglages du 20/12 (soir)',items:[
+      ['🎯','Chest press 55 × 10-12 · pec deck 49 × 4×10 · abducteurs 40 × 15 · leg extension 35 × 3×15 · élévation 8 × 4×12 · incliné 20 × 10-12 · triceps barre 20 × 12. Records : chest press au-dessus de 55 et pec deck au-dessus de 54 retirés.'],
+      ['📜','Le compteur de séries est remplacé par tes 2 dernières fois et tes 3 meilleures perfs (au LiveUp et dans la fiche de l’exo).'],
+      ['💪','Hypertrophie plus précise : un muscle qui aide peu compte 0,25 série, une série facile 0,5, abducteurs et mollets 0,5 pour les jambes.'],
+      ['🏃','Marche + course : un repère 10 · 15 · 20 min tiré du mode sèche remplit les blocs pour toi.'],
+      ['🥛','Lait Alpro coché « reçu » dès demain matin.']]},
     {id:'2026-12-20c',t:'Ta séance du 20/12 a fait bouger l’app',items:[
       ['🔄','Pré-fatigue : un exo fait après d’autres séries du même muscle (incliné après chest press et pec deck) est jugé avec 1 à 3 reps de tolérance. Jamais pour la simple place dans la séance.'],
       ['📉','Plus de « baisse d’un cran » à cause de séries faites plus lourd que ta référence (ton 22 kg faute d’haltères de 20).'],

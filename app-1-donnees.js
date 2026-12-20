@@ -283,7 +283,7 @@ var DATA = [
   ]},
   {id:"s3",t:"legs",num:"Séance 3",icon:"&#x1F9B5;",name:"LEGS",sub:"Force + Masse",exos:[
     {key:"leg_press",imp:true,name:"Leg Press",poids:60,unite:"kg",serie:"4×10",rest:150,cue:"Pousse avec les talons — pas les orteils.",tips:["Pieds à largeur d'épaules.","Ne pas tendre complètement les jambes.","Cuisses parallèles au sol en bas."],errs:["Genoux qui rentrent vers l'intérieur.","Fesses qui décollent du siège."],img:"legpress"},
-    {key:"leg_ext",name:"Leg Extension (Quadriceps)",poids:35,unite:"kg",serie:"4×12",rest:120,cue:"Contracte les quadriceps à fond en haut.",tips:["Descente lente (3s).","Contraction maximale en extension.","Mouvement contrôlé."],errs:["Ne pas aller trop vite.","Ne pas laisser le siège se soulever."],img:"legextension"},
+    {key:"leg_ext",name:"Leg Extension (Quadriceps)",poids:35,unite:"kg",serie:"3×12",rest:120,cue:"Contracte les quadriceps à fond en haut.",tips:["Descente lente (3s).","Contraction maximale en extension.","Mouvement contrôlé."],errs:["Ne pas aller trop vite.","Ne pas laisser le siège se soulever."],img:"legextension"},
     // 16/08 : leg curl masqué (douleur genou récurrente en flexion chargée — décision Adrien+coach),
     // remplacé par le Hip Thrust machine (pattern hanche). Historique conservé, retour possible.
     {key:"leg_curl",hidden:true,name:"Leg Curl (Ischio-jambiers)",poids:30,unite:"kg",serie:"4×12",rest:120,cue:"Ramène les talons vers les fesses lentement.",tips:["Hanches plaquées contre le banc.","Pointes fléchies vers toi = meilleure activation.","Descente contrôlée (3–4s)."],errs:["Ne pas lever les hanches.","Ne pas aller trop vite."],img:"legcurl"},

@@ -894,9 +894,42 @@ function cdcMixFld(i,f,lbl,v){
   return '<input id="cdc-'+i+'-'+f+'" type="text" inputmode="decimal" autocomplete="off" placeholder="&#x2014;" aria-label="'+lbl+'" value="'+(v==null?'':String(v).replace('.',','))+'" oninput="cdcInput('+i+',\''+f+'\',this.value)">';
 }
 function cdcMixBar(c){ return c.segs.map(function(s){ var m=cardioNum(s.min)||0; return m?'<i class="'+(s.k==='r'?'c':'')+'" style="flex:'+m+'"></i>':''; }).join(''); }
+// ── 20/12 (Adrien : « quand je fais à la main je suis dans le vide : si j'ai 10, 15 ou 20 min, dis-moi quoi faire pour suivre ton
+// programme ») : repère en haut de « Marche + course ». Il reprend la séance en cours du mode sèche (durée des blocs de course, vitesse),
+// la fait tenir dans le temps choisi, et remplit les blocs d'un toucher. Course à 1 % de pente (comme dehors : la pente en courant
+// charge surtout les mollets) ; la pente, c'est pour la marche.
+function cdcLastRunKmh(){
+  var best=0, last=null;
+  (DB.logs||[]).forEach(function(l){ ((l.live&&l.live.exos)||[]).forEach(function(x){ var c=x.cardio; if(!c||c.type!=='course'||!(x.sets||[]).length) return;
+    var rs=(c.segs||[]).filter(function(g){ return g.k==='r'&&cardioNum(g.kmh)>0; }); if(rs.length&&(!last||(l.date+(l.time||''))>last)){ last=l.date+(l.time||''); best=Math.max.apply(null,rs.map(function(g){ return cardioNum(g.kmh); })); } }); });
+  return best;
+}
+function cdcMixPlan(T){
+  var rs=runPlanState(), P=RUN_PLAN[rs.n-1], runs=P.b.filter(function(b){ return b.k==='r'; });
+  var runMin=runs.reduce(function(a,b){ return a+b.min; },0), b0=runs[0].min, kmh=Math.max.apply(null,runs.map(function(b){ return b.kmh; }));
+  var lk=cdcLastRunKmh(); if(lk>kmh) kmh=Math.min(lk,kmh+0.5); // tu cours déjà plus vite : on garde ton allure, +0,5 au plus
+  var avail=T-4, n=Math.max(1,Math.round((avail+2)/(b0+2)));
+  var b=Math.min(b0,Math.floor(((avail-2*(n-1))/n)*2)/2, runMin); if(b<2){ n=1; b=Math.min(b0,avail); }
+  var segs=[{k:'w',min:2,kmh:5.5,inc:1}];
+  for(var i=0;i<n;i++){ if(i) segs.push({k:'w',min:2,kmh:5.5,inc:1}); segs.push({k:'r',min:b,kmh:kmh,inc:1}); }
+  var used=segs.reduce(function(a,g){ return a+g.min; },0); segs.push({k:'w',min:Math.max(2,T-used),kmh:5,inc:T-used>3?8:3});
+  return {segs:segs,n:n,b:b,kmh:kmh,step:rs.n};
+}
+function cdcMixPlanHtml(c){
+  if((c.segs||[]).some(function(g){ return g.k==='r'&&g.fb; })) return '';
+  var p=cdcMixPlan(15), f=function(v){ return String(v).replace('.',','); };
+  return '<div class="cdc-plan-q"><div class="cdc-lh">Rep&#xE8;re du jour <span>mode s&#xE8;che, s&#xE9;ance '+p.step+'</span></div>'
+    +'<div class="cdc-pain" role="group" aria-label="Temps disponible">'+[10,15,20].map(function(t){ return '<button type="button" onclick="cdcMixLoad('+t+')">'+t+'&#x202F;min</button>'; }).join('')+'</div>'
+    +'<p class="cdc-plan-t">Course &#xE0; '+f(p.kmh)+'&#x202F;km/h, pente 1&#x202F;%, marche 5,5 entre les blocs. Touche ton temps&#x202F;: les blocs se remplissent. Tout tenu sans t\'arr&#xEA;ter = +1&#x202F;min la prochaine fois.</p></div>';
+}
+function cdcMixLoad(T){
+  var x=asCardioCur(); if(!x) return; var c=x.cardio;
+  if((c.segs||[]).length>1&&x.cdc&&x.cdc.dirty&&!confirm('Remplacer tes blocs par le repère de '+T+' min ?')) return;
+  c.segs=cdcMixPlan(T).segs; cardioMixType(c); c.free=1; cdcDirty(x); asSave(); asRender();
+}
 function cdcMixHtml(x,c,editing){
   var r=cardioCalc(c,getProfileBodyWeight()), feel=c.feel||(editing?(x.sets[AS.pend.editIdx]||{}).feel:null), many=c.segs.length>1;
-  var h='<div class="cdc cdc--libre cdc--mix"><div class="cdc-mid"><div class="cdc-blocks" id="cdcMixBar" aria-hidden="true">'+cdcMixBar(c)+'</div>';
+  var h='<div class="cdc cdc--libre cdc--mix"><div class="cdc-mid">'+(editing?'':cdcMixPlanHtml(c))+'<div class="cdc-blocks" id="cdcMixBar" aria-hidden="true">'+cdcMixBar(c)+'</div>';
   h+='<div class="cdc-mx hd" aria-hidden="true"><span></span><span>min</span><span>km/h</span><span>pente %</span><span></span></div>';
   c.segs.forEach(function(s,i){ var k=s.k==='r'?'r':'w', n=RUN_BLOCK_LBL[k]+', bloc '+(i+1);
     h+='<div class="cdc-mx k-'+k+'"><b>'+RUN_BLOCK_LBL[k]+'</b>'+cdcMixFld(i,'min','Dur&#xE9;e, '+n,s.min)+cdcMixFld(i,'kmh','Vitesse, '+n,s.kmh)+cdcMixFld(i,'inc','Pente, '+n,s.inc)
