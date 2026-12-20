@@ -19,6 +19,8 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-20a',t:'Objectifs : jour par jour (20 décembre)',items:[
+      ['📅','Touche le nom d’un objectif (dents, plats maison, zinc, huile, kiwi, skincare, taie, courir…) : tu vois combien de fois tu l’as noté chaque jour de la semaine, et tu peux corriger un jour oublié avec − / +.']]},
     {id:'2026-12-19c',t:'Notes recalculées, conseils corrigés, maison (19 décembre)',items:[
       ['📏','Tes séances depuis le 28/10 sont re-notées avec le nouveau barème (en moyenne −1 à −2). Les notes de semaine gravées ne bougent que par la Qualité : 0 ou −0,5.'],
       ['📉','Fin de séance : 2 échecs avant la dernière série (ou 2 séries sous la fourchette) deux séances de suite → l’app propose un cran en dessous. Plus de hausse si une série avant la dernière était à l’échec.'],
@@ -550,9 +552,35 @@ var BILAN=(function(){
     var done=n>=7, cls=done?'is-done':n===0?'is-zero':'';
     var val=n>0?'<button type="button" class="bl-num bl-obj__v bl-obj__vb '+cls+dayCls('crea')+'" onclick="BILAN.creaDec()" aria-label="Créatine : '+n+' prises sur 7 cette semaine'+dayLbl('crea')+'. Toucher pour retirer la dernière">'+n+u('/7')+'</button>'
       :'<span class="bl-num bl-obj__v is-zero">0'+u('/7')+'</span>';
-    return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">💊</span><div style="min-width:0"><div class="bl-obj__n">Créatine'+(pt>0?'<span class="bl-obj__hint"> · '+pt+NB+'×'+NB+'5'+NB+'g auj.</span>':'')+'</div><div class="bl-trk"><i class="'+(done?'is-done':'')+'" style="width:'+Math.min(100,n/7*100).toFixed(0)+'%"></i></div></div>'
+    return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">💊</span><div style="min-width:0"><button type="button" class="bl-obj__n bl-obj__nb" onclick="BILAN.sheet(\'crea\')">Créatine'+(pt>0?'<span class="bl-obj__hint"> · '+pt+NB+'×'+NB+'5'+NB+'g auj.</span>':'')+'<span class="bl-sr"> : jour par jour</span></button><div class="bl-trk"><i class="'+(done?'is-done':'')+'" style="width:'+Math.min(100,n/7*100).toFixed(0)+'%"></i></div></div>'
       +val
       +'<button type="button" class="bl-plus'+(S.pop==='crea'?' is-pop':'')+'" onclick="BILAN.crea()" aria-label="Ajouter une prise de 5 g aujourd’hui ('+pt+' aujourd’hui)"'+(full?' disabled':'')+'>+</button></div>';
+  }
+  // ── Jour par jour (20/12, Adrien : « comme pour la créatine, pour chaque objectif : tel jour 1 fois, tel jour 2 fois ») ──
+  // Jours de la semaine en cours, du plus récent au lundi, − / + pour corriger un jour précis (objDayStep, app-7).
+  // Les coches faites avant le 17/12 n'avaient pas de jour : affichées « sans jour précis ».
+  var OBJ_ICO={maison:'🍲',vitd:'🫒',colla:'🦴',zinc:'🛡️',lait:'🥛',kiwi:'🥝',run:'🏃',skinM:'☀️',skinS:'🌙',taie:'🛏️',dents:'🪥'};
+  function objDays(k){ return !!OBJ_ICO[k]; }
+  function objGoal(k,mon){ return k==='maison'?(nutObjectives(mon).maison||10):k==='run'?1:k==='taie'?1:k==='dents'?14:7; }
+  function objDaysHtml(k){
+    var t=today(), mon=rankMonday(t), skin=k==='skinM'||k==='skinS', per=skin?1:nutPerDay(k), sum=0, list='';
+    for(var d=t;d>=mon;d=addD(d,-1)){
+      var n=objDayAt(k,d), man=skin?n:objDayMan(k,d); sum+=n;
+      var lbl=d===t?'aujourd’hui':dlab(d);
+      list+='<div class="bl-cday'+(n?' is-on':'')+'"><div class="bl-cday__l"><div class="bl-cday__d">'+(d===t?'Aujourd’hui':dlab(d))+'</div>'+(k==='run'&&n>man?'<div class="bl-cday__t">course enregistrée</div>':'')+'</div>'
+        +'<div class="bl-cday__st" role="group" aria-label="'+(OBJ_LBL[k]||k)+' '+lbl+'">'
+        +'<button type="button" class="bl-cday__b" onclick="BILAN.objStep(\''+k+'\',\''+d+'\',-1)" aria-label="Retirer 1 '+lbl+'"'+(man<=0?' disabled':'')+'>−</button>'
+        +'<span class="bl-cday__n'+(n?'':' is-zero')+'">'+n+'</span>'
+        +'<button type="button" class="bl-cday__b" onclick="BILAN.objStep(\''+k+'\',\''+d+'\',1)" aria-label="Ajouter 1 '+lbl+'"'+(man>=per?' disabled':'')+'>+</button></div></div>';
+    }
+    var tot=skin?sum:k==='run'?Math.max(nutWeekCount('run',mon),runWeekAuto(mon)):nutWeekCount(k,mon), rest=tot-sum;
+    return '<div class="bl-lbl" style="margin-top:20px">Jour par jour <span class="bl-meta">· cette semaine</span></div>'+list
+      +(rest>0?'<p class="bl-meta bl-crea-p" style="margin-top:12px">+ '+rest+' noté'+(rest>1?'s':'')+' sans jour précis (avant le 17/12).</p>':'');
+  }
+  function objSheetHtml(k,head){
+    var mon=rankMonday(today()), g=objGoal(k,mon), v=k==='run'?Math.max(nutWeekCount('run',mon),runWeekAuto(mon)):nutWeekCount(k,mon);
+    return head(OBJ_ICO[k]+' '+(k==='vitd'?'Huile (vitamine D3)':OBJ_LBL[k]||k))
+      +'<p class="bl-crea-p"><b>Cette semaine : '+v+' / '+g+'</b></p>'+objDaysHtml(k);
   }
   var OBJ_LBL={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir',skinM:'Skincare matin',skinS:'Skincare soir',taie:'Taie d’oreiller',dents:'Brossage de dents'};
   function objSummary(rows){
@@ -579,7 +607,8 @@ var BILAN=(function(){
       var btn=later?'':off?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-shk__got" onclick="BILAN.supplGot(\''+k+'\')" aria-label="'+x[2]+' reçu : activer">Reçu</button>'
         :v>=7?'<button type="button" class="bl-plus bl-plus--soft bl-shk__p" onclick="BILAN.reset(\''+k+'\')" aria-label="Remettre à 0 · '+x[2]+'">↺</button>'
         :'<button type="button" class="bl-plus bl-shk__p'+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+x[2]+' ('+v+' sur 7)">+</button>';
-      return '<div class="bl-shk__r'+(off?' is-off':'')+(later?' is-later':'')+'"><span aria-hidden="true">'+x[1]+'</span><span class="bl-shk__n">'+lbl+'</span>'+val+btn+'</div>';
+      var nmS=only&&!off?'<button type="button" class="bl-shk__n bl-shk__nb" onclick="BILAN.sheet(\'o_'+k+'\')">'+lbl+'<span class="bl-sr"> : jour par jour</span></button>':'<span class="bl-shk__n">'+lbl+'</span>';
+      return '<div class="bl-shk__r'+(off?' is-off':'')+(later?' is-later':'')+'"><span aria-hidden="true">'+x[1]+'</span>'+nmS+val+btn+'</div>';
     }).join('')+'</div>';
   }
   // Gels adapalène + Cutacnyl (17/12, remplacent le Curaspot) : éteints jusqu'au jour où Adrien les a ; ensuite ils vivent
@@ -663,6 +692,7 @@ var BILAN=(function(){
         +'<button type="button" class="bl-plus'+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+r[2]+' ('+v+' cette semaine)"'+(v>=7?' disabled':'')+'>+</button></div>';
       var nm=k==='shaker'&&!DAC?'<button type="button" class="bl-obj__n bl-obj__nb" aria-expanded="'+S.shk+'" aria-controls="blShk" onclick="BILAN.toggle(\'shk\')">'+r[2]+'<span class="bl-fold__i" aria-hidden="true">›</span><span class="bl-sr"> : voir lait, kiwi, collagène</span></button>'
         :k==='skinM'||k==='skinS'?'<button type="button" class="bl-obj__n bl-obj__nb" onclick="BILAN.sheet(\''+k+'\')">'+r[2]+'<span class="bl-inf" aria-hidden="true">i</span><span class="bl-sr"> : quoi mettre et dans quel ordre</span></button>'
+        :objDays(k)?'<button type="button" class="bl-obj__n bl-obj__nb" onclick="BILAN.sheet(\'o_'+k+'\')">'+r[2]+'<span class="bl-sr"> : jour par jour</span></button>'
         :'<div class="bl-obj__n">'+r[2]+'</div>';
       var hint=k==='skinS'||k==='skinM'?skinHint(k):k==='taie'?(drapsWeek(mon)?'dimanche, avec les draps':'dimanche'):'';
       var sub=k==='shaker'&&S.shk&&!DAC?shakerSubHtml(mon):'';
@@ -1148,7 +1178,8 @@ var BILAN=(function(){
     var ws=weights(), last=ws[ws.length-1];
     var head=function(t,lbl){ return '<div class="bl-sheet__grab"></div><div class="bl-sheet__h"><h2 class="bl-sheet__t">'+t+'</h2><button type="button" class="bl-ib bl-ib--fill" onclick="BILAN.close()" aria-label="Fermer">✕</button></div>'; };
     var dateField=function(){ return '<label class="bl-field" style="margin-top:18px"><span class="bl-sr">Date</span><input type="date" class="bl-field__in" value="'+F.date+'" max="'+today()+'" onchange="BILAN.set(\'date\',this.value)"><span aria-hidden="true">📅</span></label>'; };
-    if(S.sheet==='skinM'||S.sheet==='skinS') return skinSheetHtml(S.sheet,head);
+    if(S.sheet==='skinM'||S.sheet==='skinS') return skinSheetHtml(S.sheet,head)+objDaysHtml(S.sheet);
+    if(/^o_/.test(S.sheet||'')) return objSheetHtml(S.sheet.slice(2),head);
     if(S.sheet==='ongles') return ongSheetHtml(head);
     if(S.sheet==='pesee'){
       var dv=last?Math.round((F.kg-parseFloat(last.weight_kg))*10)/10:null;
@@ -1250,7 +1281,7 @@ var BILAN=(function(){
     if(!S.sheet){ if(L) L.remove(); document.removeEventListener('keydown',onKey); return; }
     var fresh=!L;
     if(fresh){ L=document.createElement('div'); L.id='blSheet'; L.className='bl-layer'; document.body.appendChild(L); document.addEventListener('keydown',onKey); }
-    var lbl={pesee:'Nouvelle pesée',mensu:'Mensurations',nuit:'Saisie de la nuit',news:'Nouveautés',crea:'Réserve de créatine',skinM:'Skincare matin',skinS:'Skincare soir',ongles:'Ongles'}[S.sheet];
+    var lbl={pesee:'Nouvelle pesée',mensu:'Mensurations',nuit:'Saisie de la nuit',news:'Nouveautés',crea:'Réserve de créatine',skinM:'Skincare matin',skinS:'Skincare soir',ongles:'Ongles'}[S.sheet]||(/^o_/.test(S.sheet)?(OBJ_LBL[S.sheet.slice(2)]||'')+' jour par jour':'');
     // 29/11 (Adrien) : un bouton dans la feuille ne la remonte plus en haut — on garde le défilement au re-rendu
     var keep=!fresh&&L.getAttribute('data-sheet')===S.sheet&&typeof STEPS!=='undefined'?STEPS.saveScrolls(L):[];
     L.setAttribute('data-sheet',S.sheet);
@@ -1270,7 +1301,7 @@ var BILAN=(function(){
     else if(kind==='mensu'){ var L=bodyMeasList(), lv=L.length?L[L.length-1].v:{}; F={date:today(),m:{},prev:{}}; BODY_MEAS.forEach(function(M){ F.prev[M.k]=lv[M.k]!=null?lv[M.k]:null; F.m[M.k]=lv[M.k]!=null?lv[M.k]:null; }); }
     else if(kind==='nuit') loadNight(SLEEP._night());
     else if(kind==='ongles') S.ongD=null;
-    else if(['news','crea','skinM','skinS'].indexOf(kind)<0) return;
+    else if(['news','crea','skinM','skinS'].indexOf(kind)<0&&!(/^o_/.test(kind)&&objDays(kind.slice(2)))) return;
     S.sheet=kind; renderSheet();
   }
   function close(){ if(S.sheet==='news'){ markNews(); setTimeout(autoNight,400); } S.sheet=null; renderSheet(); }
@@ -1414,6 +1445,7 @@ var BILAN=(function(){
       if(!confirm('Retirer 1 prise de créatine (5 g) — '+(d===today()?'aujourd’hui':dlab(d))+' ?')) return;
       S.pop=null; creaRemovePrise(d);
     },
+    objStep:function(k,d,dl){ objDayStep(k,d,dl); renderSheet(); },
     creaStep:function(d,k){ if(k>0) creaAddPrise(d); else creaRemovePrise(d); renderSheet(); },
     dec:function(k){
       var lbl=OBJ_LBL[k]||k;

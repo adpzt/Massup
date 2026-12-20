@@ -167,6 +167,7 @@
 .bl-shk{margin:-4px 0 6px 42px;padding:2px 0 2px 12px;border-left:2px solid var(--bl-line)}
 .bl-shk__r{display:grid;grid-template-columns:22px minmax(0,1fr) 44px 40px;gap:8px;align-items:center;min-height:46px}
 .bl-shk__n{font-size:13px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl-shk__nb{appearance:none;-webkit-appearance:none;border:0;background:transparent;padding:0;color:inherit;font-family:inherit;text-align:left;cursor:pointer;min-height:28px} /* 20/12 : nom = feuille « jour par jour » */
 .bl-shk__h{font-weight:700;color:var(--mut)}
 .bl-shk__v{font-size:16px;text-align:right}
 .bl-shk__v.is-zero{color:var(--mut)}

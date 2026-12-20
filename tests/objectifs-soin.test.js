@@ -196,3 +196,20 @@ test("mémo du jour : compte ce qui est touché aujourd'hui (jusqu'à 5 h), retr
   assert.equal(run("DB.objDay['2026-12-17'].kiwi.n"), 2); assert.equal(run("DB.objDay['2026-12-17'].zinc.n"), 2);
   run("creaNowDay=" + ctn);
 });
+
+test("jour par jour (20/12) : corriger un jour précis, retrait sur le jour noté le plus récent, skincare à sa date", () => {
+  const ctn = run("creaNowDay.toString()"), tsn = run("todayStr.toString()");
+  run("DB.nutrition={}; DB.objDay={}; DB.logs=[]; todayStr=function(){return '2026-12-20';}; creaNowDay=function(){return '2026-12-20';}");
+  run("objDayStep('dents','2026-12-18',1); objDayStep('dents','2026-12-18',1); objDayStep('dents','2026-12-19',1)");
+  assert.equal(run("objDayAt('dents','2026-12-18')"), 2); assert.equal(run("objDayAt('dents','2026-12-19')"), 1);
+  assert.equal(run("nutWeekCount('dents','2026-12-14')"), 3);
+  assert.equal(run("objDayStep('dents','2026-12-18',1)"), false, "2 par jour au plus");
+  assert.equal(run("objDayStep('zinc','2026-12-17',-1)"), false, "rien à retirer ce jour-là");
+  assert.equal(run("objDayStep('zinc','2026-12-13',1)"), false, "semaine passée : non");
+  run("nutUntapWeek('dents')"); // le chiffre touché : retire du 19 (aujourd'hui n'a rien)
+  assert.equal(run("objDayAt('dents','2026-12-19')"), 0); assert.equal(run("nutWeekCount('dents','2026-12-14')"), 2);
+  run("objDayStep('skinS','2026-12-16',1)");
+  assert.equal(run("skinOn('skinS','2026-12-16')"), true); assert.equal(run("objDayAt('skinS','2026-12-16')"), 1);
+  run("objDayStep('skinS','2026-12-16',-1)"); assert.equal(run("skinOn('skinS','2026-12-16')"), false);
+  run("creaNowDay=" + ctn + "; todayStr=" + tsn);
+});

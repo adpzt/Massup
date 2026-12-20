@@ -6,10 +6,16 @@ const OPEN = "BILAN._state.obj=true;BILAN.render();";
 const SC = "(function(){var g=[].slice.call(document.querySelectorAll('#bilanPage .bl-grp')).find(function(x){return /Soin/.test(x.textContent);});if(g)window.scrollTo(0,g.getBoundingClientRect().top+window.scrollY-160);})()";
 // 17/12 : chiffres touchés aujourd'hui (bleu = 1, violet = 2 et plus), à côté de chiffres non touchés et atteints
 const MEMO = "var m=rankMonday(todayStr());nutWeekFill('maison',m,3);nutWeekFill('zinc',m,2);nutWeekFill('vitd',m,6);nutWeekFill('dents',m,4);DB.profile.suppl={colla:'2026-12-14',lait:'2026-12-14'};ensureNutriDay(creaNowDay()).crea=5;['zinc','vitd','kiwi','dents','dents','maison','maison'].forEach(nutTapWeek);";
+const JOURS = "DB.objDay={};DB.profile.suppl={colla:'2026-12-14',lait:'2026-12-14'};(function(){var t=todayStr(),m=rankMonday(t);nutWeekFill('dents',m,1);nutWeekFill('maison',m,1);for(var d=m;d<=t;d=rankAddDays(d,1)){if(d===rankAddDays(m,2))continue;objDayStep('dents',d,1);if(d<rankAddDays(m,4))objDayStep('dents',d,1);objDayStep('maison',d,1);objDayStep('kiwi',d,1);}})();";
 const TOP = "(function(){var g=document.querySelector('#blObj');if(g)window.scrollTo(0,g.getBoundingClientRect().top+window.scrollY-110);})()";
 module.exports = [
   ['c_obj_jour', [DA + MEMO + OPEN, TOP], { full: true }],
   ['a_obj_jour', [MEMO.replace("DB.profile.suppl=", "DB.profile=DB.profile||{};DB.profile.suppl=") + OPEN, TOP]],
+  // 20/12 : feuille « jour par jour » d'un objectif (toucher son nom) — 2 brossages certains jours, un jour vide, 1 sans jour précis
+  ['c_obj_jours', [DA + JOURS + OPEN, "BILAN.sheet('o_dents')"], { scroll: '.bl-sheet' }],
+  ['c_obj_jours_kiwi', [DA + JOURS + OPEN, "if(document.documentElement.classList.contains('da-courant')){var b=document.querySelector('#bilanPage .bl-shk__nb');if(!b)throw new Error('ECHEC nom lait/kiwi');b.click();}else BILAN.sheet('o_kiwi')"]],
+  ['a_obj_jours', [JOURS.replace("DB.profile.suppl=", "DB.profile=DB.profile||{};DB.profile.suppl=") + OPEN, "BILAN.sheet('o_maison')"], { scroll: '.bl-sheet' }],
+  ['c_soin_jours', [DA + N(5) + OPEN, "BILAN.sheet('skinS')"], { scroll: '.bl-sheet' }],
   ['c_soin', [DA + OPEN, SC]],
   ['c_soin_gels', [DA + N(1) + "nutWeekFill('taie',rankMonday(todayStr()),1);" + OPEN, SC]],
   ['c_soin_gels_fait', [DA + N(28, 1) + OPEN, SC]],

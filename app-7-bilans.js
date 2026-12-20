@@ -239,20 +239,37 @@ var OBJ_DAY_K=['maison','shaker','lait','kiwi','colla','zinc','vitd','huile','de
 function objDaySnap(monday){ var s={}; OBJ_DAY_K.forEach(function(k){ s[k]=nutWeekCount(k,monday); }); return s; }
 function objDaySave(snap,monday){
   if(!DB.objDay) DB.objDay={};
-  var d=creaNowDay(), old=rankAddDays(d,-8), e=DB.objDay[d]||(DB.objDay[d]={});
+  var d=creaNowDay(), old=rankAddDays(d,-8), at=Date.now();
   OBJ_DAY_K.forEach(function(k){
-    var now=nutWeekCount(k,monday), dl=now-snap[k]; if(!dl) return;
-    e[k]={n:now===0?0:Math.max(0,((e[k]&&e[k].n)||0)+dl),at:Date.now()};
+    var dl=nutWeekCount(k,monday)-snap[k]; if(!dl) return;
+    if(dl>0){ (DB.objDay[d]||(DB.objDay[d]={}))[k]={n:objDayMan(k,d)+dl,at:at}; return; }
+    // 20/12 : un retrait (−1, remise à 0) part du jour noté le plus récent de la semaine, pas forcément d'aujourd'hui
+    for(var x=d;x>=monday&&dl<0;x=rankAddDays(x,-1)){ var n=objDayMan(k,x); if(!n) continue; var t=Math.min(n,-dl); DB.objDay[x][k]={n:n-t,at:at}; dl+=t; }
   });
   Object.keys(DB.objDay).forEach(function(x){ if(x<old) delete DB.objDay[x]; });
 }
 // Combien de fois aujourd'hui ? Créatine et skincare sont déjà notés à leur vraie date ; une course enregistrée compte toute seule.
-function objDayN(k){
-  if(k==='crea') return creaPrises(creaNowDay());
-  if(k==='skinM'||k==='skinS') return skinOn(k,skinDay(k))?1:0;
-  var d=creaNowDay(), e=DB.objDay&&DB.objDay[d], n=(e&&e[k]&&e[k].n)||0;
+function objDayN(k){ return objDayAt(k,k==='skinM'||k==='skinS'?skinDay(k):creaNowDay()); }
+// Combien de fois le jour d ? (20/12, Adrien : « comme pour la créatine, une page qui dit tel jour 1 fois, tel jour 2 fois »)
+function objDayAt(k,d){
+  if(k==='crea') return creaPrises(d);
+  if(k==='skinM'||k==='skinS') return skinOn(k,d)?1:0;
+  var n=objDayMan(k,d);
   if(k==='run') n=Math.max(n,(DB.logs||[]).filter(function(l){ return l&&l.date===d&&cardioLogHasRun(l); }).length);
   return n;
+}
+function objDayMan(k,d){ var e=DB.objDay&&DB.objDay[d]; return (e&&e[k]&&e[k].n)||0; }
+// Corrige un jour précis de la semaine en cours (feuille « jour par jour ») : ±1 sur le compteur de la semaine ET sur ce jour.
+// Skincare : coche réelle du jour. Le shaker n'est jamais modifié ici (il entraîne la créatine).
+function objDayStep(k,d,dl){
+  var mon=rankMonday(todayStr()); if(d<mon||d>todayStr()||k==='shaker'||k==='crea') return false;
+  if(k==='skinM'||k==='skinS'){ var on=skinOn(k,d); if(dl>0===on) return false; skinSet(k,d,dl>0); return true; }
+  var cur=nutWeekCount(k,mon), n0=objDayMan(k,d), nx=cur+dl;
+  if(nx<0||nx>nutTapMax(k)||(dl<0&&n0<=0)||(dl>0&&n0>=nutPerDay(k))) return false;
+  nutWeekFill(k,mon,nx);
+  if(!DB.objDay) DB.objDay={};
+  (DB.objDay[d]||(DB.objDay[d]={}))[k]={n:n0+dl,at:Date.now()};
+  saveDB(); renderBilanWeekNut(); return true;
 }
 // Tap = +1 sur la semaine (stocké en remplissant les jours lun→dim) · après 7, retour à 0.
 function nutTapWeek(field){
