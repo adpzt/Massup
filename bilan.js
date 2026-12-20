@@ -19,6 +19,9 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-20f',t:'Skincare : combien en mettre',items:[
+      ['🧴','Chaque étape dit maintenant la quantité : une noisette, le bout de l’index, un petit pois, deux traits de doigts. Le petit pois de Différine suffira aussi pour tout le visage.'],
+      ['🧘','Étirements : « Debout » par défaut (rien par terre à la salle), « Avec tapis » si tu es chez toi.']]},
     {id:'2026-12-20e',t:'Étirements refaits, objectifs par muscle',items:[
       ['🧘','Étirements au nouveau design, ajustés à ta journée : séance + course, courbature d’abord, zone douloureuse jamais étirée, soin doux des poignets et coudes. 5 à 7 min, sans points.'],
       ['💪','Hypertrophie sans virgule (arrondie vers le bas). Objectifs : pecs, dos, biceps, épaules bleu à 16, or à 20 ; triceps et jambes bleu à 12, or à 16.'],
@@ -650,18 +653,18 @@ var BILAN=(function(){
   function skinSheetHtml(k,head){
     var x=skinNow(k), c=x.c, st=[], m=k==='skinM', w=x.done?'demain':'ce', note='', p=c&&c.pause;
     if(m){
-      st.push(p?['Eau tiède','Ta peau est irritée : pas de gel sur le visage. Garde-le pour le haut du dos.']:['Gel moussant SVR','Sous la douche, sur le visage et le haut du dos. Masse 30 secondes, puis rince.']);
-      if(c&&c.matin) st.push(['Cutacnyl 5 %','Sur peau bien sèche : couche fine sur tout le bas du visage, masse jusqu’à ce qu’il pénètre. Ne se rince pas. Lave-toi les mains.']);
+      st.push(p?['Eau tiède','Ta peau est irritée : pas de gel sur le visage. Garde-le pour le haut du dos.']:['Gel moussant SVR','Une noisette (une pression) sur les mains mouillées. Sous la douche, visage et haut du dos : masse 30 secondes, puis rince.']);
+      if(c&&c.matin) st.push(['Cutacnyl 5 %','Le bout de l’index jusqu’au 1er pli pour tout le bas du visage. Sur peau bien sèche, couche fine, masse jusqu’à ce qu’il pénètre. Ne se rince pas. Lave-toi les mains.']);
       else if(c&&c.stage>2&&c.stage<6&&!p) st.push(['Pas de Cutacnyl '+w+' matin',c.stage===3?'Un matin sur deux, le temps que ta peau s’habitue.':'2 à 3 matins par semaine suffisent maintenant.',1]);
-      if(p&&skinHas('hydra')) st.push(['Avène Cleanance Hydra','Une couche fine sur tout le visage, le temps que ta peau récupère.']);
-      if(skinHas('spf')) st.push(['Avène Cleanance SPF50+','En dernier, avant de sortir. Visage et cou : deux longueurs de doigt.']);
+      if(p&&skinHas('hydra')) st.push(['Avène Cleanance Hydra','Une noisette pour tout le visage, en couche fine, le temps que ta peau récupère.']);
+      if(skinHas('spf')) st.push(['Avène Cleanance SPF50+','En dernier, avant de sortir. Deux traits sur toute la longueur de l’index et du majeur : visage et cou.']);
       note='Sèche en tamponnant, sans frotter.'+(c&&c.matin?' Le Cutacnyl décolore le tissu : serviette blanche, et laisse-le sécher avant de t’habiller.':'')+(skinHas('spf')?'':c?' Il te manque la crème solaire : elle est importante avec ces gels.':' La crème solaire s’ajoutera en dernier, dès que tu toucheras « Je l’ai ».');
     } else {
-      st.push(['Gel moussant SVR','Masse 30 secondes, rince, puis sèche bien en tamponnant.']);
-      if(c) st.push(c.soir?['Différine (adapalène)','Attends que ta peau soit bien sèche. Un petit pois pour les joues, la mâchoire, le menton et entre le nez et la bouche. Reste à un doigt des yeux, des narines et des lèvres. Ne se rince pas. Lave-toi les mains.']
+      st.push(['Gel moussant SVR','Une noisette (une pression). Masse 30 secondes, rince, puis sèche bien en tamponnant.']);
+      if(c) st.push(c.soir?['Différine (adapalène)','Attends que ta peau soit bien sèche. Un petit pois, pas plus : quelques points sur les joues, la mâchoire, le menton et entre le nez et la bouche, puis étale finement. Le même petit pois suffira le jour où tu feras tout le visage. Reste à un doigt des yeux, des narines et des lèvres. Ne se rince pas. Lave-toi les mains.']
         :['Pas de Différine '+w+' soir',p?'Pause jusqu’au '+dshort(p)+' inclus, le temps que ta peau récupère.':'Un soir sur deux, le temps que ta peau s’habitue.',1]);
-      if(!c) st.push(['Crème SVR Mat+Pores','Couche fine sur tout le visage, sur peau sèche.']);
-      else if(skinHas('hydra')) st.push(['Avène Cleanance Hydra',(c.soir?'Dès que ta peau n’est plus humide (1 à 5 minutes), en tapotant. ':'')+'Une couche fine sur tout le visage, même si ta peau ne tire pas : elle évite que la Différine la dessèche.']);
+      if(!c) st.push(['Crème SVR Mat+Pores','Une noisette, en couche fine sur tout le visage, sur peau sèche.']);
+      else if(skinHas('hydra')) st.push(['Avène Cleanance Hydra',(c.soir?'Dès que ta peau n’est plus humide (1 à 5 minutes), en tapotant. ':'')+'Une noisette pour tout le visage, en couche fine, même si ta peau ne tire pas : elle évite que la Différine la dessèche.']);
       note=c?'Évite les yeux, les lèvres et les narines. Au début, ça peut picoter, peler, ou faire sortir quelques boutons. Si ça brûle fort ou si ça gonfle, arrête et appelle un médecin.'+(skinHas('hydra')?'':' Il te manque la crème hydratante.')
         :'L’adapalène remplacera le Mat+Pores dès que tu toucheras « Je l’ai ».';
     }

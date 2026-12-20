@@ -127,13 +127,19 @@ function dzDayInfo(logs){
   Object.keys(sore).forEach(function(m){ add(m,8); });
   return {w:w,sets:sets,sore:sore,hurt:hurt,run:Math.round(run),walk:Math.round(walk),keys:keys,upper:DZ_UPPER.some(function(m){ return (w[m]||0)>=3; })};
 }
-function dzPlan2(info){
+// 20/12 (Adrien : « à la salle, pas envie de faire la posture de l'enfant par terre ») : par défaut, seulement des gestes DEBOUT ;
+// « Avec tapis » (au sol) se choisit sur le plan et reste mémorisé (localStorage massup_dz_sol).
+var DZ_FLOOR={childpose:1,glute:1,cat:1,adductor:1,hipflex:1};
+function dzSol(){ try{ return localStorage.getItem('massup_dz_sol')==='1'; }catch(e){ return false; } }
+function dzSetSol(v){ try{ localStorage.setItem('massup_dz_sol',v?'1':'0'); }catch(e){} dzRender(); }
+function dzPlan2(info,sol){
+  if(sol==null) sol=dzSol();
   var w=Object.assign({},info.w), plan=[], why={}, notes=[];
   Object.keys(info.hurt).forEach(function(m){ delete w[m]; });
   ['tibia','genou','cheville','poignets'].forEach(function(m){ delete w[m]; }); // articulations : pas d'étirement statique
   var unc={}; Object.keys(w).forEach(function(m){ if(w[m]>=1) unc[m]=1; });
   var care=info.upper||info.hurt.poignets;
-  var lib=DZ_LIB.filter(function(st){ return !st.care&&!(care&&st.id==='forearm')&&!st.covers.some(function(m){ return info.hurt[m]; }); }); // le soin poignets remplace l'étirement d'avant-bras
+  var lib=DZ_LIB.filter(function(st){ return !st.care&&!(care&&st.id==='forearm')&&(sol||!DZ_FLOOR[st.id])&&!st.covers.some(function(m){ return info.hurt[m]; }); }); // le soin poignets remplace l'étirement d'avant-bras
   // les courbatures d'abord
   Object.keys(info.sore).forEach(function(m){ if(info.hurt[m]) return; var st=lib.find(function(x){ return x.covers.indexOf(m)>=0&&plan.indexOf(x)<0; });
     if(st){ plan.push(st); why[st.id]='courbature not&#xE9;e'; st.covers.forEach(function(c){ delete unc[c]; }); } });
@@ -398,6 +404,7 @@ function dzRenderC(){
   } else if(DZ.view==='plan'){
     var P2=dzPlanOf();
     h+=dzHdrC('Tes &#xE9;tirements',(DZ.planFrom?DZ.planFrom+' &#xB7; ':'')+P2.min+'&#x202F;min &#xB7; '+P2.steps.length+' gestes')+'<div class="as-scroll dz2">';
+    h+='<div class="dac-ops two" role="group" aria-label="O&#xF9; tu t\'&#xE9;tires">'+dacOpt('Debout',!dzSol(),'dzSetSol(0)')+dacOpt('Avec tapis',dzSol(),'dzSetSol(1)')+'</div>';
     P2.notes.forEach(function(n){ h+='<p class="dz2-note">'+n+'</p>'; });
     P2.steps.forEach(function(st){ h+='<div class="dz2-c dz2-c--s">'+dzThumb(st)+'<span class="dz2-t"><b>'+st.name+'</b><small>'+st.dur+(P2.why[st.id]?' &#xB7; '+P2.why[st.id]:'')+'</small></span></div>'; });
     if(!P2.steps.length) h+='<p class="dz2-note">Rien &#xE0; &#xE9;tirer pour cette s&#xE9;ance.</p>';
