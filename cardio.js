@@ -915,17 +915,42 @@ function cdcMixPlan(T){
   var used=segs.reduce(function(a,g){ return a+g.min; },0); segs.push({k:'w',min:Math.max(2,T-used),kmh:5,inc:T-used>3?8:3});
   return {segs:segs,n:n,b:b,kmh:kmh,step:rs.n};
 }
+// 3 façons de remplir le temps (20/12, Adrien : « propose-moi des séances prêtes selon si j'ai mal au mollet, si j'ai envie de pente ») :
+// course facile (le cœur de la sèche) · fractionné (court et intense) · marche inclinée (zéro impact). Une douleur au mollet, au tibia ou
+// à la cheville dans les 3 derniers jours propose d'office la marche inclinée.
+var CDC_VAR=[['run','Course facile','Courir longtemps, assez doucement pour pouvoir parler&#x202F;: c\'est ce qui br&#xFB;le le plus de gras sans te casser. Tout tenu sans t\'arr&#xEA;ter = +1&#x202F;min la prochaine fois.'],
+  ['hiit','Fractionn&#xE9;','1&#x202F;min vite, 2&#x202F;min de marche. Court et dur&#x202F;: une fois par semaine maximum, jamais la veille des jambes.'],
+  ['walk','Marche inclin&#xE9;e','Z&#xE9;ro impact, pour les jours o&#xF9; mollets ou tibias tirent. 30&#x202F;min &#xE0; 10&#x202F;% br&#xFB;lent presque autant que 20&#x202F;min de course.']];
+function cdcLegSore(){
+  var lim=rankAddDays(todayStr(),-3), hit=false;
+  (DB.logs||[]).forEach(function(l){ if(!l||(l.date||'')<lim) return; ((l.live&&l.live.exos)||[]).forEach(function(x){ var z=x.cardio&&x.cardio.pain; if(z&&/^(mollet|tibia|cheville|achille)/.test(z)) hit=true; }); });
+  return hit;
+}
+function cdcMixVar(x){ var v=x&&x.cdc&&x.cdc.v; if(!v){ v=cdcLegSore()?'walk':'run'; if(x&&x.cdc) x.cdc.v=v; } return v; }
+function cdcMixPlanV(T,v){
+  if(v==='walk'){ return {segs:[{k:'w',min:2,kmh:5,inc:3},{k:'w',min:Math.max(1,T-4),kmh:5.5,inc:10},{k:'w',min:2,kmh:5,inc:3}]}; }
+  if(v==='hiit'){
+    var p=cdcMixPlan(T), fast=Math.round((p.kmh+1.5)*2)/2, n=Math.max(2,Math.floor((T-5)/3)), segs=[{k:'w',min:3,kmh:5.5,inc:1}];
+    for(var i=0;i<n;i++) segs.push({k:'r',min:1,kmh:fast,inc:1},{k:'w',min:2,kmh:5.5,inc:1});
+    var used=segs.reduce(function(a,g){ return a+g.min; },0); if(T-used>0) segs.push({k:'w',min:T-used,kmh:5,inc:3});
+    return {segs:segs};
+  }
+  return cdcMixPlan(T);
+}
 function cdcMixPlanHtml(c){
   if((c.segs||[]).some(function(g){ return g.k==='r'&&g.fb; })) return '';
-  var p=cdcMixPlan(15), f=function(v){ return String(v).replace('.',','); };
-  return '<div class="cdc-plan-q"><div class="cdc-lh">Rep&#xE8;re du jour <span>mode s&#xE8;che, s&#xE9;ance '+p.step+'</span></div>'
-    +'<div class="cdc-pain" role="group" aria-label="Temps disponible">'+[10,15,20].map(function(t){ return '<button type="button" onclick="cdcMixLoad('+t+')">'+t+'&#x202F;min</button>'; }).join('')+'</div>'
-    +'<p class="cdc-plan-t">Course &#xE0; '+f(p.kmh)+'&#x202F;km/h, pente 1&#x202F;%, marche 5,5 entre les blocs. Touche ton temps&#x202F;: les blocs se remplissent. Tout tenu sans t\'arr&#xEA;ter = +1&#x202F;min la prochaine fois.</p></div>';
+  var x=asCardioCur(), v=cdcMixVar(x), p=cdcMixPlan(20), f=function(n){ return String(n).replace('.',','); }, V=CDC_VAR.find(function(o){ return o[0]===v; })||CDC_VAR[0];
+  var sub=v==='run'?'mode s&#xE8;che, s&#xE9;ance '+p.step+' &#xB7; '+f(p.kmh)+'&#x202F;km/h, pente 1&#x202F;%':v==='hiit'?'vite &#xE0; '+f(Math.round((p.kmh+1.5)*2)/2)+'&#x202F;km/h, pente 1&#x202F;%':'5,5&#x202F;km/h, pente 10&#x202F;%';
+  return '<div class="cdc-plan-q"><div class="cdc-lh">S&#xE9;ance pr&#xEA;te <span>'+sub+'</span></div>'
+    +'<div class="cdc-pain" role="group" aria-label="Type de s&#xE9;ance">'+CDC_VAR.map(function(o){ var on=o[0]===v; return '<button type="button" class="'+(on?'on':'')+'" aria-pressed="'+on+'" onclick="cdcMixSetV(\''+o[0]+'\')">'+o[1]+'</button>'; }).join('')+'</div>'
+    +'<div class="cdc-pain cdc-plan-tm" role="group" aria-label="Temps disponible">'+[10,15,20,25,30].map(function(t){ return '<button type="button" onclick="cdcMixLoad('+t+')">'+t+'&#x202F;min</button>'; }).join('')+'</div>'
+    +'<p class="cdc-plan-t">'+(v==='walk'&&cdcLegSore()?'Mollet ou tibia not&#xE9; ces 3 derniers jours&#x202F;: on marche. ':'')+V[2]+' Touche ton temps&#x202F;: les blocs se remplissent.</p></div>';
 }
+function cdcMixSetV(v){ var x=asCardioCur(); if(!x) return; if(!x.cdc) x.cdc={m:'mix'}; x.cdc.v=v; asSave(); asRender(); }
 function cdcMixLoad(T){
   var x=asCardioCur(); if(!x) return; var c=x.cardio;
-  if((c.segs||[]).length>1&&x.cdc&&x.cdc.dirty&&!confirm('Remplacer tes blocs par le repère de '+T+' min ?')) return;
-  c.segs=cdcMixPlan(T).segs; cardioMixType(c); c.free=1; cdcDirty(x); asSave(); asRender();
+  if((c.segs||[]).length>1&&x.cdc&&x.cdc.dirty&&!confirm('Remplacer tes blocs par la s\u00E9ance de '+T+' min ?')) return;
+  c.segs=cdcMixPlanV(T,cdcMixVar(x)).segs; cardioMixType(c); if(c.type==='course') c.free=1; else delete c.free; cdcDirty(x); asSave(); asRender();
 }
 function cdcMixHtml(x,c,editing){
   var r=cardioCalc(c,getProfileBodyWeight()), feel=c.feel||(editing?(x.sets[AS.pend.editIdx]||{}).feel:null), many=c.segs.length>1;

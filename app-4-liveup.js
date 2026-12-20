@@ -152,9 +152,15 @@ function fsGoal(x,setNo){
   if(!x||!x.rHi) return null;
   var n=x.n||3;
   if(setNo<1||setNo>n) return null;
-  if(setNo===n) return 'echec';
+  if(setNo===n) return x.nf?'dur':'echec';
   return setNo===1?'ok':'dur';
 }
+// 20/12 (Adrien : « sur les haltères, dis-moi de finir en DUR, pas à l'échec, avec le tag dur ») : dernière série visée DUR
+// (1-2 reps en réserve) sur les développés aux haltères (sécurité : on ne rate pas une rep avec 20 kg au-dessus du visage) et sur
+// les tirages / rowings (dossier poignet : serrer fort sur les dernières reps comprime le côté douloureux). Posé sur l'exo à sa
+// création (x.nf) dès le 21/12 : les séances d'avant gardent leur consigne et leur note.
+var FS_NO_FAIL={dev_incline:1,dev_incline_smith:1,dev_militaire:1,tirage_vert:1,tirage_pulldown:1,traction_assist:1,rowing_pb:1,rowing_appui:1,rowing_uni:1};
+var FS_NO_FAIL_FROM='2026-12-21';
 var FS_GOAL_LBL={ok:'OK',dur:'DUR',echec:'&#xC9;CHEC'};
 // 16/12 (Adrien) : facile = 4 et +, OK = 3, dur = 2 ou 1, à l'échec = 0 (textes seulement : aucun calcul n'utilise ces nombres)
 var FS_GOAL_HINT={ok:'3 en r&#xE9;serve',dur:'1 ou 2 en r&#xE9;serve',echec:'max de reps, plus une seule possible'};
@@ -271,7 +277,7 @@ function asMakeExo(key,extra,eDef,sDef){
     evo:ev?{from:ev.from,to:ev.to,hi:Math.min(ev.hi||1,t.n)}:null,
     t:st,extra:!!extra,added:false,status:'pending',sets:[],
     sz:(typeof SAISON!=='undefined'&&SAISON.realIdAt(todayStr())==='seche')?'seche':undefined, // saison RÉELLE de la séance (04/11)
-    qv:todayStr()>=QV_FROM?QV:undefined}; // barème de la note (v6 dès le lundi 21/12) : les exos d'avant n'ont pas ce champ et gardent l'ancien
+    qv:todayStr()>=QV_FROM?QV:undefined,nf:FS_NO_FAIL[key]&&todayStr()>=FS_NO_FAIL_FROM?1:undefined}; // barème de la note (v6 dès le lundi 21/12) : les exos d'avant n'ont pas ce champ et gardent l'ancien
   // 13/12 : reps par série réglées dans la fiche (à la même charge) → reps visées de la séance (gRc = venues de la fiche)
   if(!_o.repT){ var _rg=null; try{ _rg=repGoalLvl(key,_o.weight); }catch(x){} if(_rg){ _o.gR=_rg; _o.gRc=1; } }
   return _o;
@@ -3717,7 +3723,7 @@ function asPersistLog(){
   var live={
     // main = statut principal/bonus FIGÉ au moment de la séance (15/08) : les refontes de
     // programme ne réécrivent plus les notes passées. note20 = la note /20 gravée (idem).
-    exos:AS.exos.map(function(x){return {key:x.key,w:x.weight,w0:x.w0,n:x.n,reps:x.reps,rHi:x.rHi||undefined,gR:x.gR!=null?x.gR:undefined,unite:x.unite,cnt:x.cnt||null,status:x.status,extra:!!(x.extra||x.added),main:!liveExoSide(x),sets:x.sets,sk:x.skippedSets||0,pain:!!x.pain,pp:x.pp&&x.pp.lvl?{lvl:x.pp.lvl,z:(x.pp.z||[]).slice()}:undefined,tc:x.tc||undefined,sz:x.sz||undefined,qv:x.qv||undefined,pf:x.pf||undefined,pfP:x.pf?x.pfP:undefined,evo:x.evo?{from:x.evo.from,to:x.evo.to,hi:x.evo.hi}:null,cardio:x.cardio&&(x.sets||[]).length?x.cardio:undefined};}),
+    exos:AS.exos.map(function(x){return {key:x.key,w:x.weight,w0:x.w0,n:x.n,reps:x.reps,rHi:x.rHi||undefined,gR:x.gR!=null?x.gR:undefined,unite:x.unite,cnt:x.cnt||null,status:x.status,extra:!!(x.extra||x.added),main:!liveExoSide(x),sets:x.sets,sk:x.skippedSets||0,pain:!!x.pain,pp:x.pp&&x.pp.lvl?{lvl:x.pp.lvl,z:(x.pp.z||[]).slice()}:undefined,tc:x.tc||undefined,sz:x.sz||undefined,qv:x.qv||undefined,nf:x.nf||undefined,pf:x.pf||undefined,pfP:x.pf?x.pfP:undefined,evo:x.evo?{from:x.evo.from,to:x.evo.to,hi:x.evo.hi}:null,cardio:x.cardio&&(x.sets||[]).length?x.cardio:undefined};}),
     pain:AS.end.pain,painAny:AS.end.painAny,sore:AS.end.painAny===false&&AS.end.sore?1:undefined,pains:(AS.end.pains||[]).filter(function(p){return p.lvl;}),painNote:AS.end.painNote||'',
     painOut:AS.end.painOut&&AS.end.painOut.lvl?{lvl:AS.end.painOut.lvl,z:(AS.end.painOut.z||[]).slice()}:undefined, // douleur hors exo (16/11)
     context:AS.end.context||null,
@@ -4132,7 +4138,8 @@ function fsAnalyze(out,x,c){
   }
   if(s1Fail&&s1.reps>=lo) out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie 1 &#xE0; l\'&#xE9;chec&#x202F;: charge &#xE0; ta limite, pas pr&#xEA;t de monter. Elle doit finir &#xE0; OK (3 reps de marge). Note plafonn&#xE9;e &#xE0; 4/5.');
   else if(n>=3&&sets[1]&&sets[1].feel==='echec') out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie 2 &#xE0; l\'&#xE9;chec&#x202F;: pas encore pr&#xEA;t de monter. Vise DUR (1 ou 2 reps en r&#xE9;serve).');
-  if(lastS&&lastS.feel!=='echec') out.lines.push('&#x1F50B; Derni&#xE8;re s&#xE9;rie arr&#xEA;t&#xE9;e avant l\'&#xE9;chec&#x202F;: pousse-la jusqu\'au max de reps.');
+  if(lastS&&lastS.feel!=='echec'&&!x.nf) out.lines.push('&#x1F50B; Derni&#xE8;re s&#xE9;rie arr&#xEA;t&#xE9;e avant l\'&#xE9;chec&#x202F;: pousse-la jusqu\'au max de reps.');
+  if(lastS&&lastS.feel==='echec'&&x.nf) out.lines.push('&#x26A0;&#xFE0F; S&#xE9;rie &#xE0; l\'&#xE9;chec sur cet exo&#x202F;: ici on finit DUR (1-2 reps en r&#xE9;serve), '+(/^(tirage|rowing|traction)/.test(x.key)?'pour ton poignet.':'les halt&#xE8;res au-dessus du visage ne se ratent pas.'));
   // 20/12 (soir, Adrien : « pas besoin d'afficher la pré-fatigue, c'est de la comptabilité ») : jugée, plus affichée
   if(!sameW&&c.isKg) out.lines.push('&#x2696;&#xFE0F; Charges diff&#xE9;rentes d\'une s&#xE9;rie &#xE0; l\'autre ('+ws.join(' &#xB7; ')+') &#x2014; la r&#xE8;gle&#x202F;: la m&#xEA;me charge sur toutes les s&#xE9;ries.');
 }
@@ -4571,7 +4578,7 @@ function asAnalyzeSession(){
   if(AS.warmupDone===false) notes.push('&#x1F525; &#xC9;chauffement pass&#xE9; aujourd\'hui &#x2014; 5 min de pr&#xE9;paration = de meilleures premi&#xE8;res s&#xE9;ries et des &#xE9;paules/poignets qui durent. Essaie de le garder.');
   // Étirements de fin (+15 pts) — voir COACH.md : posture = SA priorité, pas la souplesse pour la souplesse
   if(e.stretch===true) notes.push('&#x1F9D8; &#xC9;tirements de fin valid&#xE9;s &#x2014; 2 min de fl&#xE9;chisseurs de hanche par jambe&#x202F;: le geste posture n&#xB0;1 de ton profil.');
-  else if(DB.dz&&DB.dz[todayStr()]&&DB.dz[todayStr()].stretch) notes.push('&#x1F9D8; &#xC9;tirements du jour d&#xE9;j&#xE0; faits dans l\'espace D&#xE9;tente &#x2014; +15 pts au bilan de la semaine, ta posture te dit merci.');
+  else if(DB.dz&&DB.dz[todayStr()]&&DB.dz[todayStr()].stretch) notes.push('&#x1F9D8; &#xC9;tirements du jour d&#xE9;j&#xE0; faits &#x2014; tes muscles te disent merci.');
   var _pains=(e.pains||[]).filter(function(p){return p.lvl;});
   if(e.painAny===false||(e.painAny==null&&e.pain===0)) notes.push('&#x1FA79; Z&#xE9;ro douleur aujourd\'hui &#x2014; les prises neutres et l\'&#xE9;chauffement font le job.');
   // 16/11 : intensité notée PAR exo → le coach dit sur quels exos (« sur Curl marteau 3/5, Rowing 2/5 »)
@@ -4629,7 +4636,7 @@ function asAnalyzeSession(){
   else if(wk===goal-1||wk===goal-0.5) notes.push('&#x1F4C5; S&#xE9;ance n&#xB0;'+fmtSeances(wk)+' de la semaine ('+fmtSeances(wk)+'/'+goal+') &#x2014; plus qu\'une et la semaine est verte.');
   else notes.push('&#x1F4C5; S&#xE9;ance n&#xB0;'+fmtSeances(wk)+' de la semaine ('+fmtSeances(wk)+'/'+goal+').');
 
-  if(e.stretch!==true&&!(DB.dz&&DB.dz[todayStr()]&&DB.dz[todayStr()].stretch)) notes.push('&#x1F9CE; Avant de dormir&#x202F;: passe par l\'espace <strong>D&#xE9;tente &#x1F9D8;</strong> &#x2014; &#xAB;&#x202F;&#xC9;tirer ma s&#xE9;ance du jour&#x202F;&#xBB; te fait le plan en ~10 min (+15 pts au bilan hebdo). Fl&#xE9;chisseurs de hanche non-n&#xE9;gociables.');
+  if(e.stretch!==true&&!(DB.dz&&DB.dz[todayStr()]&&DB.dz[todayStr()].stretch)) notes.push('&#x1F9CE; Avant de dormir&#x202F;: passe par l\'espace <strong>D&#xE9;tente &#x1F9D8;</strong> &#x2014; &#xAB;&#x202F;&#xC9;tirer ma s&#xE9;ance du jour&#x202F;&#xBB; te fait un plan de 5 &#xE0; 7 min, ajust&#xE9; &#xE0; ta s&#xE9;ance, ta course et tes courbatures.');
   return notes;
 }
 

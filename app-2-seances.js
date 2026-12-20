@@ -3358,7 +3358,14 @@ function muscleVolume(startDate,endDate){
 // Seuils (01/11, demandes Adrien ; avant : 12 bleu · 17 gold) : sous 12 = ROUGE SANG (« vraiment pas
 // bien ») · 12-15 gris · 16-19 bleu · 20+ gold · >25 orange (trop). Abdos jusqu'au 31/01/2027 :
 // sous 8 rouge sang · 8-11 gris · 12-15 bleu · 16+ gold (le barème général ensuite).
-function volScale(label){ return label==='Abdos'&&todayStr()<'2027-02-01'?{grey:8,blue:12,gold:16}:{grey:12,blue:16,gold:20}; }
+// 20/12 (Adrien : « il faut un objectif précis par muscle ») : pecs, dos, biceps, épaules = bleu 16, or 20 (ses priorités, ~10-20 séries
+// dures/sem. = la fourchette qui fait grossir) ; triceps et jambes = bleu 12, or 16 (triceps déjà travaillés par tous les développés ;
+// jambes en entretien tant que le haut du corps est la priorité). Abdos : bleu 12 jusqu'au 31/01.
+function volScale(label){
+  if(label==='Abdos'&&todayStr()<'2027-02-01') return {grey:8,blue:12,gold:16};
+  if(label==='Triceps'||label==='Jambes') return {grey:10,blue:12,gold:16};
+  return {grey:12,blue:16,gold:20};
+}
 function volBlueMin(label){ return volScale(label).blue; }
 function volTier(label,tot){ var c=volScale(label); return tot>25?'over':tot>=c.gold?'gold':tot>=c.blue?'ok':tot>=c.grey?'low':'blood'; }
 function muscleVolumeBarsHtml(vol,extra,compact,extraCls){
@@ -3370,7 +3377,7 @@ function muscleVolumeBarsHtml(vol,extra,compact,extraCls){
     var pW=Math.min(100,v/SCALE*100), xW=Math.min(100-pW,x/SCALE*100);
     var cls=volTier(g.label,tot);
     // les demi-séries du crédit « assistant » s'affichent arrondies (11,5 → 12)
-    var h5=function(n){ return String(Math.round(n*2)/2).replace('.',','); }, vd=h5(v), xd=h5(x); // 20/12 : au demi près (séries faciles et assistants en fractions)
+    var h5=function(n){ return String(Math.floor(n+1e-9)); }, vd=h5(v), xd=h5(x); // 20/12 (Adrien) : affiché sans virgule, ARRONDI VERS LE BAS (19,5 → 19) ; le calcul garde les fractions
     h+='<div class="mv-row'+(compact?' compact':'')+'">'
       +'<span class="mv-name">'+g.label+'</span>'
       +'<div class="mv-bar"><div class="mv-fill '+cls+'" style="width:'+pW+'%"></div>'

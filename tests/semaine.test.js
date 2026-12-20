@@ -61,14 +61,14 @@ const REAL = {
 };
 
 test("volume : les phrases suivent les MÊMES seuils que les barres (capture du 16/11)", () => {
-  const vol = { Pecs: 12, "Épaules": 13, Triceps: 13, Dos: 19, Biceps: 20, Jambes: 10, Abdos: 3 };
+  const vol = { Pecs: 12, "Épaules": 13, Triceps: 13, Dos: 19, Biceps: 20, Jambes: 9, Abdos: 3 }; // 20/12 : jambes et triceps en 10 · 12 · 16
   const notes = run("WK.volNotes(__v)", { __v: vol });
   const by = Object.fromEntries(notes.map((g) => [g.tone, g.l.join(" | ")]));
   assert.match(by.gold, /Biceps 20/);
   assert.doesNotMatch(by.gold, /Dos/, "Dos 19 est bleu sur la barre, pas gold");
   assert.match(by.ok, /Dos 19/);
   assert.match(by.low, /Pecs 12/);
-  assert.match(by.blood, /Jambes 10/);
+  assert.match(by.blood, /Jambes 9/); assert.match(by.ok, /Triceps 13/);
   for (const g of notes) for (const l of g.l) {
     const [name, v] = [l.replace(/ \d+$/, ""), +l.match(/\d+$/)[0]];
     assert.equal(run(`volTier(${JSON.stringify(name)},${v})`), g.tone, l);

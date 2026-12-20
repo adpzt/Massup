@@ -19,6 +19,11 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-20e',t:'Étirements refaits, objectifs par muscle',items:[
+      ['🧘','Étirements au nouveau design, ajustés à ta journée : séance + course, courbature d’abord, zone douloureuse jamais étirée, soin doux des poignets et coudes. 5 à 7 min, sans points.'],
+      ['💪','Hypertrophie sans virgule (arrondie vers le bas). Objectifs : pecs, dos, biceps, épaules bleu à 16, or à 20 ; triceps et jambes bleu à 12, or à 16.'],
+      ['🎯','Incliné haltères, développé militaire, tirages et rowings : dernière série à finir DUR (1-2 reps en réserve), plus à l’échec.'],
+      ['🏃','Marche + course : séances prêtes de 10 à 30 min — course facile, fractionné ou marche inclinée (proposée d’office si mollet ou tibia ont tiré).']]},
     {id:'2026-12-20d',t:'Tes réglages du 20/12 (soir)',items:[
       ['🎯','Chest press 55 × 10-12 · pec deck 49 × 4×10 · abducteurs 40 × 15 · leg extension 35 × 3×15 · élévation 8 × 4×12 · incliné 20 × 10-12 · triceps barre 20 × 12. Records : chest press au-dessus de 55 et pec deck au-dessus de 54 retirés.'],
       ['📜','Le compteur de séries est remplacé par tes 2 dernières fois et tes 3 meilleures perfs (au LiveUp et dans la fiche de l’exo).'],

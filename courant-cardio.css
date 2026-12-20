@@ -225,3 +225,4 @@ html.da-courant .cdc-band::after{background:linear-gradient(90deg,rgba(5,6,8,.55
 html.da-courant .cdc-plan-q{margin:0 0 14px}
 html.da-courant .cdc-plan-q .cdc-lh{margin-top:0}
 html.da-courant .cdc-plan-t{margin:8px 2px 0;font-size:13px;line-height:1.4;color:var(--cdc-mut);overflow-wrap:anywhere}
+html.da-courant .cdc-plan-tm{margin-top:8px}

@@ -10,6 +10,8 @@ module.exports = [
   ['c_cardio_step_cool', [DA, LIVE, "cdcPick('seche')", "cdcSecheGo(3);asRunBlockFeel(1,'ok');asRunBlockFeel(3,'dur');asCardioCur().cdc.i=4;asCardioCur().cdc.pz=Date.now();asRender()"], O],
   ['c_cardio_step_edit', [DA, LIVE, "cdcPick('seche')", "cdcSecheGo(3);cdcStepNav(1);asRunBlockFeel(1,'facile');asRunStepEdit(1)"], O],
   ['c_cardio_libre_tapis', [DA, LIVE, "cdcPick('course')", "cdcInput(0,'min',20);cdcInput(0,'kmh',8);cdcInput(-1,'hr',152);cdcRpe(6)"], O],
+  ['c_cardio_mix_walk', [DA, LIVE, "cdcPick('mix')", "cdcMixSetV('walk');cdcMixLoad(30)"], O],
+  ['c_cardio_mix_hiit', [DA, LIVE, "cdcPick('mix')", "cdcMixSetV('hiit');cdcMixLoad(20)"], O],
   ['c_cardio_pain_type', [DA, LIVE, "cdcPick('course')", "cdcInput(0,'min',12);cdcInput(0,'kmh',8);cdcRpe(8);cdcPain('mollet');cdcPainK('courb')"], O],
   ['c_cardio_libre_dehors', [DA, LIVE, "cdcPick('course')", "cdcWhere(1);cdcInput(0,'min',20);cdcInput(-1,'kmM',3.1);cdcInput(-1,'dplusM',24);cdcInput(-1,'hr',152);cdcInput(-1,'hrMax',174);cdcInput(-1,'cad',162);cdcInput(-1,'kcalM',248);cdcRpe(7);cdcPain('genou')"], O],
   // Marche + course hors programme (17/12), avec les vrais chiffres d'Adrien ; 6 blocs ; puis enregistré et relu dans la fiche du jour

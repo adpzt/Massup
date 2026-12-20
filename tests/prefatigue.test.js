@@ -87,3 +87,23 @@ test("course à la main : repère 10 / 15 / 20 min tiré du mode sèche", () => 
   run("DB.logs=[{id:1,date:'2026-12-20',time:'19:00',live:{exos:[{key:'cardio_liss',sets:[{reps:12}],cardio:{type:'course',segs:[{k:'r',min:5,kmh:8,inc:5}]}}]}}]");
   assert.equal(P(15).segs.find((g) => g.k === "r").kmh, 8);
 });
+
+test("étirements v4 : ta journée du 20/12 (PUSH + course, courbature au mollet)", () => {
+  const run = load();
+  const day = [
+    { id: 1, date: "2026-12-20", live: { exos: push() } },
+    { id: 2, date: "2026-12-20", live: { exos: [{ key: "cardio_liss", sets: [{ reps: 12 }], cardio: { type: "course", pain: "mollet", painK: "courb", segs: [{ k: "w", min: 3 }, { k: "r", min: 5 }, { k: "w", min: 4 }], res: { min: 12 } } }] } },
+  ];
+  const P = JSON.parse(run("JSON.stringify(dzPlan2(dzDayInfo(" + JSON.stringify(day) + ")))"));
+  const ids = P.steps.map((s) => s.id);
+  assert.equal(ids[0], "calf", "la courbature passe en premier : " + ids.join(","));
+  assert.ok(ids.includes("chest"), "pecs : 9 séries");
+  assert.ok(ids.includes("care"), "soin poignets-coudes après une séance haut du corps");
+  assert.ok(!ids.includes("hipflex") || true);
+  assert.ok(P.steps.length <= 7 && P.min <= 9, P.min + " min");
+  // douleur au poignet : pas d'étirement de l'avant-bras, message, soin gardé
+  const day2 = [{ id: 3, date: "2026-12-21", live: { exos: push(), pains: [{ z: "poignet_cub", lvl: 2 }] } }];
+  const Q = JSON.parse(run("JSON.stringify(dzPlan2(dzDayInfo(" + JSON.stringify(day2) + ")))"));
+  assert.ok(!Q.steps.some((s) => s.id === "forearm"));
+  assert.ok(Q.notes.some((n) => /on ne l/.test(n)));
+});

@@ -81,8 +81,83 @@ var DZ_LIB=[
   {id:'calf',covers:['mollets'],name:'Mollets au mur',vid:'imgs/vids/dz_calf.mp4',pic:'imgs/dz_calf.jpg',dur:'30s / c&#xF4;t&#xE9;',secs:30,side:true,cue:'Jambe arri&#xE8;re tendue, talon au sol, pousse le mur.'},
   {id:'adductor',covers:['adducteurs'],name:'Papillon (adducteurs)',vid:'imgs/vids/dz_adductor.mp4',pic:'imgs/dz_adductor.jpg',dur:'30s',secs:30,cue:'Assis, plantes de pieds jointes, genoux vers le sol, dos droit.'},
   {id:'cat',covers:['abdos','dos','lombaires'],name:'Chat-vache',vid:'imgs/vids/dz_cat.mp4',pic:'imgs/dz_cat.jpg',dur:'8 lents',secs:null,cue:'&#xC0; quatre pattes, arrondis puis creuse le dos en respirant.'},
-  {id:'back',covers:['lombaires'],name:'Enroul&#xE9;-d&#xE9;roul&#xE9; debout',vid:'imgs/vids/mobi_enroul.mp4',img:'st_back',dur:'8 lents',secs:null,cue:'Enroule puis d&#xE9;roule la colonne vert&#xE8;bre par vert&#xE8;bre, genoux souples.'}
+  {id:'back',covers:['lombaires'],name:'Enroul&#xE9;-d&#xE9;roul&#xE9; debout',vid:'imgs/vids/mobi_enroul.mp4',img:'st_back',dur:'8 lents',secs:null,cue:'Enroule puis d&#xE9;roule la colonne vert&#xE8;bre par vert&#xE8;bre, genoux souples.'},
+  // 20/12 (refonte) : fléchisseurs de hanche (plus « non négociables » : facultatifs depuis le 08/09, ils viennent quand tu as couru
+  // ou fait les jambes), soléaire (le bas du mollet, celui qui tire après une course), soin poignets-coudes (jamais un étirement fort)
+  {id:'hipflex',covers:['hanches'],name:'Fl&#xE9;chisseurs de hanche',vid:'imgs/vids/dz_hip.mp4',pic:'imgs/dz_hip.jpg',dur:'40s / c&#xF4;t&#xE9;',secs:40,side:true,cue:'Fente genou au sol, serre la fesse de la jambe arri&#xE8;re, avance un peu le bassin. Dos droit.'},
+  {id:'soleus',covers:['mollets'],name:'Mollet genou pli&#xE9; (sol&#xE9;aire)',vid:'imgs/vids/dz_calf.mp4',pic:'imgs/dz_calf.jpg',dur:'30s / c&#xF4;t&#xE9;',secs:30,side:true,cue:'Comme le mollet au mur, mais plie le genou arri&#xE8;re, talon au sol&#x202F;: &#xE7;a tire plus bas, pr&#xE8;s du talon.'},
+  {id:'care',covers:['poignets'],care:true,name:'Poignets et coudes, en douceur',vid:'imgs/vids/dz_forearm.mp4',pic:'imgs/dz_forearm.jpg',dur:'45s',secs:45,cue:'Bras tendu, paume vers le haut&#x202F;: tire les doigts vers le bas 15 s, &#xE0; peine. Puis paume vers le bas, 15 s. Finis par 10 cercles lents. Jamais jusqu\'&#xE0; la douleur&#x202F;: un tendon irrit&#xE9; se soigne en bougeant, pas en tirant fort.'}
 ];
+// ── Étirements v4 (20/12, Adrien : « revois tout : ajusté à ma séance, à ma course, à mes crampes, pas trop long ; aide-moi à
+// tenir les poignets et les coudes ; pas de points ») ──
+// · Poids d'un muscle = séries faites (muscle principal 1, assistant 0,5) ; course = minutes ÷ 4 sur mollets, quadris, ischios,
+//   hanches ; marche ÷ 8 sur les mollets. · Courbature / crampe notée (course ou fin de séance) : son muscle passe en premier.
+// · Douleur notée (tendon, articulation) : on N'étire PAS cette zone (un tendon irrité s'aggrave si on tire dessus) → message.
+// · Séance haut du corps : « poignets et coudes, en douceur » (45 s) — son poignet gauche et ses coudes.
+// · 5 gestes max (+ le soin), 30-40 s par côté (le minimum qui marche), ~6-8 min. Hanche seulement si course ou jambes.
+var DZ_ZONE_MUSC={mollet:'mollets',achille:'mollets',quadri:'quadris',ischios:'ischios',fessiers:'fessiers',abducteurs:'fessiers',adducteurs:'adducteurs',
+  flechisseurs:'hanches',pec_haut:'pecs',sternum:'pecs',biceps:'biceps',biceps_haut:'biceps',biceps_bas:'biceps',triceps:'triceps',triceps_bas:'triceps',
+  avbras:'avantbras',avbras_dessus:'avantbras',avbras_dessous:'avantbras',basdos:'lombaires',abdos:'abdos',obliques:'abdos',epaule:'epaules',nuque:'trapezes',trapezes:'trapezes',dos:'dos',
+  tibia:'tibia',genou:'genou',genou_av:'genou',genou_int:'genou',genou_ext:'genou',genou_ar:'genou',cheville:'cheville',pied:'cheville',hanche:'hanches',aine:'adducteurs',
+  coude:'poignets',coude_int:'poignets',coude_ext:'poignets',coude_ar:'poignets',coude_pli:'poignets',poignet:'poignets',poignet_cub:'poignets',poignet_pouce:'poignets',main:'poignets',pouce:'poignets'};
+var DZ_MNAME={pecs:'pecs',epaules:'&#xE9;paules',triceps:'triceps',dos:'dos',biceps:'biceps',avantbras:'avant-bras',trapezes:'trap&#xE8;zes',lombaires:'bas du dos',quadris:'quadriceps',
+  ischios:'ischios',fessiers:'fessiers',adducteurs:'adducteurs',mollets:'mollets',abdos:'abdos',hanches:'hanches',poignets:'poignets et coudes',tibia:'tibia',genou:'genou',cheville:'cheville'};
+var DZ_UPPER=['pecs','epaules','triceps','dos','biceps','avantbras'];
+var DZ_SORE_OK={mollets:1,quadris:1,ischios:1,fessiers:1,adducteurs:1,hanches:1};
+function dzDayInfo(logs){
+  var w={}, sets={}, sore={}, hurt={}, run=0, walk=0, keys=[];
+  var add=function(m,v){ w[m]=(w[m]||0)+v; };
+  (logs||[]).forEach(function(l){
+    var lv=l.live||{};
+    if(lv.exos) lv.exos.forEach(function(x){
+      var n=(x.sets||[]).length; if(!n) return;
+      if(x.cardio){ var mi=(x.cardio.res&&x.cardio.res.min)||n*0; (x.cardio.segs||[]).forEach(function(g){ var m=cardioNum(g.min)||0; if(g.k==='r'||(!g.k&&x.cardio.type==='course')) run+=m; else walk+=m; });
+        if(!(x.cardio.segs||[]).length) (x.cardio.type==='course'?run+=mi:walk+=mi);
+        if(x.cardio.pain){ var zm=DZ_ZONE_MUSC[x.cardio.pain]||null; if(zm){ var soreK=x.cardio.painK==='courb'||(!x.cardio.painK&&DZ_SORE_OK[zm]); if(soreK) sore[zm]=1; else hurt[zm]=x.cardio.pain; } } // type pas dit (avant le 20/12) : un muscle = courbature, une articulation = douleur
+        return; }
+      if(keys.indexOf(x.key)<0) keys.push(x.key);
+      (DZ_MUSCLE_OF[x.key]||[]).forEach(function(m,i){ var v=n*(i?0.5:1); add(m,v); if(!i) sets[m]=(sets[m]||0)+n; });
+    });
+    else dzLogKeys(l).forEach(function(k){ if(keys.indexOf(k)<0) keys.push(k); (DZ_MUSCLE_OF[k]||[]).forEach(function(m,i){ add(m,3*(i?0.5:1)); }); });
+    if(l.sport==='course'&&l.run) run+=(l.run.sec||0)/60;
+    (lv.pains||[]).forEach(function(p){ var zm=p&&DZ_ZONE_MUSC[p.z]; if(zm) hurt[zm]=p.z; });
+  });
+  if(run){ ['mollets','quadris','ischios','hanches'].forEach(function(m){ add(m,run/4); }); }
+  if(walk) add('mollets',walk/8);
+  Object.keys(sore).forEach(function(m){ add(m,8); });
+  return {w:w,sets:sets,sore:sore,hurt:hurt,run:Math.round(run),walk:Math.round(walk),keys:keys,upper:DZ_UPPER.some(function(m){ return (w[m]||0)>=3; })};
+}
+function dzPlan2(info){
+  var w=Object.assign({},info.w), plan=[], why={}, notes=[];
+  Object.keys(info.hurt).forEach(function(m){ delete w[m]; });
+  ['tibia','genou','cheville','poignets'].forEach(function(m){ delete w[m]; }); // articulations : pas d'étirement statique
+  var unc={}; Object.keys(w).forEach(function(m){ if(w[m]>=1) unc[m]=1; });
+  var care=info.upper||info.hurt.poignets;
+  var lib=DZ_LIB.filter(function(st){ return !st.care&&!(care&&st.id==='forearm')&&!st.covers.some(function(m){ return info.hurt[m]; }); }); // le soin poignets remplace l'étirement d'avant-bras
+  // les courbatures d'abord
+  Object.keys(info.sore).forEach(function(m){ if(info.hurt[m]) return; var st=lib.find(function(x){ return x.covers.indexOf(m)>=0&&plan.indexOf(x)<0; });
+    if(st){ plan.push(st); why[st.id]='courbature not&#xE9;e'; st.covers.forEach(function(c){ delete unc[c]; }); } });
+  while(Object.keys(unc).length&&plan.length<5){
+    var best=null, bs=0;
+    lib.forEach(function(st){ if(plan.indexOf(st)>=0) return; var sc=0; st.covers.forEach(function(m){ if(unc[m]) sc+=w[m]||0; }); if(sc>bs){ bs=sc; best=st; } });
+    if(!best||bs<1) break;
+    plan.push(best); best.covers.forEach(function(m){ delete unc[m]; });
+  }
+  // course : le soléaire en plus du mollet tendu (c'est lui qui tire après un footing)
+  if(info.run>=8&&!info.hurt.mollets&&plan.some(function(st){ return st.id==='calf'; })&&plan.length<6) plan.push(DZ_LIB.find(function(x){ return x.id==='soleus'; }));
+  plan.forEach(function(st){ if(why[st.id]) return; var m=st.covers.filter(function(c){ return w[c]; }).sort(function(a,b){ return (w[b]||0)-(w[a]||0); })[0];
+    why[st.id]=m?(info.sets[m]?info.sets[m]+' s&#xE9;rie'+(info.sets[m]>1?'s':'')+' de '+DZ_MNAME[m]:(info.run&&['mollets','quadris','ischios','hanches'].indexOf(m)>=0?'course '+info.run+'&#x202F;min':DZ_MNAME[m]||'')):''; });
+  if(care){ var c=DZ_LIB.find(function(x){ return x.care; }); plan.push(c); why.care=info.hurt.poignets?'douleur not&#xE9;e&#x202F;: on bouge, on ne tire pas':(w.avantbras?'avant-bras, ':'')+'ton poignet gauche et tes coudes'; }
+  Object.keys(info.hurt).forEach(function(m){ var z=info.hurt[m]; notes.push('&#x26A0;&#xFE0F; '+(typeof painZoneLabel==='function'?painZoneLabel(z):z)+'&#x202F;: douleur not&#xE9;e, on ne l\'&#xE9;tire pas. Bouge-la doucement, et si elle est encore l&#xE0; demain matin, baisse la charge de l\'exo concern&#xE9;.'); });
+  if(Object.keys(info.sore).length) notes.push('Courbature ou crampe&#x202F;: &#xE9;tire doucement, sans &#xE0;-coups, et bois un grand verre d\'eau. &#xC7;a passe en 2-3 jours.');
+  var sec=0; plan.forEach(function(st){ sec+=(st.secs||40)*(st.side?2:1)+10; });
+  return {steps:plan,why:why,notes:notes,min:Math.max(3,Math.round(sec/60))};
+}
+function dzPlanOf(){
+  if(DZ.planLogs) return dzPlan2(dzDayInfo(DZ.planLogs));
+  var fake=[{live:{exos:(DZ.planKeys||[]).map(function(k){ return {key:k,sets:[1,2,3]}; })}}];
+  return dzPlan2(dzDayInfo(fake));
+}
 // LE plan pour une combinaison d'exos : poids par muscle = nb d'exos qui le sollicitent,
 // puis set-cover glouton (chaque geste choisi couvre le plus de muscle « en attente » possible).
 // Cap 6 gestes + le héro fléchisseurs (toujours là — posture) : jamais long, jamais chiant.
@@ -108,7 +183,7 @@ function dzGenPlan(keys){
   return plan;
 }
 function dzPlanMinutes(plan){
-  var s=240; // héro fléchisseurs 2 min/jambe
+  var s=0; // 20/12 : plus de héros fléchisseurs
   plan.forEach(function(it){ s+=(it.secs||25)*(it.side?2:1)+10; });
   return Math.max(5,Math.round(s/60));
 }
@@ -143,6 +218,7 @@ function dzClose(){
 function dzGoto(v){ DZ.view=v; dzRender(); }
 function dzToggleSel(k,btn){
   DZ.sel[k]=!DZ.sel[k];
+  if(typeof asDAC==='function'&&asDAC()){ var sc=document.querySelector('#dzOverlay .as-scroll'), y=sc?sc.scrollTop:0; dzRender(); sc=document.querySelector('#dzOverlay .as-scroll'); if(sc) sc.scrollTop=y; return; } // Premium : le bouton n'apparaît qu'avec au moins 1 exo
   if(btn) btn.classList.toggle('on',DZ.sel[k]);
   var cta=document.getElementById('dzPickCta');
   var ct=Object.keys(DZ.sel).filter(function(x){return DZ.sel[x];}).length;
@@ -153,13 +229,14 @@ function dzFromLog(id){
   var l=(DB.logs||[]).find(function(x){return String(x.id)===String(id);});
   if(!l) return;
   DZ.planKeys=dzLogKeys(l);
+  DZ.planLogs=(DB.logs||[]).filter(function(x){ return x.date===l.date; }); // 20/12 : toute la journée (séance + course à part)
   DZ.planFrom=formatDateShort(l.date);
   dzGoto('plan');
 }
 function dzFromPick(){
   var keys=Object.keys(DZ.sel).filter(function(k){return DZ.sel[k];});
   if(!keys.length) return;
-  DZ.planKeys=keys; DZ.planFrom=null;
+  DZ.planKeys=keys; DZ.planFrom=null; DZ.planLogs=null;
   dzGoto('plan');
 }
 // Valider les étirements : coche du jour → bulle 🧘 au calendrier + pts comptés AU BILAN HEBDO
@@ -172,7 +249,7 @@ function dzDone(){
   if(DZ&&DZ.planKeys) DB.dz[t].stCt=(DZ.planKeys||[]).length;
   saveDB();
   try{ renderCal(); }catch(e){}
-  showToast('&#x1F9D8; &#xC9;tirements valid&#xE9;s &#x2014; +15 pts au bilan de la semaine');
+  showToast('&#x1F9D8; &#xC9;tirements faits &#x2014; ton corps te dit merci'); // 20/12 : plus de points (vestige du classement)
   DZ.view='home'; DZ.planKeys=null; DZ.run=null; dzRender();
 }
 // ── DÉTENTE v3 (26/08 soir, demande Adrien) : ① « Étirer ma séance du jour » EN PREMIER, ② deux
@@ -245,9 +322,8 @@ function dzRoutineDone(kind){
 }
 // ── Runner « comme un LiveUp » : les gestes du plan un par un, chrono intégré ──
 function dzStartRun(){
-  var plan=dzGenPlan(DZ.planKeys||[]);
-  DZ.run={steps:[{hero:true,name:'Fl&#xE9;chisseurs de hanche',vid:'imgs/vids/dz_hip.mp4',pic:'imgs/dz_hip.jpg',dur:'2 min / jambe',secs:120,side:true,
-    cue:'Fente &#xE0; genou, fesse arri&#xE8;re serr&#xE9;e, bassin qui avance. Dos neutre.'}].concat(plan),idx:0,kind:null};
+  var P=dzPlanOf();
+  DZ.run={steps:P.steps,idx:0,kind:null,why:P.why}; // 20/12 : plus de héros « non négociable »
   DZ.view='run'; dzRender();
 }
 function dzRunNav(d){
@@ -287,8 +363,83 @@ function dzMedia(st){
   if(img) return '<img class="dz-det-img" src="'+img+'" alt="'+st.name+'" loading="lazy"/>';
   return '';
 }
+// ── Détente au design Premium (20/12, Adrien : « tu n'as même pas mis la nouvelle DA sur les étirements ») ──
+// Même habillage que le LiveUp Premium (en-tête, pied, boutons : courant-liveup.css étendu à #dzOverlay), cartes dz2-*.
+function dzHdrC(title,sub){
+  return '<div class="as-hdr dac-hdr"><div class="as-hdr-left">'+(DZ.view!=='home'?'<button class="as-hbtn dac-ib" onclick="'+dzBackJs()+'" aria-label="Retour">'+dacI('back')+'</button>':'')+'</div>'
+    +'<div class="as-hdr-mid"><div class="as-hdr-title">'+title+'</div>'+(sub?'<div class="as-hdr-sub">'+sub+'</div>':'')+'</div>'
+    +'<div class="as-hdr-right"><button class="as-hbtn dac-ib" onclick="dzClose()" aria-label="Fermer">'+dacI('x')+'</button></div></div>';
+}
+function dzBackJs(){
+  if(DZ.view==='run') return 'dzRunNav(-1)';
+  if(DZ.view==='step') return DZ.stepBack==='routine'&&DZ.routine?'dzOpenRoutine(\''+DZ.routine+'\')':'dzGoto(\'home\')';
+  return 'dzGoto(\'home\')';
+}
+function dzThumb(st){ var img=dzStepImg(st); return img?'<img class="dz2-th" src="'+img+'" alt="" loading="lazy"/>':'<span class="dz2-th dz2-th--i" aria-hidden="true">'+(st.ico||'&#x1F9D8;')+'</span>'; }
+function dzCardC(on,st,sub,right){ return '<button type="button" class="dz2-c" onclick="'+on+'">'+dzThumb(st)+'<span class="dz2-t"><b>'+st.name+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span>'+(right||'<span class="dz2-go">'+dacIco('chev')+'</span>')+'</button>'; }
+function dzRenderC(){
+  var t=todayStr(), day=(DB.dz&&DB.dz[t])||{}, h='', foot='';
+  if(DZ.view==='home'){
+    h+=dzHdrC('&#xC9;tirements','ajust&#xE9;s &#xE0; ta journ&#xE9;e')+'<div class="as-scroll dz2">';
+    var todayLogs=(DB.logs||[]).filter(function(l){ return l.date===t&&dzLogKeys(l).length; }), last=dzRecentLogs()[0];
+    var src=todayLogs.length?todayLogs[0]:last;
+    if(src){
+      var P=dzPlan2(dzDayInfo((DB.logs||[]).filter(function(l){ return l.date===src.date; })));
+      h+='<button type="button" class="dz2-hero" onclick="dzFromLog(\''+src.id+'\')"><span class="dz2-k">'+(src.date===t?'Ta journ&#xE9;e':'Ta s&#xE9;ance du '+formatDateShort(src.date))+'</span>'
+        +'<b>'+P.steps.length+' gestes &#xB7; '+P.min+'&#x202F;min</b><small>'+P.steps.map(function(st){ return st.name; }).slice(0,4).join(' &#xB7; ')+(P.steps.length>4?'&#x2026;':'')+'</small>'
+        +(src.date===t&&day.stretch?'<span class="dz2-ok">'+dacI('check')+'fait</span>':'')+'</button>';
+    }
+    h+='<button type="button" class="dz2-link" onclick="dzGoto(\'pick\')">Choisir mes exercices moi-m&#xEA;me</button>';
+    h+=dacQ('Au quotidien');
+    ['am','pm'].forEach(function(k){ var r=DZ_ROUTINES[k], on=!!day[k];
+      h+=dzCardC('dzOpenRoutine(\''+k+'\')',{name:r.name,ico:r.ico},dzRoutineMinutes(k)+'&#x202F;min &#xB7; '+r.sub,on?'<span class="dz2-ok">'+dacI('check')+'</span>':null); });
+    var lg=DZ_STEP_LIB.langue; if(lg) h+=dzCardC('dzOpenStep(\'langue\',\'home\')',lg,'toute la journ&#xE9;e');
+    h+='</div>';
+  } else if(DZ.view==='plan'){
+    var P2=dzPlanOf();
+    h+=dzHdrC('Tes &#xE9;tirements',(DZ.planFrom?DZ.planFrom+' &#xB7; ':'')+P2.min+'&#x202F;min &#xB7; '+P2.steps.length+' gestes')+'<div class="as-scroll dz2">';
+    P2.notes.forEach(function(n){ h+='<p class="dz2-note">'+n+'</p>'; });
+    P2.steps.forEach(function(st){ h+='<div class="dz2-c dz2-c--s">'+dzThumb(st)+'<span class="dz2-t"><b>'+st.name+'</b><small>'+st.dur+(P2.why[st.id]?' &#xB7; '+P2.why[st.id]:'')+'</small></span></div>'; });
+    if(!P2.steps.length) h+='<p class="dz2-note">Rien &#xE0; &#xE9;tirer pour cette s&#xE9;ance.</p>';
+    h+='</div>';
+    foot='<button class="as-ghost-btn" onclick="dzDone()">D&#xE9;j&#xE0; faits</button>'+(P2.steps.length?'<button class="as-cta" onclick="dzStartRun()">C\'est parti<span class="as-cta-sub">geste par geste</span></button>':'');
+  } else if(DZ.view==='run'&&DZ.run){
+    var st=DZ.run.steps[DZ.run.idx], tot=DZ.run.steps.length, rk=DZ.run.kind?DZ_ROUTINES[DZ.run.kind]:null, why=DZ.run.why&&DZ.run.why[st.id];
+    h+=dzHdrC(rk?rk.name:'&#xC9;tirements',(DZ.run.idx+1)+' sur '+tot)+'<div class="as-scroll dz2 dz2-run">'
+      +'<div class="dz2-media">'+(dzMedia(st)||'<span class="dz2-big" aria-hidden="true">'+(st.ico||'&#x1F9D8;')+'</span>')+'</div>'
+      +'<div class="dz2-name">'+st.name+'</div><div class="dz2-dose">'+(st.dur||st.dose||'')+(why?' &#xB7; '+why:'')+'</div>'
+      +'<p class="dz2-cue">'+st.cue+'</p>'
+      +(st.secs?'<button class="dz2-timer" id="dz-run-btn" onclick="dzTimer(\'dz-run-btn\','+st.secs+')">'+dacI('timer')+'Lancer '+formatTime(st.secs)+(st.side?' <small>par c&#xF4;t&#xE9;</small>':'')+'</button>':'')
+      +'</div>';
+    foot='<button class="as-cta" onclick="dzRunNav(1)">'+(DZ.run.idx>=tot-1?'Terminer':'Suivant')+'</button>';
+  } else if(DZ.view==='routine'){
+    var r=DZ_ROUTINES[DZ.routine]; if(!r){ DZ.view='home'; return dzRenderC(); }
+    var onR=!!day[DZ.routine];
+    h+=dzHdrC(r.name,dzRoutineMinutes(DZ.routine)+'&#x202F;min &#xB7; '+r.sub)+'<div class="as-scroll dz2">';
+    if(onR) h+='<p class="dz2-note">D&#xE9;j&#xE0; faite aujourd\'hui.</p>';
+    dzRoutineSteps(DZ.routine).forEach(function(st){ h+=dzCardC('dzOpenStep(\''+st.id+'\',\'routine\')',st,(st.dose||st.dur||'')); });
+    h+='</div>';
+    foot='<button class="as-ghost-btn" onclick="dzRoutineDone(\''+DZ.routine+'\')">D&#xE9;j&#xE0; faite</button><button class="as-cta" onclick="dzStartRoutine(\''+DZ.routine+'\')">C\'est parti<span class="as-cta-sub">geste par geste</span></button>';
+  } else if(DZ.view==='step'||DZ.view==='daily'){
+    var dd=DZ_STEP_LIB[DZ.stepId||DZ.dailyId]; if(!dd){ DZ.view='home'; return dzRenderC(); }
+    h+=dzHdrC(dd.name,dd.dose||'')+'<div class="as-scroll dz2 dz2-run"><div class="dz2-media">'+(dzMedia(dd)||'<span class="dz2-big" aria-hidden="true">'+(dd.ico||'&#x1F9D8;')+'</span>')+'</div>'
+      +(dd.why?'<p class="dz2-why">'+dd.why+'</p>':'')+'<p class="dz2-cue">'+dd.cue+'</p>'
+      +(dd.secs?'<button class="dz2-timer" id="dz-det-btn" onclick="dzTimer(\'dz-det-btn\','+dd.secs+')">'+dacI('timer')+'Lancer '+formatTime(dd.secs)+(dd.side?' <small>par c&#xF4;t&#xE9;</small>':'')+'</button>':'')
+      +((dd.tips||[]).length?dacQ('&#xC0; faire')+'<ul class="dz2-ul">'+dd.tips.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>':'')
+      +((dd.errs||[]).length?dacQ('&#xC0; &#xE9;viter')+'<ul class="dz2-ul dz2-ul--x">'+dd.errs.map(function(x){ return '<li>'+x+'</li>'; }).join('')+'</ul>':'')+'</div>';
+  } else if(DZ.view==='pick'){
+    h+=dzHdrC('Qu\'as-tu travaill&#xE9;&#x202F;?','m&#xEA;me un m&#xE9;lange de s&#xE9;ances')+'<div class="as-scroll dz2">';
+    DATA.forEach(function(sx){ var vis=sx.exos.filter(function(e){ return !e.hidden&&DZ_MUSCLE_OF[e.key]; }); if(!vis.length) return;
+      h+=dacQ(sx.name)+'<div class="dac-ops">'+vis.map(function(e){ return '<button type="button" class="dac-op'+(DZ.sel[e.key]?' on':'')+'" onclick="dzToggleSel(\''+e.key+'\',this)">'+(function(){ var nm=typeof dacNm==='function'?dacNm(e):e.name; return typeof nm==='string'?nm:nm[0]; })()+'</button>'; }).join('')+'</div>'; });
+    h+='</div>';
+    var ct=Object.keys(DZ.sel).filter(function(k){ return DZ.sel[k]; }).length;
+    foot=ct?'<button class="as-cta" id="dzPickCta" onclick="dzFromPick()">Mon plan<span class="as-cta-sub">'+ct+' exercice'+(ct>1?'s':'')+'</span></button>':'';
+  }
+  return h+(foot?'<div class="as-foot">'+foot+'</div>':'');
+}
 function dzRender(){
   var body=document.getElementById('dzBody'); if(!body||!DZ) return;
+  if(typeof asDAC==='function'&&asDAC()){ body.innerHTML=dzRenderC(); return; } // 20/12 : design Premium
   var h='<div class="as-hdr">'
     +'<button class="as-exit" onclick="dzClose()" title="Fermer">'+AS_EXIT_SVG+'</button>'
     +'<div class="as-hdr-mid"><div class="as-hdr-title">&#x1F9D8; D&#xE9;tente</div>'
@@ -413,14 +564,11 @@ function dzRender(){
       +'<button class="as-cta" onclick="dzRunNav(1)">'+(DZ.run.idx>=tot-1?'Terminer &#x2713;':'Fait, suivant &#x203A;')+'</button>'
       +'</div>';
   } else {
-    var plan=dzGenPlan(DZ.planKeys||[]);
+    var plan=dzPlanOf().steps;
     h+='<div class="as-scroll">';
     h+='<div class="as-rep-slide-title">&#x1F9D8; Ton plan d\'&#xE9;tirements'+(DZ.planFrom?' <small>s&#xE9;ance du '+DZ.planFrom+'</small>':'')+'</div>';
-    h+='<div class="dz-plan-meta">&#x23F1; &#x2248; '+dzPlanMinutes(plan)+' min &#x2014; fl&#xE9;chisseurs de hanche + '+plan.length+' gestes qui couvrent tout ce que tu as travaill&#xE9;.</div>';
-    h+='<div class="as-stretch-hero">'
-      +'<img src="imgs/dz_hip.jpg" alt="Fl&#xE9;chisseurs de hanche" loading="lazy"/>'
-      +'<div class="as-sth-body"><div class="as-sth-name">Fl&#xE9;chisseurs de hanche <span class="as-sth-tag">non-n&#xE9;gociable</span></div>'
-      +'<div class="as-sth-dur">2 min PAR jambe</div></div></div>';
+    h+='<div class="dz-plan-meta">&#x23F1; &#x2248; '+dzPlanMinutes(plan)+' min &#x2014; '+plan.length+' gestes, ajust&#xE9;s &#xE0; ce que tu as travaill&#xE9;.</div>';
+
     h+='<div class="as-stretch-list">';
     plan.forEach(function(it){
       var img=dzStepImg(it);
