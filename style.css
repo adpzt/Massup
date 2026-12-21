@@ -2716,7 +2716,7 @@ span.bn-hero-bar i.n-gold,.bn-hero-bar i.n-blue{color:transparent;}
   [style*="color:rgba(255,220,140" i]{color:#8A6100 !important;}
   /* 3. Couleurs codées en dur pour le dark (#71FFB4, #FFC94D, rgba(255,255,255,.x)…) → équivalents light
      des tokens (texte : --acc/--red/--yellow… versions sombres ; voiles blancs → voiles graphite). */
-  .dash-hero-greeting,.obj-pt.obj-pt-end,.accueil-context,.rt-label,.cuelbl,.cuetxt,.warmup-note,.freq-bar.valid .freq-bar-lbl,.prog-alert.good .prog-txt,.start-seance-btn,.as-cue,.mv-val em{color:#087A50;}
+  .dash-hero-greeting,.obj-pt.obj-pt-end,.accueil-context,.rt-label,.cuelbl,.cuetxt,.warmup-note,.freq-bar.valid .freq-bar-lbl,.prog-alert.good .prog-txt,.start-seance-btn,.as-cue,.as-record-chip.first,.mv-val em{color:#087A50;}
   .dash-prog-bar-wrap,.obj-bar-wrap,.nutri-prot-bar,.bn-hero-bar,.pv-d.has{background:rgba(18,21,28,0.053);}
   .bilan-hero-label,.sbbl span,.panel[data-t=pull] .warmup-btn,.panel[data-t=pull2] .warmup-btn,.panel[data-t=pull] .bonus-btn,.panel[data-t=pull2] .bonus-btn,.panel[data-t=pull] .ws-time,.panel[data-t=pull2] .ws-time,.freq-bar.mid .freq-bar-num{color:#1E62C8;}
   .bilan-compo-delta.neg,.bench-insight.i-neg .bench-ins-txt strong,.chip-hot,.weight-nudge.nudge-hot,.erritem,.tpl-chip-del,.freq-bar.low .freq-bar-num,.le-del,.wh-entry-del,.wh-entry-del:hover,.dle-del,.ssb-cancel{color:#C22B40;}
