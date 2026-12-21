@@ -467,7 +467,10 @@ var SUPPL_EARLY={vitd:true}; // reçue le 29/11 : se coche avant son lundi de d�
 // testé : ça compte à partir du 4 janvier comme le reste ») — même s'ils sont « Reçu » avant.
 // 15/12 (Adrien) : le collagène démarre dès la semaine du 14/12 (« j'en ai pris hier ») ; le lait Alpro reste au 04/01,
 // donc le Shaker (lait + collagène) reste hors note jusqu'au 04/01.
-var SUPPL_MIN={zinc:'2026-12-14',lait:'2027-01-04',colla:'2026-12-14'};
+// 21/12 (Adrien : « je l'ai reçu, active-le ») : le lait Alpro compte dès le lundi 21/12 (avant : 04/01) → Shaker actif aussi.
+var SUPPL_MIN={zinc:'2026-12-14',lait:'2026-12-21',colla:'2026-12-14'};
+// 21/12 (Adrien : « pour l'instant il faut en faire au moins 3 fois par semaine ») : lait plein à 3/7.
+var SUPPL_GOAL={lait:3};
 // 13/12 (Adrien) : kiwi et D3 = objectif ATTEINT dès 5/7 (affichés /7) ; zinc reste à 7/7. Hors de toute note.
 var SUPPL_OK5={kiwi:true,vitd:true,zinc:true,colla:true,skinM:true,skinS:true}; // 20/12 (Adrien) : zinc, collagène, skincare atteints dès 5/7
 // 20/12 (Adrien : « le vert me dissuade, ça donne l'impression que c'est bon, plus besoin de remplir ») : dans Objectifs, le VERT
@@ -475,7 +478,7 @@ var SUPPL_OK5={kiwi:true,vitd:true,zinc:true,colla:true,skinM:true,skinS:true}; 
 // pas : elle reste pleine dès supplOkAt (5/7, dents 10, plats maison 10).
 var OBJ_FULL={maison:12,dents:14};
 function objFullAt(k,g){ return OBJ_FULL[k]||g; }
-function supplOkAt(k,g){ return k==='dents'?Math.min(g,10):SUPPL_OK5[k]?Math.min(g,Math.ceil(g*5/7)):g; }
+function supplOkAt(k,g){ return SUPPL_GOAL[k]?Math.min(g,SUPPL_GOAL[k]):k==='dents'?Math.min(g,10):SUPPL_OK5[k]?Math.min(g,Math.ceil(g*5/7)):g; }
 function supplStartOf(k){ var p=DB.profile&&DB.profile.suppl, s=(p&&p[k])||SUPPL_FROM[k]||null, m=SUPPL_MIN[k]; return s&&m&&s<m?m:s; }
 function supplGot(k){ var p=DB.profile&&DB.profile.suppl; return !!((p&&p[k])||SUPPL_FROM[k]); }
 function supplOn(k,d){ var s=supplStartOf(k); return !!s&&s<=d; }
@@ -825,8 +828,8 @@ function bilanNoteWeekV5(ws){
     // collagène : chacun plein à 5/7) · brossage /1 (≥ 1 par jour ET 10 dans la semaine ; un des deux = 0,5) · skincare /1 (matin 0,5 + soir 0,5,
     // plein à 5/7) · nuits ≥ 7 h /1 (plein à 5/7 : 2 soirs de marge) · course /1. Pas hors note, plus de malus de pas, plus de point Shaker.
     var maison=nutWeekCount('maison',ws), pM=Math.min(1,maison/10);
-    var SUP=[['vitd','D3'],['zinc','zinc'],['colla','collagène']].filter(function(x){ return supplOn(x[0],ws); }).map(function(x){ return x.concat([nutWeekCount(x[0],ws)]); });
-    var pSup=SUP.length?SUP.reduce(function(a,x){ return a+Math.min(1,x[2]/5); },0)/SUP.length:0;
+    var SUP=[['vitd','D3'],['zinc','zinc'],['colla','collagène'],['lait','lait']].filter(function(x){ return supplOn(x[0],ws); }).map(function(x){ return x.concat([nutWeekCount(x[0],ws)]); });
+    var pSup=SUP.length?SUP.reduce(function(a,x){ return a+Math.min(1,x[2]/(SUPPL_GOAL[x[0]]||5)); },0)/SUP.length:0; // lait : plein à 3 (21/12)
     var DW=dentsWeek(ws), allD=DW.miss===0, ten=DW.n>=10, pD=allD&&ten?1:allD||ten?0.5:0;
     var sM=nutWeekCount('skinM',ws), sS=nutWeekCount('skinS',ws), gM=Math.max(1,Math.min(5,skinPossible(ws,'skinM'))), gS=Math.max(1,Math.min(5,skinPossible(ws,'skinS'))), pSk=0.5*Math.min(1,sM/gM)+0.5*Math.min(1,sS/gS);
     var pN7=Math.min(1,nights/5);
@@ -837,7 +840,7 @@ function bilanNoteWeekV5(ws){
       salleOn?{k:'salle',i:'🏋️',l:'Salle',m:10,c:[['Assiduité',fmtSeances(vS)+(homeB?' + '+home+' maison':'')+'/'+goal+' séances',pA,5],['Qualité',avg!=null?'moy. '+String(r1(avg)).replace('.',',')+'/20':'pas de note',pQ,5]]}
         :{k:'salle',i:'❄️',l:'Salle · semaine gelée',m:0,off:1,c:[]},
       {k:'nut',i:'🍽️',l:'Nutrition',m:5+(cw?2:0)+1+(SUP.length?1:0),c:[[SZ&&SAISON.stab(we)?'Jours à l’objectif kcal':NZ.kcalHi!=null?'Jours dans le déficit ('+NZ.kcalLo.toLocaleString('fr-FR')+'-'+NZ.kcalHi.toLocaleString('fr-FR')+' kcal)':'Jours ≥ '+NZ.kcalLo.toLocaleString('fr-FR')+' kcal',kd+'/7',pK,3],['Jours ≥ '+NZ.protDay+' g de protéines',pd+'/7',pP,2]]
-        .concat(cw?[['Créatine',creaL7,pC,2]]:[]).concat([['Plats maison',maison+'/10',pM,1]]).concat(SUP.length?[['Compléments',SUP.map(function(x){ return x[1]+' '+x[2]+'/7'; }).join(' · ')+' (5 = plein)',pSup,1]]:[])},
+        .concat(cw?[['Créatine',creaL7,pC,2]]:[]).concat([['Plats maison',maison+'/10',pM,1]]).concat(SUP.length?[['Compléments',SUP.map(function(x){ return x[1]+' '+x[2]+'/'+(SUPPL_GOAL[x[0]]||7); }).join(' · ')+' (5/7 = plein'+(SUP.some(function(x){ return SUPPL_GOAL[x[0]]; })?', lait 3':'')+')',pSup,1]]:[])},
       {k:'soin',i:'🧖',l:'Soin',m:2,c:[['Brossage',DW.n+'/14 · '+(DW.miss?DW.miss+' jour'+(DW.miss>1?'s':'')+' sans':'chaque jour'),pD,1],['Skincare',gM<5||gS<5?'matin '+Math.min(sM,gM)+'/'+gM+' · soir '+Math.min(sS,gS)+'/'+gS:'matin '+sM+'/7 · soir '+sS+'/7',pSk,1]]},
       {k:'act',i:'🌙',l:'Récup & course',m:2,c:[['Nuits ≥ 7 h',nights+'/7 (5 = plein)',pN7,1],['Course',(run>=1?1:0)+'/1',pR,1]]}
     ];

@@ -748,7 +748,7 @@ function asRenderRecordsSlide(){
       +(sess.length===1
         ?'<div class="rec2-note">La r&#xE9;f&#xE9;rence est pos&#xE9;e &#x2014; c\'est elle qu\'il faudra battre.</div>'
         :(isBest
-          ?'<div class="rec2-note gold">Ta meilleure version de cet exo &#x2014; le sommet du classement est &#xE0; toi.</div>'
+          ?'<div class="rec2-line"><span class="rec2-l-lbl">avant</span><span class="rec2-sets dim">'+recSetsFmt(sess[1],x.unite,x.cnt)+'</span></div>' // 21/12 (Adrien) : l'ancien record sous le nouveau
           :'<div class="rec2-line"><span class="rec2-l-lbl">record</span><span class="rec2-sets dim">'+recSetsFmt(best,x.unite,x.cnt)+'</span></div>'))
       +'</div>';
   });

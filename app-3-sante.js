@@ -1455,7 +1455,12 @@ function mergeBackupIntoDB(bk){
   if(bk.deletedWeights&&!Object.keys(DB.deletedWeights||{}).length) DB.deletedWeights=bk.deletedWeights;
   // Valeurs des pesées supprimées (09/11) : seulement pour les dates que CET appareil a aussi supprimées
   if(bk.deletedBWv){ if(!DB.deletedBWv) DB.deletedBWv={}; Object.keys(bk.deletedBWv).forEach(function(d){ if(DB.deletedBWv[d]==null&&(DB.deletedBW||[]).indexOf(d)>=0) DB.deletedBWv[d]=bk.deletedBWv[d]; }); }
-  if(bk.prepared&&!DB.prepared) DB.prepared=bk.prepared;
+  // 21/12 (Adrien : « pourquoi tu m'as proposé une séance push alors que je l'ai faite hier ? ») : la séance préparée lancée le 20/12
+  // revenait par la fusion d'une ancienne copie. Pierre tombale preparedOff (ms) : la plus récente gagne ; une séance préparée
+  // n'est reprise (ou gardée) que si elle a été créée APRÈS la dernière séance préparée lancée ou supprimée.
+  var pOff=Math.max(Number(DB.preparedOff)||0,Number(bk.preparedOff)||0); if(pOff) DB.preparedOff=pOff;
+  if(bk.prepared&&!DB.prepared&&(Number(bk.prepared.at)||0)>pOff) DB.prepared=bk.prepared;
+  if(DB.prepared&&pOff&&(Number(DB.prepared.at)||0)<=pOff) DB.prepared=null;
   return true;
 }
 

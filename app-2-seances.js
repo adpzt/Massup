@@ -26,6 +26,7 @@ function init(){
   try{ refsSeed1220(); }catch(e){ console.warn('[MASSUP] refsSeed1220:',e); }
   try{ laitSeed1221(); }catch(e){ console.warn('[MASSUP] laitSeed1221:',e); }
   try{ pushSurMesure1220(); }catch(e){ console.warn('[MASSUP] pushSurMesure1220:',e); }
+  try{ prepStale1221(); }catch(e){ console.warn('[MASSUP] prepStale1221:',e); }
   try{ pushSurMesureFix1219(); }catch(e){ console.warn('[MASSUP] pushSurMesureFix1219:',e); }
   try{ weightsSeed1219(); }catch(e){ console.warn('[MASSUP] weightsSeed1219:',e); }
   try{ weightsHome1221(); }catch(e){ console.warn('[MASSUP] weightsHome1221:',e); }
@@ -2345,7 +2346,7 @@ function cordeReset1217(){
 function pushSurMesure1220(){
   var flag='massup_pushSurMesure1220', d='2026-12-20'; try{ if(localStorage.getItem(flag)) return; }catch(e){}
   if(todayStr()>d||!(DB.logs||[]).length) return;
-  if(!DB.prepared){
+  if(!DB.prepared&&!DB.preparedOff){
     var cfg={dev_incline:{n:4,w:20,r:[12,15]},chestpress_v:{n:3,w:50,r:[10,12]},pecdeck:{n:2,w:49,r:[12,15]},elev_lat:{n:3,w:8,r:[12,15]},
       triceps_barre:{n:3,w:18,r:[10,12]},triceps_corde:{n:2,w:16,r:[12,15]},leg_ext:{n:2,w:35,r:[10,12]},abduct:{n:3,w:35,r:[12,15]}};
     DB.prepared={sel:{sid:'s1',chosen:{triceps_corde:true},extras:['abduct'],legsMain:'leg_ext'},sname:'PUSH sur mesure',title:'PUSH sur mesure',
@@ -2354,6 +2355,13 @@ function pushSurMesure1220(){
   if(!DB.plan) DB.plan={};
   if(!DB.plan[d]) DB.plan[d]={at:1797706800000};
   saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
+}
+// 21/12 : la « PUSH sur mesure » du 20/12, faite ce jour-là, était revenue par une fusion de synchro (proposée à nouveau le 21/12).
+// Retirée si un PUSH a été fait le 20/12 ou après, avec la pierre tombale (preparedOff) pour qu'aucun appareil ne la remette.
+function prepStale1221(){
+  var P=DB.prepared; if(!P||P.title!=='PUSH sur mesure'||P.at||todayStr()<='2026-12-20') return;
+  if(!(DB.logs||[]).some(function(l){ return l&&l.date>='2026-12-20'&&(l.sessions||[]).indexOf('s1')>=0; })) return;
+  DB.prepared=null; DB.preparedOff=Math.max(Number(DB.preparedOff)||0,Date.now()); saveDB();
 }
 // 19/12 (soir, décisions d'Adrien après l'audit des charges) : tirage vertical 52 kg et incliné 20 kg, tous deux en 12-15 reps
 // (REP_RANGE, app-4) ; marteau croisé 8 kg ; adducteurs 35 kg (machine en crans de 5 : 25 · 30 · 35, le « 32 » du bilan du 19/12

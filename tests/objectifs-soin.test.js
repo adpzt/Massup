@@ -41,11 +41,13 @@ test("un jour qui ne contient que du soin n'est pas effacé", () => {
   assert.equal(run("DB.nutrition['2026-12-16'].dents"), 1);
 });
 
-test("jour de shaker = lait ET collagène, dès que les deux sont activés (04/01)", () => {
+test("jour de shaker = lait ET collagène, dès que les deux sont activés (lait : 21/12)", () => {
   run("DB.profile.suppl={lait:'2026-12-20',colla:'2026-12-14'}; DB.nutrition={}; nutWeekFill('lait','2027-01-04',5); nutWeekFill('colla','2027-01-04',6)");
   assert.equal(run("shakerWeekDays('2027-01-04')"), 5);
   run("DB.nutrition={}; nutWeekFill('lait','2026-12-21',5); nutWeekFill('colla','2026-12-21',6)");
-  assert.equal(run("shakerWeekDays('2026-12-21')"), 0, "avant le 04/01, hors note : rien ne change");
+  assert.equal(run("shakerWeekDays('2026-12-21')"), 5, "dès le 21/12 (lait activé par Adrien)");
+  run("DB.nutrition={}; nutWeekFill('lait','2026-12-14',5); nutWeekFill('colla','2026-12-14',6)");
+  assert.equal(run("shakerWeekDays('2026-12-14')"), 0, "avant le 21/12, hors note : rien ne change");
   run("DB.nutrition={}; nutWeekFill('shaker','2027-01-04',7)");
   assert.equal(run("shakerWeekDays('2027-01-04')"), 7, "l'ancien compteur compte toujours");
 });
@@ -247,4 +249,15 @@ test("note v7 (dès le 21/12) : soin, plats maison, compléments, nuits à 5/7, 
 test("objectifs : vert seulement au maximum (dents 14, plats maison 12, le reste au total)", () => {
   assert.equal(run("objFullAt('dents',14)+'/'+objFullAt('maison',10)+'/'+objFullAt('zinc',7)+'/'+objFullAt('taie',1)"), "14/12/7/1");
   assert.equal(run("supplOkAt('zinc',7)"), 5, "la note reste pleine à 5/7");
+});
+
+test("21/12 : une séance préparée lancée ne revient plus par la fusion d'une ancienne copie (pierre tombale preparedOff)", () => {
+  const P = "{sel:{sid:'s1'},sname:'PUSH',title:'PUSH sur mesure',count:8,date:'2026-12-19'}";
+  run("DB.prepared=null; DB.preparedOff=1797800000000; mergeBackupIntoDB({prepared:" + P + "})");
+  assert.equal(run("DB.prepared"), null, "copie sans date de création : pas ressuscitée");
+  run("DB.prepared=null; DB.preparedOff=1797800000000; mergeBackupIntoDB({prepared:{sel:{sid:'s2'},sname:'PULL',count:6,date:'2026-12-22',at:1797900000000}})");
+  assert.equal(run("DB.prepared&&DB.prepared.sname"), "PULL", "une séance préparée APRÈS est bien reprise");
+  run("DB.prepared=" + P + "; DB.preparedOff=0; mergeBackupIntoDB({preparedOff:1797800000000})");
+  assert.equal(run("DB.prepared"), null, "lancée sur un autre appareil : retirée ici aussi");
+  assert.equal(run("DB.preparedOff"), 1797800000000);
 });

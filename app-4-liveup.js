@@ -367,6 +367,9 @@ function asPendingAfter(){
 }
 // Numéro de la prochaine série d'un exo (les séries PASSÉES via « passer la série » comptent dans la position)
 function asNextSetIdx(x){ return (x.sets||[]).length+(x.skippedSets||0)+1; }
+// 21/12 (Adrien : « je peux pas reprendre un exo que j'ai skip ») : passer la DERNIÈRE série termine l'exo « fait » à une série
+// près (rowing 3/4) — il se reprend comme un exo écourté (↻ dans la liste, « Reprendre l'exo » dans son menu).
+function asCanRedo(x){ return !!x&&(x.status==='skipped'||(x.status==='done'&&!x.bonusMode&&!exoIsCardio(x.key)&&(x.sets||[]).length<(x.n||0))); }
 // Suppressible du burger : bonus/ajoutés uniquement — JAMAIS les exos de la séance
 // ni l'exo jambes choisi au départ du LiveUp (règle Adrien 02/08).
 function asExoDeletable(x){ return (liveExoSide(x)&&!x.legsPick&&!x.abdoPick)||(!!x.legsPick&&!!asLegsSwapFor(x)); }
@@ -1288,7 +1291,7 @@ function dacMoreSub(){
   var ks=dacSetupOpts().map(function(o){ return o.e; }).filter(function(e){ return dacPicked('xt',e.key); });
   return ks.length?ks.map(dacN).join(', '):'prendre dans une autre s&#xE9;ance';
 }
-function dacVolHtml(){ return muscleVolumeBarsHtml(muscleVolume(rankMonday(todayStr()),todayStr()),asSelectionVol(),true); }
+function dacVolHtml(){ return muscleVolumeBarsHtml(muscleVolume(rankMonday(todayStr()),todayStr()),asSelectionVol(),true,'holo'); } // 21/12 : la séance prévue en holo
 function asRenderSetup2C(){
   var s=dacSelSeance(), isPP=!!(s&&(s.t==='push'||s.t==='pull')), st=s?s.t:null;
   var count=asCountSelection(), okAll=!!(count&&asLegsRequirement().ok&&asAbdoRequirement().ok&&(!s||s.id==='sm'||count>=5)); // mêmes conditions qu'asRefreshSetup2Foot
@@ -1374,6 +1377,7 @@ function asShMenuHtmlC(x,i){
   var b='', bt=function(ic,t,js,c){ return '<button'+(c?' class="'+c+'"':'')+' onclick="'+js+'">'+dacI(ic)+t+'</button>'; };
   if(!exoIsCardio(x.key)) b+=bt('swap',liveExoSide(x)?'Compter en principal':'Passer en bonus','_asShMenu=null;asToggleMainAt('+i+')');
   if(x.status==='pending'&&!liveExoSide(x)) b+=bt('skip','Passer l&#x2019;exo','_asShMenu=null;asSkipAt('+i+')');
+  if(x.status==='done'&&asCanRedo(x)) b+=bt('redo','Reprendre l&#x2019;exo','_asShMenu=null;asRedo('+i+')');
   if(x.status==='done') b+=bt('plus','S&#xE9;ries bonus','_asShMenu=null;asBonusAt('+i+')');
   if(x.status==='pending'&&!exoIsCardio(x.key)&&asDuoPartner(x)>=0) b+=bt('link','D&#xE9;faire le duo','asDuoUnlink('+i+')');
   if(asExoDeletable(x)) b+=bt('x','Retirer','_asShMenu=null;asDeleteAt('+i+')','neg');
@@ -1406,14 +1410,14 @@ function asSheetC(){
       '<button class="dac-rnd" onclick="asJumpTo('+i+')" title="Faire maintenant" aria-label="Faire '+AS.exos[i].name.replace(/"/g,'')+' maintenant">'+dacI('play')+'</button>'); }).join('')+'</div>';
   var done=idx.filter(function(i){ var x=AS.exos[i]; return x.status==='done'||(x.status==='skipped'&&x.sets.length); });
   if(done.length) h+='<div class="dac-gr">Faits</div><div class="as-b2-list dac-grp">'+done.map(function(i){ var x=AS.exos[i], k=x.status==='done';
-    return row(i,'dn',ic(k?'check':x.pain?'alert':'cut',k?'ok':'warn'),k?'':redo(i)); }).join('')+'</div>';
+    return row(i,'dn',ic(k?'check':x.pain?'alert':'cut',k?'ok':'warn'),asCanRedo(x)?redo(i):''); }).join('')+'</div>';
   var skip=idx.filter(function(i){ var x=AS.exos[i]; return x.status==='skipped'&&!x.sets.length; });
   if(skip.length) h+='<div class="dac-gr">Pass&#xE9;s</div><div class="as-b2-list dac-grp">'+skip.map(function(i){ var x=AS.exos[i];
     return row(i,'dn',ic(x.pain?'alert':'skip'),redo(i),liveExoSide(x)?'bonus &#xB7; sans effet sur la note':'compte 0 dans la note'); }).join('')+'</div>';
   try{
     var _b=muscleVolume(rankMonday(todayStr()),todayStr()), _l=AS.savedLogId?{}:asLivePlannedVol();
     h+='<div class="dac-folds"><div class="dac-fold'+(_asShVol?' open':'')+'"><button type="button" class="dac-fold-h" aria-expanded="'+_asShVol+'" onclick="asShVol()"><span class="t">Volume de la semaine<small>s&#xE9;ries par muscle, avec cette s&#xE9;ance</small></span>'+dacI('chev')+'</button>'
-      +(_asShVol?'<div class="dac-fold-b">'+muscleVolumeBarsHtml(_b,_l,true)+'</div>':'')+'</div></div>';
+      +(_asShVol?'<div class="dac-fold-b">'+muscleVolumeBarsHtml(_b,_l,true,'holo')+'</div>':'')+'</div></div>';
   }catch(e){}
   return h+'<div class="dac-sh-f"><div class="bt"><button onclick="asSheetShowAdd(true)">'+dacI('plus')+'Ajouter un exo</button><button onclick="asFinishNow()">'+dacI('flag')+'Terminer</button></div>'
     +'<button class="dac-later neg" onclick="asAbort()">Abandonner la s&#xE9;ance</button></div></div></div>';
@@ -1485,7 +1489,9 @@ function dacRecordsHtml(){
     var x=r.x, n=r.sess.length, best=r.rank===1, first=n===1, pod=!best&&r.rank<=3&&n>r.rank;
     h+='<div class="dac-re"><div class="tp"><span class="n">'+dacN(x)+'</span><span class="rk'+(first?'':best?' gold':pod?(r.rank===2?' silver':' bronze'):'')+'">'+(first?'1re fois':best?dacI('trophy')+'record':r.rank+'<small>e sur '+n+'</small>')+'</span></div>'
       +'<div class="bt">'+dacSets(x,r.today.sets)+'</div>'
-      +(!best?'<div class="bt rec"><span class="l">'+dacI('trophy')+'</span>'+dacSets({w:r.sess[0].w,unite:x.unite,cnt:x.cnt||null,key:x.key},r.sess[0].sets)+'</div>':'')+'</div>';
+      +(!best?'<div class="bt rec"><span class="l">'+dacI('trophy')+'</span>'+dacSets({w:r.sess[0].w,unite:x.unite,cnt:x.cnt||null,key:x.key},r.sess[0].sets)+'</div>':'')
+      // 21/12 (Adrien : « quand tu affiches un record, mets l'ancien record en dessous ») : le n° 2 du classement = l'ancien record
+      +(best&&n>1&&r.sess[1]?'<div class="bt rec old"><span class="l">avant</span>'+dacSets({w:r.sess[1].w,unite:x.unite,cnt:x.cnt||null,key:x.key},r.sess[1].sets)+'<small class="dt">'+String(r.sess[1].date||'').slice(8,10)+'/'+String(r.sess[1].date||'').slice(5,7)+'</small></div>':'')+'</div>';
   });
   return h+'</div>';
 }
@@ -2159,7 +2165,8 @@ function asSavePrepared(){
     sel:JSON.parse(JSON.stringify(AS.sel)),
     sname:s?s.name:'Exos &#xE0; la carte',
     count:asCountSelection(),
-    date:todayStr()
+    date:todayStr(),
+    at:Date.now()
   };
   saveDB();
   _asDir='back'; AS.step='setup'; asSave(); asRender();
@@ -2190,7 +2197,7 @@ function asLaunchPrepared(){
 }
 function asDeletePrepared(){
   if(!confirm('Supprimer la séance préparée ?')) return;
-  DB.prepared=null;
+  DB.prepared=null; DB.preparedOff=Date.now();
   saveDB();
   asRender();
   showToast('S&#xE9;ance pr&#xE9;par&#xE9;e supprim&#xE9;e');
@@ -2410,7 +2417,7 @@ function asGoReal(){
   asAudio();
   // Séance lancée depuis la préparation → la séance préparée est consommée
   AS.undo={prep:AS.fromPrep?DB.prepared:null,ws:(DB.reminders&&DB.reminders.workoutStartedDate)||'',day:todayStr()}; // de quoi tout remettre si la séance est abandonnée (asAbort)
-  if(AS.fromPrep){ DB.prepared=null; saveDB(); AS.fromPrep=false; }
+  if(AS.fromPrep){ DB.prepared=null; DB.preparedOff=Date.now(); saveDB(); AS.fromPrep=false; }
   initReminders();
   DB.reminders.workoutStartedDate=todayStr();
   saveDB();
@@ -3078,6 +3085,7 @@ function asShMenuHtml(x,i){
       if(cand.length) b+='<div class="as-b2-duo"><span>&#x1F517; En duo avec</span>'+cand.map(function(k){ return '<button onclick="asDuoLink('+i+','+k+')">'+AS.exos[k].name+'</button>'; }).join('')+'</div>';
     }
   }
+  if(x.status==='done'&&asCanRedo(x)) b+='<button onclick="_asShMenu=null;asRedo('+i+')">&#x21BB; Reprendre l&#x2019;exo</button>';
   if(x.status==='done') b+='<button onclick="_asShMenu=null;asBonusAt('+i+')">&#xFF0B; S&#xE9;ries bonus</button>';
   if(asExoDeletable(x)) b+='<button class="danger" onclick="_asShMenu=null;asDeleteAt('+i+')">&#x2715; Retirer</button>';
   return b?'<div class="as-b2-menu">'+b+'</div>':'';
@@ -3148,7 +3156,7 @@ function asSheet(){
     h+='<div class="as-b2-sec">Faits</div><div class="as-b2-list">';
     done.forEach(function(i){ var x=AS.exos[i], ic=x.status==='done'?'&#x2705;':(x.pain?'&#x1FA79;':'&#x2702;&#xFE0F;');
       h+='<div class="as-b2-item"><div class="as-b2-row is-done'+(exoIsCardio(x.key)?' is-cardio':'')+'"><span class="as-b2-ic" aria-hidden="true">'+ic+'</span>'+asShName(x,i)
-        +(x.status==='skipped'?'<button class="as-b2-go soft" onclick="asRedo('+i+')" title="Reprendre">&#x21BB;</button>':'')+'</div>'+asShMenuHtml(x,i)+'</div>';
+        +(asCanRedo(x)?'<button class="as-b2-go soft" onclick="asRedo('+i+')" title="Reprendre">&#x21BB;</button>':'')+'</div>'+asShMenuHtml(x,i)+'</div>';
     });
     h+='</div>';
   }
@@ -3511,7 +3519,7 @@ function asAbort(){
   updateWorkoutPushTimer(null);
   if(AS&&AS.cdRem!=null) cdcUnbegin(); // cardio lancé seul : même remise en état
   if(AS&&AS.undo){
-    if(AS.undo.prep&&!DB.prepared) DB.prepared=AS.undo.prep;
+    if(AS.undo.prep&&!DB.prepared){ DB.prepared=AS.undo.prep; DB.prepared.at=Date.now(); } // plus récente que la pierre tombale posée au lancement
     if(DB.reminders&&DB.reminders.workoutStartedDate===AS.undo.day) DB.reminders.workoutStartedDate=AS.undo.ws;
     saveDB();
   }

@@ -110,7 +110,8 @@ var DB = {
   reminders: null, // {enabled, days:[..], shaker, inactivity}
   painLog: [],     // journal blessure poignet : [{date, level 0-5, note}] — rempli par le Mode Séance Active
   rank: {pauses:[]}, // RANK APEX : pauses déclarées [{type:'vacances'|'blessure', start, end}] — les RP sont recalculés depuis logs
-  prepared: null,  // séance LiveUp préparée à l'avance : {sel, sname, count, date} (03/08)
+  prepared: null,  // séance LiveUp préparée à l'avance : {sel, sname, count, date, at} (03/08)
+  preparedOff: 0,  // 21/12 : pierre tombale (ms) de la dernière séance préparée lancée ou supprimée — une fusion ne la ressuscite plus
   dz: {},          // espace Détente : 'YYYY-MM-DD' -> {chin:true, langue:true, ..., stretch:true} (04/08)
   pv: {msg:null,seen:null}, // « Nous deux » (26/08) : mon petit mot pour Melati {id,text,at} + id du dernier mot d'elle que j'ai vu
   noteGrav: {},    // notes /20 GRAVÉES (03/11) : lundi -> copie figée de la note (dimanche 20 h) — ne change plus jamais ; à la fusion, la 1re gravure gagne
@@ -140,7 +141,7 @@ function loadDB(){
   if(_saveDBTimer) _flushSaveDB(); // une écriture débouncée est en attente → flush avant relecture
   try{
     var s = localStorage.getItem('massup_db');
-    if(s){ var d=JSON.parse(s); if(d.weights) DB.weights=d.weights; if(d.logs) DB.logs=d.logs; if(d.weightSetDate) DB.weightSetDate=d.weightSetDate; if(d.bodyWeight) DB.bodyWeight=d.bodyWeight; if(d.healthLogs) DB.healthLogs=d.healthLogs; if(d.health) DB.health=d.health; if(d.healthMeta) DB.healthMeta=d.healthMeta; if(d.sleepLog) DB.sleepLog=d.sleepLog; if(d.templates) DB.templates=d.templates; if(d.profile) DB.profile=d.profile; if(d.deletedWeights) DB.deletedWeights=d.deletedWeights; if(d.deletedBW) DB.deletedBW=d.deletedBW; if(d.deletedBWv) DB.deletedBWv=d.deletedBWv; if(d.deletedLogs) DB.deletedLogs=d.deletedLogs; if(d.nutrition) DB.nutrition=d.nutrition; if(d.reminders) DB.reminders=d.reminders; if(d.painLog) DB.painLog=d.painLog; if(d.rank) DB.rank=d.rank; if(d.prepared) DB.prepared=d.prepared; if(d.dz) DB.dz=d.dz; if(d.evolution) DB.evolution=d.evolution; if(d.recHidden) DB.recHidden=d.recHidden; if(d.repGoal) DB.repGoal=d.repGoal; if(d.bodyMeas) DB.bodyMeas=d.bodyMeas; if(d.plan) DB.plan=d.plan; if(d.ongles) DB.ongles=d.ongles; if(d.objDay) DB.objDay=d.objDay; if(d.noteGrav) DB.noteGrav=d.noteGrav; if(d.nutriA) DB.nutriA=d.nutriA; if(d.pv) DB.pv=d.pv; }
+    if(s){ var d=JSON.parse(s); if(d.weights) DB.weights=d.weights; if(d.logs) DB.logs=d.logs; if(d.weightSetDate) DB.weightSetDate=d.weightSetDate; if(d.bodyWeight) DB.bodyWeight=d.bodyWeight; if(d.healthLogs) DB.healthLogs=d.healthLogs; if(d.health) DB.health=d.health; if(d.healthMeta) DB.healthMeta=d.healthMeta; if(d.sleepLog) DB.sleepLog=d.sleepLog; if(d.templates) DB.templates=d.templates; if(d.profile) DB.profile=d.profile; if(d.deletedWeights) DB.deletedWeights=d.deletedWeights; if(d.deletedBW) DB.deletedBW=d.deletedBW; if(d.deletedBWv) DB.deletedBWv=d.deletedBWv; if(d.deletedLogs) DB.deletedLogs=d.deletedLogs; if(d.nutrition) DB.nutrition=d.nutrition; if(d.reminders) DB.reminders=d.reminders; if(d.painLog) DB.painLog=d.painLog; if(d.rank) DB.rank=d.rank; if(d.prepared) DB.prepared=d.prepared; if(d.preparedOff) DB.preparedOff=d.preparedOff; if(d.dz) DB.dz=d.dz; if(d.evolution) DB.evolution=d.evolution; if(d.recHidden) DB.recHidden=d.recHidden; if(d.repGoal) DB.repGoal=d.repGoal; if(d.bodyMeas) DB.bodyMeas=d.bodyMeas; if(d.plan) DB.plan=d.plan; if(d.ongles) DB.ongles=d.ongles; if(d.objDay) DB.objDay=d.objDay; if(d.noteGrav) DB.noteGrav=d.noteGrav; if(d.nutriA) DB.nutriA=d.nutriA; if(d.pv) DB.pv=d.pv; }
   }catch(e){}
 }
 // Écriture localStorage débouncée (300ms) : localStorage.setItem est synchrone et bloque le

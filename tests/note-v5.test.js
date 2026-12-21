@@ -279,10 +279,11 @@ test("shaker (26/11) : un shaker remplit lait, kiwi et collagène (démarré) ; 
   assert.deepEqual(run("[supplOn('vitd','2026-11-29'),supplOn('vitd','2026-11-30'),supplOn('zinc','2026-11-30'),supplOn('huile','2026-11-30')]"), [false, true, false, false], "29/11 : plus d'huile oméga 3 (c'était la D3) ; 13/12 : zinc dès le 14/12");
 });
 
-test("13/12 : zinc dès le 14/12, lait (donc le Shaker) seulement dès le 04/01 même reçu avant ; collagène dès le 14/12 (15/12) ; kiwi et D3 atteints à 5/7", () => {
+test("13/12 : zinc dès le 14/12, lait (donc le Shaker) dès le 21/12 même reçu avant (21/12, avant : 04/01) ; collagène dès le 14/12 (15/12) ; kiwi et D3 atteints à 5/7 ; lait plein à 3", () => {
   const run = load();
   run("(DB.profile.suppl={lait:'2026-12-10',colla:'2026-12-10'},1)");
-  assert.deepEqual(run("[supplOn('zinc','2026-12-13'),supplOn('zinc','2026-12-14'),supplOn('colla','2026-12-13'),supplOn('colla','2026-12-14'),supplOn('lait','2027-01-03'),supplOn('lait','2027-01-04'),shakerOnWeek('2026-12-28'),shakerOnWeek('2027-01-04')]"), [false, true, false, true, false, true, false, true]);
+  assert.deepEqual(run("[supplOn('zinc','2026-12-13'),supplOn('zinc','2026-12-14'),supplOn('colla','2026-12-13'),supplOn('colla','2026-12-14'),supplOn('lait','2026-12-20'),supplOn('lait','2026-12-21'),shakerOnWeek('2026-12-14'),shakerOnWeek('2026-12-21')]"), [false, true, false, true, false, true, false, true]);
+  assert.equal(run("supplOkAt('lait',7)"), 3);
   run("(DB.profile.suppl={colla:'2027-01-20'},1)");
   assert.equal(run("supplStartOf('colla')"), "2027-01-20", "reçu après le 04/01 : sa propre date");
   assert.deepEqual(run("[supplOkAt('kiwi',7),supplOkAt('vitd',7),supplOkAt('zinc',7),supplOkAt('vitd',4),supplOkAt('dents',14),supplOkAt('maison',10)]"), [5, 5, 5, 3, 10, 10]);

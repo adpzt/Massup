@@ -19,6 +19,12 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-21b',t:'Corrections du 21/12',items:[
+      ['🥛','Lait Alpro actif dès cette semaine (Shaker aussi) : il compte dans « Compléments », plein à 3 par semaine.'],
+      ['🔁','LiveUp : un exo terminé à une série près (3/4) se reprend — rond ↻ dans la liste, ou « Reprendre l’exo » dans son menu.'],
+      ['🌈','Volume de la semaine : ta séance en cours repasse en holo.'],
+      ['🏆','Nouveau record : ton ancien record s’affiche juste en dessous (« avant », avec sa date).'],
+      ['📅','La séance « PUSH sur mesure » ne revient plus après avoir été faite : la carte du jour suit bien l’alternance PUSH / PULL.']]},
     {id:'2026-12-20f',t:'Skincare : combien en mettre',items:[
       ['🧴','Chaque étape dit maintenant la quantité : une noisette, le bout de l’index, un petit pois, deux traits de doigts. Le petit pois de Différine suffira aussi pour tout le visage.'],
       ['🧘','Étirements : « Debout » par défaut (rien par terre à la salle), « Avec tapis » si tu es chez toi.']]},
