@@ -28,6 +28,7 @@ function init(){
   try{ pushSurMesure1220(); }catch(e){ console.warn('[MASSUP] pushSurMesure1220:',e); }
   try{ pushSurMesureFix1219(); }catch(e){ console.warn('[MASSUP] pushSurMesureFix1219:',e); }
   try{ weightsSeed1219(); }catch(e){ console.warn('[MASSUP] weightsSeed1219:',e); }
+  try{ weightsHome1221(); }catch(e){ console.warn('[MASSUP] weightsHome1221:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -863,7 +864,7 @@ function renderObjectifs(){
 // État réel au 30/07/2026 (compte rendu coaching). Ne sert qu'au premier démarrage :
 // les données vivantes (localStorage + Supabase) ne sont jamais écrasées.
 var CANONICAL_WEIGHTS = {
-  m_elev_lat:8, m_oiseau:5, m_marteau_1b:9, m_kickback:4, m_crunch_leste:5, // mini-routines maison, un haltère (19/12)
+  m_elev_lat:7.3, m_oiseau:3.8, m_marteau_1b:8.8, m_kickback:3.8, m_crunch_leste:5, // maison : poignée 1,28 kg pesée le 21/12
   'chestpress_v':50,'dev_incline':18,'pecdeck':54,'elev_lat':8,'triceps_corde':22,'seated_dips':40,'dips_assist':30,
   'tirage_vert':48,'rowing_pb':44,'rowing_uni':20,'rowing_appui':35,'curl_halt':12,'curl_poulie':16,'curl_corde':12,
   'shrug_halt':20,'cable_fly':9,'abduct':25,'adduct':25,
@@ -2366,12 +2367,27 @@ function weightsSeed1219(){
     if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-19'; ch=true;
   });
   // Mini-routines maison (19/12) : charge de départ des exos à un haltère, seulement s'ils n'en ont pas encore
-  var H={m_elev_lat:8,m_oiseau:5,m_marteau_1b:9,m_kickback:4,m_crunch_leste:5};
+  var H={m_elev_lat:7.3,m_oiseau:3.8,m_marteau_1b:8.8,m_kickback:3.8,m_crunch_leste:5};
   Object.keys(H).forEach(function(k){ var a=DB.weights[k]||[]; if(!a.length||(a.length===1&&!(a[0].val>0))){ DB.weights[k]=[{date:'2026-12-19',val:H[k]}]; if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-19'; ch=true; } });
   if(ch) saveDB();
 }
 // 19/12 (audit des charges) : abducteurs 40 × 15-20 = échec dès la S2 le 07/12, leg extension à 35 kg = 10-12 reps →
 // corrigés dans la séance déjà préparée sur un appareil qui avait reçu la 1re version (rien si elle a été faite ou supprimée).
+// 21/12 (Adrien a pesé sa poignée : 1,28 kg) : les charges maison de départ (8 / 5 / 4 / 9 kg, poignée supposée à 2 kg) deviennent
+// les vrais totaux : haltère A = poignée + 6 kg = 7,3 · haltère B = poignée + 2,5 kg = 3,8 · marteau = poignée + 7,5 kg = 8,8.
+// Seulement si la référence est encore la valeur de départ (une charge qu'il a réglée lui-même n'est jamais touchée) ; une fois par appareil.
+function weightsHome1221(){
+  if(!DB.weights) return;
+  var once=false; try{ once=!!localStorage.getItem('massup_weightsHome1221'); localStorage.setItem('massup_weightsHome1221','1'); }catch(e){}
+  if(once) return;
+  var M={m_elev_lat:[8,7.3],m_oiseau:[5,3.8],m_kickback:[4,3.8],m_marteau_1b:[9,8.8]}, d=todayStr(), ch=false;
+  Object.keys(M).forEach(function(k){
+    var arr=DB.weights[k], last=arr&&arr[arr.length-1]; if(!last||last.val!==M[k][0]) return;
+    if(last.date===d) last.val=M[k][1]; else arr.push({date:d,val:M[k][1]});
+    if(DB.weightSetDate) DB.weightSetDate[k]=d; ch=true;
+  });
+  if(ch) saveDB();
+}
 function pushSurMesureFix1219(){
   var P=DB.prepared; if(!P||P.title!=='PUSH sur mesure'||!P.cfg) return;
   var ch=false, set=function(k,v){ var c=P.cfg[k]; if(c&&JSON.stringify(c)!==JSON.stringify(v)){ P.cfg[k]=v; ch=true; } };
