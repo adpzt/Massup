@@ -29,6 +29,7 @@ function init(){
   try{ pushSurMesureFix1219(); }catch(e){ console.warn('[MASSUP] pushSurMesureFix1219:',e); }
   try{ weightsSeed1219(); }catch(e){ console.warn('[MASSUP] weightsSeed1219:',e); }
   try{ weightsHome1221(); }catch(e){ console.warn('[MASSUP] weightsHome1221:',e); }
+  try{ crunchHome1221(); }catch(e){ console.warn('[MASSUP] crunchHome1221:',e); }
   initHealthLogs();
   initLogs();
   initReminders();
@@ -864,7 +865,7 @@ function renderObjectifs(){
 // État réel au 30/07/2026 (compte rendu coaching). Ne sert qu'au premier démarrage :
 // les données vivantes (localStorage + Supabase) ne sont jamais écrasées.
 var CANONICAL_WEIGHTS = {
-  m_elev_lat:7.3, m_oiseau:3.8, m_marteau_1b:8.8, m_kickback:3.8, m_crunch_leste:5, // maison : poignée 1,28 kg pesée le 21/12
+  m_elev_lat:7.3, m_oiseau:3.8, m_marteau_1b:8.8, m_kickback:3.8, m_crunch_leste:6, // maison : poignée 1,28 kg pesée le 21/12
   'chestpress_v':50,'dev_incline':18,'pecdeck':54,'elev_lat':8,'triceps_corde':22,'seated_dips':40,'dips_assist':30,
   'tirage_vert':48,'rowing_pb':44,'rowing_uni':20,'rowing_appui':35,'curl_halt':12,'curl_poulie':16,'curl_corde':12,
   'shrug_halt':20,'cable_fly':9,'abduct':25,'adduct':25,
@@ -2367,7 +2368,7 @@ function weightsSeed1219(){
     if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-19'; ch=true;
   });
   // Mini-routines maison (19/12) : charge de départ des exos à un haltère, seulement s'ils n'en ont pas encore
-  var H={m_elev_lat:7.3,m_oiseau:3.8,m_marteau_1b:8.8,m_kickback:3.8,m_crunch_leste:5};
+  var H={m_elev_lat:7.3,m_oiseau:3.8,m_marteau_1b:8.8,m_kickback:3.8,m_crunch_leste:6};
   Object.keys(H).forEach(function(k){ var a=DB.weights[k]||[]; if(!a.length||(a.length===1&&!(a[0].val>0))){ DB.weights[k]=[{date:'2026-12-19',val:H[k]}]; if(DB.weightSetDate) DB.weightSetDate[k]='2026-12-19'; ch=true; } });
   if(ch) saveDB();
 }
@@ -2387,6 +2388,16 @@ function weightsHome1221(){
     if(DB.weightSetDate) DB.weightSetDate[k]=d; ch=true;
   });
   if(ch) saveDB();
+}
+// 21/12 (soir, Adrien : « j'ai pas de disques de 5 kg, c'est 2,5, 1,25 et 0,5 » ; il a 4 disques de chaque, 2 poignées) : crunch lesté maison avec les disques libres empilés, 2 × 2,5 + 2 × 0,5 = 6 kg
+// au lieu d'un disque de 5 kg. Même règle : seulement si la référence est encore 5 (valeur de départ), une fois par appareil.
+function crunchHome1221(){
+  if(!DB.weights) return;
+  var once=false; try{ once=!!localStorage.getItem('massup_crunchHome1221'); localStorage.setItem('massup_crunchHome1221','1'); }catch(e){}
+  if(once) return;
+  var arr=DB.weights.m_crunch_leste, last=arr&&arr[arr.length-1], d=todayStr(); if(!last||last.val!==5) return;
+  if(last.date===d) last.val=6; else arr.push({date:d,val:6});
+  if(DB.weightSetDate) DB.weightSetDate.m_crunch_leste=d; saveDB();
 }
 function pushSurMesureFix1219(){
   var P=DB.prepared; if(!P||P.title!=='PUSH sur mesure'||!P.cfg) return;
