@@ -33,6 +33,7 @@ module.exports = function (A) {
   out.push(['c_lv2_end_ok', [DA, END, "asEndSet('energy',4);asEndSet('feeling',3);asPainAny(false);asEndCtx('temps')"], S]);
   // 20/12 : Non · Courbature · Oui ; la course de la séance (mollet, courbature) pré-remplit la réponse
   out.push(['c_lv2_end_courb', [DA, END, "var c=asMakeExo('cardio_liss',true);c.status='done';c.sets=[{reps:12}];c.cardio={type:'course',segs:[{k:'r',min:12,kmh:8,inc:5}],pain:'mollet',painK:'courb',res:{min:12,km:1.25}};AS.exos.push(c);AS.end.painAny=null;asEndSet('energy',3);asEndSet('feeling',5)"], S]);
+  out.push(['c_lv2_end_courb_ou', [DA, END, "asEndSet('energy',3);asEndSet('feeling',5);asPainSore();asSoreZ('quadri');asSoreZ('mollet')"], S]);
   out.push(['c_lv2_end_bless', [DA, END, "var c=asMakeExo('cardio_liss',true);c.status='done';c.sets=[{reps:12}];c.cardio={type:'course',segs:[{k:'r',min:12,kmh:8,inc:5}],pain:'genou',painK:'bless',res:{min:12,km:1.25}};AS.exos.push(c);AS.end.painAny=null;asEndSet('energy',3)"], S]);
   re('a_report_notes', 'report_notes'); re('a_fs_notes', 'fs_notes'); re('a_fs_notes_open', 'fs_notes_open'); re('a_fs_sugg', 'fs_sugg'); re('a_report_rec', 'report_rec');
   re('a_fs_intro', 'conseils', ['asIntroGoto(1)'], S); re('a_fs_intro', 'eviter', ['asIntroGoto(2)'], S);

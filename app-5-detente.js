@@ -95,7 +95,7 @@ var DZ_LIB=[
 // · Douleur notée (tendon, articulation) : on N'étire PAS cette zone (un tendon irrité s'aggrave si on tire dessus) → message.
 // · Séance haut du corps : « poignets et coudes, en douceur » (45 s) — son poignet gauche et ses coudes.
 // · 5 gestes max (+ le soin), 30-40 s par côté (le minimum qui marche), ~6-8 min. Hanche seulement si course ou jambes.
-var DZ_ZONE_MUSC={mollet:'mollets',achille:'mollets',quadri:'quadris',ischios:'ischios',fessiers:'fessiers',abducteurs:'fessiers',adducteurs:'adducteurs',
+var DZ_ZONE_MUSC={pecs:'pecs',dorsaux:'dos',mollet:'mollets',achille:'mollets',quadri:'quadris',ischios:'ischios',fessiers:'fessiers',abducteurs:'fessiers',adducteurs:'adducteurs',
   flechisseurs:'hanches',pec_haut:'pecs',sternum:'pecs',biceps:'biceps',biceps_haut:'biceps',biceps_bas:'biceps',triceps:'triceps',triceps_bas:'triceps',
   avbras:'avantbras',avbras_dessus:'avantbras',avbras_dessous:'avantbras',basdos:'lombaires',abdos:'abdos',obliques:'abdos',epaule:'epaules',nuque:'trapezes',trapezes:'trapezes',dos:'dos',
   tibia:'tibia',genou:'genou',genou_av:'genou',genou_int:'genou',genou_ext:'genou',genou_ar:'genou',cheville:'cheville',pied:'cheville',hanche:'hanches',aine:'adducteurs',
@@ -121,6 +121,7 @@ function dzDayInfo(logs){
     else dzLogKeys(l).forEach(function(k){ if(keys.indexOf(k)<0) keys.push(k); (DZ_MUSCLE_OF[k]||[]).forEach(function(m,i){ add(m,3*(i?0.5:1)); }); });
     if(l.sport==='course'&&l.run) run+=(l.run.sec||0)/60;
     (lv.pains||[]).forEach(function(p){ var zm=p&&DZ_ZONE_MUSC[p.z]; if(zm) hurt[zm]=p.z; });
+    (lv.soreZ||[]).forEach(function(z){ var zm=DZ_ZONE_MUSC[z]; if(zm) sore[zm]=1; }); // 22/12 : courbature « Où ? » de fin de séance
   });
   if(run){ ['mollets','quadris','ischios','hanches'].forEach(function(m){ add(m,run/4); }); }
   if(walk) add('mollets',walk/8);
@@ -763,7 +764,10 @@ function asRenderRecordsSlide(){
 function asReportDisplayExos(){
   return AS.exos.filter(function(x){ return !liveExoSide(x)||(x.sets||[]).length>0; });
 }
-function asRepGoto(i){ _asDir=i<AS.repIdx?'back':'fwd'; AS.repIdx=Math.max(0,Math.min(FEATURE_FULL_BILAN?3:1,i)); asSave(); asRender(); }
+// 22/12 (Adrien : « à la fin du bilan cardio, classement et la prochaine fois vides ») : cardio seul = une seule page
+function asRepCardioOnly(){ return !liveNotedExos(AS.exos).length&&AS.sid!=='sm'&&AS.exos.some(function(x){ return x.cardio&&(x.sets||[]).length; }); }
+function asRepCount(){ return asRepCardioOnly()?1:FEATURE_FULL_BILAN?4:2; }
+function asRepGoto(i){ _asDir=i<AS.repIdx?'back':'fwd'; AS.repIdx=Math.max(0,Math.min(asRepCount()-1,i)); asSave(); asRender(); }
 function asRepNav(d){ asRepGoto(AS.repIdx+d); }
 function asRenderReport(){
   var _eng=liveNotedExos(AS.exos);
@@ -782,7 +786,7 @@ function asRenderReport(){
   // Les slides analyse / note par exo / records restent dans le code (FEATURE_FULL_BILAN).
   // 01/11 (Adrien : « l'analyse, rien ne m'intéresse ») : la slide Analyse sort du parcours —
   // 0 note · 1 note par exo · 2 classements · 3 suggestions (son code reste, view 1).
-  var nSlides=FEATURE_FULL_BILAN?4:2;
+  var nSlides=asRepCount(); if(i>nSlides-1) i=AS.repIdx=nSlides-1;
   var view=FEATURE_FULL_BILAN?[0,2,3,4][Math.min(3,i)]:(i===0?0:4);
   h+='<div class="as-scroll'+(i===0?' as-center':'')+(asDAC()&&i>0?' dac-rep':'')+'">';
   var _cdOnly=!_eng.length?AS.exos.find(function(x){ return x.cardio&&(x.sets||[]).length; }):null;

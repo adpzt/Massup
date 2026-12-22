@@ -150,7 +150,7 @@ function asPainAnswered(e){
 function painDac(){ return typeof asDAC==='function'&&typeof dacQ==='function'&&asDAC(); }
 function asPainBlockC(e){
   var cn=asPainCardioNote(), zs=e.pains||[], cand, h=dacQ('Une douleur\u202f?')+'<div class="dac-ops three">'+dacOpt('Non',e.painAny===false&&!e.sore,'asPainNo()')+dacOpt('Courbature',e.painAny===false&&!!e.sore,'asPainSore()')+dacOpt('Oui',e.painAny===true,'asPainYes()')+'</div>'
-    +(cn?'<p class="as-pain-cd">'+cn+'</p>':'')+(e.painAny===false&&e.sore?'<p class="as-pain-cd">Courbature ou crampe&#x202F;: normal apr&#xE8;s l\'effort, pas une blessure. Rien n\'est not&#xE9; dans tes douleurs.</p>':'');
+    +(cn?'<p class="as-pain-cd">'+cn+'</p>':'')+(e.painAny===false&&e.sore?'<p class="as-pain-cd">Courbature ou crampe&#x202F;: normal apr&#xE8;s l\'effort, pas une blessure. Rien n\'est not&#xE9; dans tes douleurs.</p>':'')+soreZonesHtml(e,true);
   if(e.painAny!==true) return h;
   h+='<div class="dac-pain">'+dacQ('Où\u202f?');
   if(zs.length){ h+='<div class="dac-ops">'; zs.forEach(function(p,i){ h+='<button type="button" class="dac-op on" onclick="asPainZoneDel('+i+')" aria-label="Retirer '+painZoneLabel(p.z)+'">'+painZoneLabel(p.z)+dacI('x')+'</button>'; }); h+='</div>'; }
@@ -193,6 +193,24 @@ function painScale(ei,v){
 // 20/12 (Adrien : « on me demande 2 fois, après la course puis au bilan ; et il faut dissocier courbature / crampe et douleur de
 // blessure ») : 3 réponses — Non · Courbature (painAny false + sore, ni zone ni journal de douleur) · Oui, une douleur.
 // Course faite dans la séance : sa réponse « douleur » pré-remplit la question (courbature → Courbature, sinon Oui + la zone).
+// 22/12 (Adrien : « j'ai dit courbature mais tu me demandes pas où ») : courbature → « Où ? », muscles seulement, facultatif,
+// plusieurs possibles. Gardé dans le log (live.soreZ) ; les étirements du jour s'en servent (dzDayInfo). Jamais dans le journal des douleurs.
+var SORE_ZONES=[['quadri','Quadriceps'],['ischios','Ischios'],['mollet','Mollets'],['fessiers','Fessiers'],['adducteurs','Adducteurs'],['pecs','Pecs'],
+  ['dorsaux','Dos'],['epaule','\u00C9paules'],['biceps','Biceps'],['triceps','Triceps'],['abdos','Abdos'],['basdos','Bas du dos']];
+function soreZonesHtml(e,dac){
+  if(!(e.painAny===false&&e.sore)) return '';
+  var z=e.soreZ||[];
+  if(dac) return dacQ('O\u00F9\u202f?','<span>facultatif</span>')+'<div class="dac-ops">'+SORE_ZONES.map(function(o){ return dacOpt(o[1],z.indexOf(o[0])>=0,'asSoreZ(\''+o[0]+'\')'); }).join('')+'</div>';
+  return '<div class="as-lbl">O\u00F9 ? <span class="as-lbl-hint">facultatif, plusieurs possibles</span></div><div class="as-ctx-row">'
+    +SORE_ZONES.map(function(o){ var on=z.indexOf(o[0])>=0; return '<button class="as-ctx-btn'+(on?' on':'')+'" aria-pressed="'+on+'" onclick="asSoreZ(\''+o[0]+'\')">'+o[1]+'</button>'; }).join('')+'</div>';
+}
+function asSoreZ(k){
+  var e=AS.end, z=e.soreZ=(e.soreZ||[]).slice(), i=z.indexOf(k);
+  if(i>=0) z.splice(i,1); else z.push(k);
+  if(typeof asKeepEndNote==='function') asKeepEndNote();
+  asSave(); asRender();
+}
+function soreZSaved(e){ return e&&e.painAny===false&&e.sore&&(e.soreZ||[]).length?e.soreZ.slice():undefined; }
 function asPainNo(){ AS.end.sore=0; asPainAny(false); }
 function asPainSore(){ AS.end.sore=1; asPainAny(false); }
 function asPainYes(){ AS.end.sore=0; asPainAny(true); }
@@ -200,7 +218,7 @@ function asPainFromCardio(e){
   if(e.painAny!=null) return; // tant qu'il n'a pas répondu lui-même
   var cx=(AS.exos||[]).filter(function(x){ return x.cardio&&(x.sets||[]).length&&x.cardio.pain; }); if(!cx.length) return;
   var hurt=cx.filter(function(x){ return x.cardio.painK!=='courb'; });
-  if(!hurt.length){ e.painAny=false; e.sore=1; return; }
+  if(!hurt.length){ e.painAny=false; e.sore=1; e.soreZ=[]; cx.forEach(function(x){ var z=x.cardio.pain; if(e.soreZ.indexOf(z)<0) e.soreZ.push(z); }); return; }
   e.painAny=true; if(!e.pains) e.pains=[];
   hurt.forEach(function(x){ var z=x.cardio.pain; if(!e.pains.some(function(p){ return p.z===z; })) e.pains.push({z:z,lvl:null}); x.pp=x.pp||{lvl:null,z:[]}; if(x.pp.z.indexOf(z)<0) x.pp.z.push(z); });
 }
@@ -217,7 +235,7 @@ function asPainBlock(e){
     +'<button class="as-ctx-btn'+(e.painAny===false&&!e.sore?' on':'')+'" onclick="asPainNo()">👌 Non</button>'
     +'<button class="as-ctx-btn'+(e.painAny===false&&e.sore?' on':'')+'" onclick="asPainSore()">💢 Courbature</button>'
     +'<button class="as-ctx-btn'+(e.painAny===true?' on':'')+'" onclick="asPainYes()">🩹 Oui, douleur</button></div>'
-    +(asPainCardioNote()?'<p class="as-pain-cd">'+asPainCardioNote()+'</p>':'');
+    +(asPainCardioNote()?'<p class="as-pain-cd">'+asPainCardioNote()+'</p>':'')+soreZonesHtml(e,false);
   if(e.painAny!==true) return h;
   AS.exos.forEach(function(x){ if(x.pain&&!x.pp) x.pp={lvl:null,z:[]}; });
   painDerive();

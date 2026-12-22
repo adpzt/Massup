@@ -567,14 +567,14 @@ function cdcScr(x){
   var c=x.cardio||{}, st=x.cdc;
   if(cdcEditing()&&cardioBlocks(c)) return 'mix';
   if(cdcEditing()) return (c.type==='course'||c.type==='marche')&&!c.plan&&(c.segs||[]).length===1?'libre':'autre';
-  if(c.plan&&c.type==='course') return 'step';
+  if(c.plan&&c.type==='course') return st&&st.fin?'fin':'step';
   if(!st) return x.key==='cardio_liss'?'pick':'autre';
   return st.m==='seche'||st.m==='mix'?st.m:st.m==='course'||st.m==='marche'?'libre':'autre';
 }
 // Clé d'écran (asRender) : changer d'écran cardio = glissement avant / arrière comme partout ; un bouton = pas d'animation
 function cdcKey(){ if(!cdcHere()) return ''; var x=AS.exos[AS.cur]; cardioEnsure(x); var s=cdcScr(x); return '|cd-'+s+(s==='step'&&x.cdc?x.cdc.i||0:'')+(cdcEditing()?'e':''); }
 // Quelque chose à perdre : programme lancé, saisie commencée, ou correction d'un cardio seul déjà validé
-function cdcHot(x){ return cdcEditing()?cdcSolo():cdcScr(x)==='step'||!!(x.cdc&&x.cdc.dirty); }
+function cdcHot(x){ return cdcEditing()?cdcSolo():cdcScr(x)==='step'||cdcScr(x)==='fin'||!!(x.cdc&&x.cdc.dirty); }
 function cdcHasPrev(x){ return (x.sets||[]).length>0||asPrevExoWithSets()>=0; }
 function cdcCanBack(){
   var x=AS.exos[AS.cur]; cardioEnsure(x);
@@ -592,6 +592,7 @@ function cdcBack(){
     else asBackToPrevExo();
     asSave(); asRender(); return;
   }
+  if(s==='fin'){ delete x.cdc.fin; asSave(); asRender(); return; } // retour au dernier bloc
   if(s==='step'){
     var st=x.cdc||{}, i=st.i||0;
     if(cdcNextIdx(x.cardio.segs,i,-1)>=0){ cdcStepNav(-1); return; }
@@ -642,8 +643,8 @@ function cdcAskHtml(){
 function cdcHeader(x){
   cardioEnsure(x);
   var s=cdcScr(x), solo=cdcSolo(), hot=cdcHot(x), c=x.cardio, st=x.cdc||{}, b=function(on,ic,l){ return '<button class="as-hbtn dac-ib" onclick="'+on+'" aria-label="'+l+'">'+dacI(ic)+'</button>'; };
-  var t=cdcEditing()?'Corriger':s==='pick'?'Cardio':s==='seche'||s==='step'?'Mode s&#xE8;che':s==='mix'?'Marche + course':s==='libre'?(c.type==='marche'?'Marche':'Course'):x.key==='cardio_liss'?'Autre machine':'Cardio';
-  var sub=s==='step'?'s&#xE9;ance '+c.plan.n+' sur '+RUN_PLAN.length:s==='pick'&&!solo?'exercice '+(AS.cur+1)+' sur '+AS.exos.length:'';
+  var t=cdcEditing()?'Corriger':s==='pick'?'Cardio':s==='seche'||s==='step'||s==='fin'?'Mode s&#xE8;che':s==='mix'?'Marche + course':s==='libre'?(c.type==='marche'?'Marche':'Course'):x.key==='cardio_liss'?'Autre machine':'Cardio';
+  var sub=s==='step'||s==='fin'?'s&#xE9;ance '+c.plan.n+' sur '+RUN_PLAN.length:s==='pick'&&!solo?'exercice '+(AS.cur+1)+' sur '+AS.exos.length:'';
   return '<div class="as-hdr dac-hdr cdc-hdr"><div class="as-hdr-left">'
     +(solo&&!hot?b('cdcLeave()','x','Quitter le cardio'):b('asMinimize()','shrink','R&#xE9;duire')+(hot?b('cdcLeave()','x','Arr&#xEA;ter ce cardio'):''))+'</div>'
     +'<div class="as-hdr-mid"><div class="as-hdr-title">'+t+'</div>'+(sub?'<div class="as-hdr-sub">'+sub+'</div>':'')+'</div>'
@@ -665,7 +666,7 @@ function cdcPanelHtml(x){
   if(editing){ if(!AS.pend.cd0) AS.pend.cd0=JSON.stringify(c); }
   else if(c.plan&&c.type==='course'&&(!x.cdc||x.cdc.m!=='seche')) x.cdc={m:'seche',i:cdcFirstOpen(c),t0:Date.now(),pz:0};
   s=cdcScr(x);
-  return s==='pick'?cdcPickHtml(x):s==='seche'?cdcSecheHtml(x):s==='step'?cdcStepHtml(x,c,x.cdc):s==='mix'?cdcMixHtml(x,c,editing):s==='libre'?cdcLibreHtml(x,c,editing):cdcAutreHtml(x,c,editing);
+  return s==='pick'?cdcPickHtml(x):s==='seche'?cdcSecheHtml(x):s==='step'?cdcStepHtml(x,c,x.cdc):s==='fin'?cdcSecheFinHtml(x,c):s==='mix'?cdcMixHtml(x,c,editing):s==='libre'?cdcLibreHtml(x,c,editing):cdcAutreHtml(x,c,editing);
 }
 function cdcFirstOpen(c){ var segs=c.segs||[]; for(var i=0;i<segs.length;i++) if(segs[i].k==='r'&&!segs[i].fb) return i; return Math.max(0,segs.length-1); }
 function cdcFoot(inner){ return '<div class="cdc-foot">'+inner+'</div>'; }
@@ -814,7 +815,7 @@ function cdcStepHtml(x,c,st){
   } else h+='<div class="cdc-nx"><span class="cdc-lab">Ensuite<b>Fin de la s&#xE9;ance</b></span><span class="cdc-nx-v">'+rated+'/'+runs.length+' bloc'+(runs.length>1?'s':'')+' not&#xE9;'+(runs.length>1?'s':'')+'</span></div>';
   h+='</div>';
   h+=cdcFoot(cdcBackSq(i?'Bloc pr&#xE9;c&#xE9;dent':'Revenir &#xE0; la s&#xE9;ance')+cdcSq('cdcPause()',st.pz?'play':'pause',st.pz?'Reprendre':'Pause')
-    +(nx>=0?'<button type="button" class="cdc-cta'+(k==='r'&&!s.fb?' wait':'')+'" onclick="cdcStepNav(1)">Bloc suivant</button>':'<button type="button" class="cdc-cta" onclick="asCardioDone()">Course termin&#xE9;e</button>'));
+    +(nx>=0?'<button type="button" class="cdc-cta'+(k==='r'&&!s.fb?' wait':'')+'" onclick="cdcStepNav(1)">Bloc suivant</button>':'<button type="button" class="cdc-cta" onclick="cdcSecheFin()">Course termin&#xE9;e</button>'));
   cdcTimer();
   return h+'</div>';
 }
@@ -847,7 +848,23 @@ function cdcPause(){
   if(st.pz){ st.t0=(st.t0||now)+(now-st.pz); st.pz=0; } else st.pz=now;
   asSave(); asRender();
 }
-function cdcSkipCool(){ var x=asCardioCur(); if(!x||!x.cardio.plan) return; asRunSkipCool(true); asCardioDone(); }
+function cdcSkipCool(){ var x=asCardioCur(); if(!x||!x.cardio.plan) return; asRunSkipCool(true); cdcSecheFin(); }
+// 22/12 (Adrien, après la séance 2 du mode sèche : « ça m'a pas proposé les infos de la machine ») : fin du programme =
+// un dernier écran avant l'enregistrement — distance, calories et FC affichées par le tapis (elles priment sur l'estimation),
+// puis la douleur éventuelle (zone + courbature ou douleur), comme en saisie libre.
+function cdcSecheFin(){
+  var x=asCardioCur(); if(!x||!x.cardio.plan) return;
+  if(!runPlanFeel(x.cardio)){ showToast('Note chaque bloc de course (facile, correct, dur ou pas tenu) &#x1F447;'); return; }
+  if(!x.cdc) x.cdc={m:'seche'};
+  x.cdc.fin=1; asSave(); asRender();
+}
+function cdcSecheFinHtml(x,c){
+  var h='<div class="cdc cdc--libre cdc--fin"><div class="cdc-mid">';
+  h+='<div class="cdc-sum" id="cdcSum">'+cdcSumHtml(c)+'</div>';
+  h+='<div class="cdc-lh">Affich&#xE9; par le tapis <span>facultatif</span></div><div class="cdc-sfl">'+cdcFld(-1,'kmM','Distance','km',c.kmM,'decimal')+cdcFld(-1,'kcalM','Calories','kcal',c.kcalM,'numeric')+cdcFld(-1,'hr','FC moy.','bpm',c.hr,'numeric')+'</div>';
+  h+=cdcPainHtml(c)+'</div>';
+  return h+cdcFoot(cdcBackSq('Revenir au dernier bloc')+'<button type="button" id="cdcSave" class="cdc-cta" onclick="asCardioDone()">Enregistrer</button>');
+}
 
 // ── 4. Saisie libre : tapis ou dehors, durée / distance / allure en gros, champs tapis ou Strava, effort perçu, douleur ──
 function cdcFld(i,f,lbl,unit,val,mode,live){
@@ -878,7 +895,10 @@ function cdcSaveBtn(ok,editing){ return '<button type="button" id="cdcSave" clas
 function cdcEffortHtml(c){
   var h='<div class="cdc-lh">Effort per&#xE7;u</div><div class="cdc-rpe cd-feels" role="group" aria-label="Effort per&#xE7;u de 1 &#xE0; 10">';
   for(var v=1;v<=10;v++) h+='<button type="button" class="'+(v<=3?'f-facile':v<=6?'f-ok':v<=8?'f-dur':'f-echec')+(c.rpe===v?' on':'')+'" aria-pressed="'+(c.rpe===v)+'" onclick="cdcRpe('+v+')">'+v+'</button>';
-  h+='</div><div class="cdc-lh">Douleur</div><div class="cdc-pain" role="group" aria-label="Douleur">';
+  return h+'</div>'+cdcPainHtml(c);
+}
+function cdcPainHtml(c){
+  var h='<div class="cdc-lh">Douleur</div><div class="cdc-pain" role="group" aria-label="Douleur">';
   CDC_PAINS.forEach(function(p){ var on=(c.pain||'')===p[0];
     h+='<button type="button" class="'+(on?(p[0]?'hurt':'on'):'')+'" aria-pressed="'+on+'" onclick="cdcPain(\''+p[0]+'\')">'+p[1]+'</button>'; });
   h+='</div>';
@@ -994,7 +1014,7 @@ function cdcRefresh(x){
   var mb=document.getElementById('cdcMixBar'); if(mb) mb.innerHTML=cdcMixBar(c);
   var sm=document.getElementById('cdcSum'); if(sm) sm.innerHTML=cdcSumHtml(c);
   var editing=AS.pend&&AS.pend.editIdx!=null, feel=c.feel||(editing?(x.sets[AS.pend.editIdx]||{}).feel:null);
-  if(b) b.classList.toggle('wait',!(feel&&r.min>0));
+  if(b&&!c.plan) b.classList.toggle('wait',!(feel&&r.min>0)); // programme : le ressenti vient des blocs
 }
 function cdcWhere(out){
   var x=asCardioCur(); if(!x) return;

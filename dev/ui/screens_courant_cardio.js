@@ -36,6 +36,9 @@ module.exports = [
   ['c_cardio_bulle', [DA, 'asOpen();asStartCardio()', "cdcPick('seche')", "cdcSecheGo(1);cdcStepNav(1);asMinimize()"]],
   ['c_cardio_libre_marche', [DA, LIVE, "cdcPick('marche')", "cdcRpe(3)"], O],
   // Message « Course enregistrée » (16/12) : absent sur les questions de fin, présent à l'arrivée sur le bilan
+  // 22/12 : fin du mode sèche = ce que le tapis affiche + douleur ; cardio seul = bilan d'une seule page
+  ['c_cardio_seche_fin', [DA, 'asOpen();asStartCardio()', "cdcPick('seche')", "cdcSecheGo(1);asRunBlockFeel(1,'ok');asRunBlockFeel(3,'dur');asCardioCur().cdc.i=asCardioCur().cardio.segs.length-1;cdcSecheFin();cdcInput(-1,'kmM','2,8');cdcInput(-1,'kcalM','200');cdcPain('mollet');cdcPainK('courb')"], O],
+  ['c_cardio_solo_bilan', [DA, 'asOpen();asStartCardio()', "cdcPick('seche')", "cdcSecheGo(1);asRunBlockFeel(1,'ok');asRunBlockFeel(3,'dur');cdcSecheFin();cdcInput(-1,'kmM','2,8');cdcInput(-1,'kcalM','200');asCardioDone();asPersistLog();AS.step='report';AS.repIdx=0;asRepNav(1);if(AS.repIdx!==0)throw new Error('ECHEC bilan cardio seul : '+AS.repIdx);var r=AS.exos[0].cardio.res;if(r.km!==2.8||r.kcal!==200)throw new Error('ECHEC machine '+JSON.stringify(r));asRender()"], O],
   ['c_cardio_fin_questions', [DA, 'asOpen();asStartCardio()', "cdcPick('seche')", "cdcSecheGo(1);asRunBlockFeel(1,'ok');asRunBlockFeel(3,'dur');asCardioDone()"], O],
   ['c_cardio_fin_toast', [DA, 'asOpen();asStartCardio()', "cdcPick('seche')", "cdcSecheGo(1);asRunBlockFeel(1,'ok');asRunBlockFeel(3,'dur');asCardioDone();asSaveAndReport()"]],
   // Saisie dehors enregistrée : les champs Strava sont dans le log (live.exos[].cardio), l'objectif « Courir » est coché
