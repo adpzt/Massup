@@ -8,7 +8,11 @@ const SC = "(function(){var g=[].slice.call(document.querySelectorAll('#bilanPag
 const MEMO = "var m=rankMonday(todayStr());nutWeekFill('maison',m,3);nutWeekFill('zinc',m,2);nutWeekFill('vitd',m,6);nutWeekFill('dents',m,4);DB.profile.suppl={colla:'2026-12-14',lait:'2026-12-14'};ensureNutriDay(creaNowDay()).crea=5;['zinc','vitd','kiwi','dents','dents','maison','maison'].forEach(nutTapWeek);";
 const JOURS = "DB.objDay={};DB.profile.suppl={colla:'2026-12-14',lait:'2026-12-14'};(function(){var t=todayStr(),m=rankMonday(t);nutWeekFill('dents',m,1);nutWeekFill('maison',m,1);for(var d=m;d<=t;d=rankAddDays(d,1)){if(d===rankAddDays(m,2))continue;objDayStep('dents',d,1);if(d<rankAddDays(m,4))objDayStep('dents',d,1);objDayStep('maison',d,1);objDayStep('kiwi',d,1);}})();";
 const TOP = "(function(){var g=document.querySelector('#blObj');if(g)window.scrollTo(0,g.getBoundingClientRect().top+window.scrollY-110);})()";
+// 24/12 : jeudi 0 h 45 = encore mercredi — tout ce qui a été noté mercredi (skincare du matin comprise) reste bleu
+const NUIT = "(function(){var R=Date,o=new R(2026,11,24,0,45).getTime()-R.now();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+o);}static now(){return R.now()+o;}};})();DB.objDay={};DB.nutrition={};DB.profile.suppl={colla:'2026-12-14',lait:'2026-12-14',gels:'2026-12-17',gelsD:1};['2026-12-21','2026-12-22','2026-12-23'].forEach(function(d){ensureNutriDay(d).skinM=true;});['zinc','kiwi','dents'].forEach(function(k){nutTapWeek(k);});if(objDayN('skinM')!==1||objDayAt('zinc','2026-12-23')!==1)throw new Error('ECHEC journée jusqu’à 5 h');";
 module.exports = [
+  ['c_obj_nuit', [DA + NUIT + OPEN, SC]],
+  ['c_obj_nuit_jours', [DA + NUIT + OPEN, "BILAN.sheet('skinM')"], { scroll: '.bl-sheet' }],
   ['c_obj_jour', [DA + MEMO + OPEN, TOP], { full: true }],
   ['a_obj_jour', [MEMO.replace("DB.profile.suppl=", "DB.profile=DB.profile||{};DB.profile.suppl=") + OPEN, TOP]],
   // 20/12 : feuille « jour par jour » d'un objectif (toucher son nom) — 2 brossages certains jours, un jour vide, 1 sans jour précis

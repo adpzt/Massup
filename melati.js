@@ -628,14 +628,16 @@ function suppMoments(d){
   return [{id:'m',ico:'☀️',name:'Midi',when:'avec ton déjeuner',items:[d<=SUPP_VITC_END?'fer + vitamine C':'fer','magnésium','oméga-3','vitamine D (3 gouttes)']},
           {id:'s',ico:'🌙',name:'Soir',when:'avec ton dîner, loin du thé',items:['fer','magnésium','oméga-3']}];
 }
+// 24/12 (parité MASSUP) : avant 5 h, on est encore la veille
+function suppToday(){ var t=todayStr(); return new Date().getHours()<5?addDays(t,-1):t; }
 function toggleSupp(m){
-  var t=todayStr(), o=DB.supp[t]||{};
+  var t=suppToday(), o=DB.supp[t]||{};
   if(o[m]) delete o[m]; else o[m]=true;
   if(Object.keys(o).length) DB.supp[t]=o; else delete DB.supp[t];
   saveDB(); renderBilanWeekNut();
 }
 function suppCardHtml(){
-  var t=todayStr(); if(!suppActive(t)) return '';
+  var t=suppToday(); if(!suppActive(t)) return '';
   var o=DB.supp[t]||{}, mon=mondayOf(t), dots='';
   for(var i=0;i<7;i++){ var d=addDays(mon,i), x=DB.supp[d]||{}, n=(x.m?1:0)+(x.s?1:0);
     dots+='<span class="su-dot'+(n===2?' full':n===1?' half':'')+(d===t?' today':'')+'" title="'+d+'"></span>'; }

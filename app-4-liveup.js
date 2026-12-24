@@ -4105,7 +4105,7 @@ function fsAnalyze(out,x,c){
   var heavyWhy=hvFails>=2?hvFails+' s&#xE9;ries &#xE0; l\'&#xE9;chec avant la derni&#xE8;re':hvUnder+' s&#xE9;ries sous '+lo+' reps';
   var heavyAgain=false, dayOff=false;
   if(heavy){
-    try{ var ctxD=AS&&AS.end&&AS.end.context; dayOff=ctxD==='energie'||ctxD==='malade'; }catch(e){}
+    try{ var ctxD=AS&&AS.end&&AS.end.context; dayOff=ctxD==='energie'||ctxD==='malade'||ctxD==='temps'; /* 24/12 : sans repos entre les séries, la chute de reps ne juge pas la charge */ }catch(e){}
     try{ var pv=nxHistory(x.key,n,asSessionDate()).filter(function(p){ return p.w!=null; })[0];
       heavyAgain=!!(pv&&pv.w===ref&&(pv.feels.slice(0,n-1).filter(function(f){ return f==='echec'; }).length>=1||pv.reps.some(function(r){ return r<(pv.lo||lo); }))); }catch(e){}
   }

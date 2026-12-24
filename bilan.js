@@ -19,6 +19,11 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-24',t:'Ta journée finit à 5 h',items:[
+      ['🌙','Objectifs : avant 5 h du matin, tout ce que tu notes compte pour la veille, skincare du matin comprise.'],
+      ['📅','Nuit de dimanche à lundi : jusqu’à 5 h, tu remplis encore la semaine qui se termine.'],
+      ['⏰','Séance « manque de temps » : une chute de reps ne fait plus proposer de baisser la charge.']
+    ]},
     {id:'2026-12-21b',t:'Corrections du 21/12',items:[
       ['🥛','Lait Alpro actif dès cette semaine (Shaker aussi) : il compte dans « Compléments », plein à 3 par semaine.'],
       ['🔁','LiveUp : un exo terminé à une série près (3/4) se reprend — rond ↻ dans la liste, ou « Reprendre l’exo » dans son menu.'],
@@ -550,7 +555,7 @@ var BILAN=(function(){
   // couleur de l'état, le GAIN de la semaine en dégradé holo (comme l'hypertrophie), la PERTE en rouge rayé.
   // Le détail (g, total, mode, projection, conseil, graphique, correction) est dans la feuille « Créatine » (toucher la barre).
   function creaHtml(){
-    var t=today(), p=creaAt(t);
+    var t=creaNowDay(), p=creaAt(t);
     if(p==null) return '';
     var W=creaWeek(rankMonday(t)), m=W?W.mon:p, c=CREA_CLS[creaColor(p)], pr=Math.round(p), d=Math.round(p-m);
     // 16/12 (Adrien : « moins 3 % par jour, mais des fois tu mets −1 ») : le calcul est juste (−3 par jour, +7 par prise),
@@ -594,7 +599,7 @@ var BILAN=(function(){
   function objDays(k){ return !!OBJ_ICO[k]; }
   function objGoal(k,mon){ return k==='maison'?objFullAt('maison',nutObjectives(mon).maison||10):k==='run'?1:k==='taie'?1:k==='dents'?14:7; }
   function objDaysHtml(k){
-    var t=today(), mon=rankMonday(t), skin=k==='skinM'||k==='skinS', per=skin?1:nutPerDay(k), sum=0, list='';
+    var t=creaNowDay(), mon=rankMonday(t), skin=k==='skinM'||k==='skinS', per=skin?1:nutPerDay(k), sum=0, list='';
     for(var d=t;d>=mon;d=addD(d,-1)){
       var n=objDayAt(k,d), man=skin?n:objDayMan(k,d); sum+=n;
       var lbl=d===t?'aujourd’hui':dlab(d);
@@ -609,25 +614,25 @@ var BILAN=(function(){
       +(rest>0?'<p class="bl-meta bl-crea-p" style="margin-top:12px">+ '+rest+' noté'+(rest>1?'s':'')+' sans jour précis (avant le 17/12).</p>':'');
   }
   function objSheetHtml(k,head){
-    var mon=rankMonday(today()), g=objGoal(k,mon), v=k==='run'?Math.max(nutWeekCount('run',mon),runWeekAuto(mon)):nutWeekCount(k,mon);
+    var mon=rankMonday(creaNowDay()), g=objGoal(k,mon), v=k==='run'?Math.max(nutWeekCount('run',mon),runWeekAuto(mon)):nutWeekCount(k,mon);
     return head(OBJ_ICO[k]+' '+(k==='vitd'?'Huile (vitamine D3)':OBJ_LBL[k]||k))
       +'<p class="bl-crea-p"><b>Cette semaine : '+v+' / '+g+'</b></p>'+objDaysHtml(k);
   }
   var OBJ_LBL={maison:'Plats maison',shaker:'Shaker',vitd:'Vitamine D3',colla:'Collagène',zinc:'Zinc',huile:'Huile (oméga 3)',lait:'Lait Alpro',kiwi:'Kiwi',run:'Courir',skinM:'Skincare matin',skinS:'Skincare soir',taie:'Taie d’oreiller',dents:'Brossage de dents'};
   function objSummary(rows){
-    var t=today(), p=creaAt(t), act=rows.filter(function(r){ return r[5]===true&&r[4]>0; }), ok=act.filter(function(r){ return r[3]>=objFullAt(r[0],r[4]); }).length;
+    var t=creaNowDay(), p=creaAt(t), act=rows.filter(function(r){ return r[5]===true&&r[4]>0; }), ok=act.filter(function(r){ return r[3]>=objFullAt(r[0],r[4]); }).length;
     return (p!=null?'🔋 '+Math.round(p)+NB+'% · ':'')+ok+'/'+act.length+' atteints';
   }
   function waitRow(r){
     var k=r[0], f=SUPPL_FROM[k];
-    if(f&&f>today()) return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0"><div class="bl-obj__n">'+r[2]+'</div><div class="bl-obj__s">démarre lundi '+dshort(f)+'</div></div></div>';
+    if(f&&f>creaNowDay()) return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0"><div class="bl-obj__n">'+r[2]+'</div><div class="bl-obj__s">démarre lundi '+dshort(f)+'</div></div></div>';
     return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0"><div class="bl-obj__n">'+r[2]+'</div><div class="bl-obj__s">pas encore reçu</div></div>'
       +'<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm bl-obj__got" onclick="BILAN.supplGot(\''+k+'\')" aria-label="'+r[2]+' : démarrer le suivi">Reçu</button></div>';
   }
   // Contenu du shaker (26/11) : chaque élément compte ses jours de la semaine (sur 7). Un « + Shaker » les monte tous ;
   // ici on en monte un seul (ex. un kiwi sans shaker). 27/11 : lait Alpro et collagène « désactivés » jusqu'à « Reçu ».
   function shakerSubHtml(mon,only,skip){
-    var t=today();
+    var t=creaNowDay();
     var items=[['lait','🥛','Lait Alpro','calcium'],['kiwi','🥝','Kiwi','vitamine C'],['colla','🦴','Collagène','']].filter(function(x){ return (!only||x[0]===only)&&x[0]!==skip; }).map(function(x){
       var on=x[0]==='kiwi'||supplOn(x[0],t); return x.concat([on?nutWeekCount(x[0],mon):null]); });
     return '<div class="bl-shk'+(only?' bl-shk--solo':'')+'"'+(only?'':' id="blShk"')+'>'+items.map(function(x){
@@ -691,7 +696,7 @@ var BILAN=(function(){
       +(c?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--block" style="margin-top:10px;min-height:48px" aria-pressed="'+pon+'" onclick="BILAN.skinPeel()">'+(pon?'Annuler la pause':'Ma peau pèle ou brûle : pause de 3 jours')+'</button>':'');
   }
   function objectivesHtml(B0){
-    var mon=rankMonday(today()), o=nutObjectives(mon), t=today();
+    var t=creaNowDay(), mon=rankMonday(t), o=nutObjectives(mon); // 24/12 : journée ET semaine jusqu'à 5 h
     // 16/12 (Adrien, DA « Courant ») : Plats maison porte D3 + zinc, Shaker porte créatine + son contenu, toujours dépliés
     var DAC=document.documentElement.classList.contains('da-courant');
     var run=Math.max(nutWeekCount('run',mon),runWeekAuto(mon));
@@ -1231,7 +1236,7 @@ var BILAN=(function(){
     if(S.sheet==='crea'){
       // 29/11 (Adrien : « graphe pas beau, pavé inutile, jours pas jolis ») : batterie qui se charge à l'ouverture, 2 lignes
       // d'essentiel, courbe 8 semaines ZOOMÉE sur 80-100 % (là où il vivra), jours groupés par semaine avec l'heure des prises.
-      var t=today(), CS=creaSeries(), p=CS.e[t], W=creaWeek(rankMonday(t)), st=CS.start, nd=creaNowDay();
+      var nd=creaNowDay(), t=nd, CS=creaSeries(), p=CS.e[t], W=creaWeek(rankMonday(t)), st=CS.start;
       if(p==null) return head('💊 Créatine')+'<p class="bl-meta">Point de départ après aujourd’hui : règle-le dans Profil.</p>';
       var cc=creaColor(p), pr=Math.round(p);
       var bat='<div class="bl-cbat is-'+cc+'" role="img" aria-label="Réserve de créatine : '+pr+' %">'
@@ -1401,6 +1406,12 @@ var BILAN=(function(){
     if(S.sel!=null&&!e.target.closest('.bl-chart')&&!e.target.closest('.bl-read')&&e.target.closest('#bilanPage')){ S.sel=null; render(); }
     else if(S.psel!=null&&!e.target.closest('.bl-chart')&&!e.target.closest('.bl-read')&&e.target.closest('#blScreen')){ S.psel=null; renderScreen(); }
   });
+  // App laissée ouverte la nuit : au retour, si la journée a changé (5 h), les couleurs « noté aujourd'hui » repartent à zéro
+  var _objDay=null;
+  document.addEventListener('visibilitychange',function(){
+    if(document.visibilityState==='hidden'){ _objDay=creaNowDay(); return; }
+    if(_objDay&&_objDay!==creaNowDay()&&!S.sheet&&!S.screen){ _objDay=null; render(); }
+  });
   function inc(k){
     if(k!=='skinM'&&k!=='skinS'){ S.pop=k; nutTapWeek(k); return; }
     // Skincare : coché à sa vraie date (les consignes en dépendent). Déjà fait aujourd'hui → proposer le jour oublié
@@ -1428,15 +1439,15 @@ var BILAN=(function(){
       var lbl={vitd:'la vitamine D3',colla:'le collagène',zinc:'le zinc',huile:'l’huile (oméga 3)',lait:'le lait Alpro'}[k]; if(!lbl) return;
       if(!confirm((k==='zinc'?'Tu commences le zinc ?':'Tu as reçu '+lbl+' ?')+'\nLe suivi démarre aujourd’hui (1 par jour, hors de toute note).')) return;
       if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
-      DB.profile.suppl[k]=today(); saveDB(); render();
+      DB.profile.suppl[k]=creaNowDay(); saveDB(); render();
     },
     skinGot:function(k){
       var q={gels:'Tu as les deux gels, adapalène et Cutacnyl ?\nOn commence par l’adapalène seul, un soir sur deux. Le Cutacnyl arrive environ 4 semaines après. Le détail est dans « Skincare soir ».',
         hydra:'Tu as la crème hydratante ?\nElle s’ajoute dans « Skincare matin » et « Skincare soir ».',
         spf:'Tu as la crème solaire ?\nElle s’ajoute dans « Skincare matin », en dernier.'}[k]; if(!q||!confirm(q)) return;
       if(!DB.profile) DB.profile={}; if(!DB.profile.suppl) DB.profile.suppl={};
-      var s=DB.profile.suppl, w=rankMonday(today());
-      s[k]=today(); if(k==='gels'){ s.gelsS=nutWeekCount('skinS',w); s.gelsM=nutWeekCount('skinM',w); s.gelsD=1; }
+      var nd=creaNowDay(), s=DB.profile.suppl, w=rankMonday(nd);
+      s[k]=nd; if(k==='gels'){ s.gelsS=nutWeekCount('skinS',w); s.gelsM=nutWeekCount('skinM',w); s.gelsD=1; }
       saveDB(); render();
     },
     ong:function(d,a){
@@ -1481,7 +1492,7 @@ var BILAN=(function(){
     dec:function(k){
       var lbl=OBJ_LBL[k]||k;
       if(k==='skinM'||k==='skinS'){
-        var sd=skinLastDay(k); if(!sd||!confirm('Retirer « '+lbl+' » de '+(sd===today()?'aujourd’hui':dlab(sd))+' ?')) return;
+        var sd=skinLastDay(k); if(!sd||!confirm('Retirer « '+lbl+' » de '+(sd===creaNowDay()?'aujourd’hui':dlab(sd))+' ?')) return;
         S.pop=null; skinSet(k,sd,false); return;
       }
       if(!confirm('Retirer 1 à « '+lbl+' » cette semaine ?'+(k==='shaker'?'\nLes 5 g de créatine ajoutés par ce shaker aujourd’hui sont retirés aussi.':''))) return;

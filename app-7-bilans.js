@@ -124,8 +124,8 @@ function nutTapMax(field){ return field==='run'?3:field==='taie'?1:7*nutPerDay(f
 // (skinP, pause de 3 jours) = un palier en arrière. (gelsS / gelsM : ne servent plus qu'à skinDates1217.)
 var GELS_NEED={1:7,2:14,3:7,4:42}, GELS_BACK={1:1,2:1,3:2,4:3,5:3,6:1}, GELS_GAP=14, GELS_PAUSE=3, GELS_MAX=90;
 function skinDiff(a,b){ return Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5); }
-// Jour concerné par la coche : avant 5 h, le soir compte pour la veille
-function skinDay(k){ return k==='skinS'?creaNowDay():todayStr(); }
+// Jour concerné par la coche : avant 5 h, tout compte pour la veille — matin compris (24/12 : le matin basculait à minuit)
+function skinDay(k){ return creaNowDay(); }
 function skinOn(k,d){ var e=DB.nutrition[d]; return !!(e&&e[k]); }
 // Consignes du jour D, d'après les jours d'AVANT (et la peau signalée ce jour-là) : cocher D ne change que les suivants
 function gelsState(D){
@@ -152,7 +152,7 @@ function skinFreeDay(k){
   return null;
 }
 function skinLastDay(k){
-  var m=rankMonday(todayStr());
+  var m=rankMonday(creaNowDay());
   for(var i=6;i>=0;i--){ var d=rankAddDays(m,i); if(skinOn(k,d)) return d; }
   return null;
 }
@@ -212,11 +212,11 @@ function creaUnAuto(d,g){
 // −1 sur un compteur de semaine (27/11 : toucher le chiffre pour retirer un tap de travers, sans devoir faire le tour jusqu'à ↺).
 // Shaker −1 : retire les 5 g automatiques d'aujourd'hui et redescend lait / kiwi / collagène s'ils avaient suivi le shaker.
 function nutUntapWeek(field){
-  var monday=rankMonday(todayStr()), prev=nutWeekCount(field,monday); if(prev<=0) return;
+  var monday=rankMonday(creaNowDay()), prev=nutWeekCount(field,monday); if(prev<=0) return; // 24/12 : avant 5 h, la veille ET sa semaine
   var next=prev-1, snap=objDaySnap(monday);
   nutWeekFill(field,monday,next);
   if(field==='shaker'){
-    creaUnAuto(todayStr(),5);
+    creaUnAuto(creaNowDay(),5);
     ['lait','kiwi','colla'].forEach(function(f){ if(nutWeekCount(f,monday)===prev) nutWeekFill(f,monday,next); });
   }
   objDaySave(snap,monday);
@@ -262,7 +262,7 @@ function objDayMan(k,d){ var e=DB.objDay&&DB.objDay[d]; return (e&&e[k]&&e[k].n)
 // Corrige un jour précis de la semaine en cours (feuille « jour par jour ») : ±1 sur le compteur de la semaine ET sur ce jour.
 // Skincare : coche réelle du jour. Le shaker n'est jamais modifié ici (il entraîne la créatine).
 function objDayStep(k,d,dl){
-  var mon=rankMonday(todayStr()); if(d<mon||d>todayStr()||k==='shaker'||k==='crea') return false;
+  var now=creaNowDay(), mon=rankMonday(now); if(d<mon||d>now||k==='shaker'||k==='crea') return false;
   if(k==='skinM'||k==='skinS'){ var on=skinOn(k,d); if(dl>0===on) return false; skinSet(k,d,dl>0); return true; }
   var cur=nutWeekCount(k,mon), n0=objDayMan(k,d), nx=cur+dl;
   if(nx<0||nx>nutTapMax(k)||(dl<0&&n0<=0)||(dl>0&&n0>=nutPerDay(k))) return false;
@@ -272,11 +272,12 @@ function objDayStep(k,d,dl){
   saveDB(); renderBilanWeekNut(); return true;
 }
 // Tap = +1 sur la semaine (stocké en remplissant les jours lun→dim) · après 7, retour à 0.
+// 24/12 (Adrien : « à 0 h 45, on est encore mercredi ») : la nuit de dimanche à lundi, avant 5 h, c'est encore la semaine d'avant.
 function nutTapWeek(field){
-  var monday=rankMonday(todayStr());
+  var now=creaNowDay(), monday=rankMonday(now);
   var max=nutTapMax(field), per=nutPerDay(field);
   var prev=nutWeekCount(field,monday), next=(prev+1)%(max+1);
-  if(field==='shaker'&&!shakerOnDay(todayStr())&&next>prev){ showToast('🥤 Shaker désactivé : active le lait Alpro et le collagène d’abord'); return; }
+  if(field==='shaker'&&!shakerOnDay(now)&&next>prev){ showToast('🥤 Shaker désactivé : active le lait Alpro et le collagène d’abord'); return; }
   var snap=objDaySnap(monday);
   nutWeekFill(field,monday,next);
   // 26/11 (Adrien) : un shaker = lait Alpro (calcium) + kiwi (vitamine C) + collagène + 5 g de créatine, toujours.
@@ -284,7 +285,7 @@ function nutTapWeek(field){
   // le collagène seulement s'il a démarré, et 5 g comptés AUJOURD'HUI dans le réservoir (si rien de plus n'est noté).
   // Shaker remis à 0 → seuls les 5 g ajoutés automatiquement cette semaine sont retirés (jamais une saisie à la main).
   if(field==='shaker'){
-    var t=todayStr();
+    var t=now;
     if(next>prev){
       // 27/11 (Adrien) : les 5 g du shaker S'AJOUTENT à ce qui est déjà noté (5 g dans l'eau le matin + shaker = 10 g), plafond 10 g
       var et=ensureNutriDay(t), before=creaDose(t), after=Math.min(10,before+5);
@@ -329,7 +330,7 @@ function abdoWeekAuto(monday){
 function renderBilanWeekNut(){
   if(!document.getElementById('bilanWeekNut')){ try{ BILAN.render(); }catch(e){} return; } // page Bilan v6 (bilan.js)
   var el=document.getElementById('bilanWeekNut'); if(!el) return;
-  var monday=rankMonday(todayStr());
+  var monday=rankMonday(creaNowDay());
   var o=nutObjectives(monday); // v3 (12/10) : plat maison obj 10/14 · shaker obj 7 · courir obj 1
   var mai=nutWeekCount('maison',monday), shk=shakerWeekDays(monday);
   var run=Math.max(nutWeekCount('run',monday),runWeekAuto(monday));
@@ -574,7 +575,7 @@ function creaSetDay(d,g){
   if(Array.isArray(e.creaT)){ e.creaT=e.creaT.slice(0,Math.round(e.crea/5)); if(!e.creaT.length) delete e.creaT; }
   pruneNutriDay(d); saveDB(); renderBilanWeekNut();
 }
-function creaTapToday(){ var t=todayStr(), g=creaDose(t); creaSetDay(t,g>=10?0:g>=5?10:5); }
+function creaTapToday(){ var t=creaNowDay(), g=creaDose(t); creaSetDay(t,g>=10?0:g>=5?10:5); }
 // ── 29/11 (Adrien) : la créatine se compte en PRISES de 5 g ─────────────────────────────────────────────
 // « + » = 1 prise (5 g) aujourd'hui, avec l'heure (e.creaT, ms) ; 10 g un jour = 2 prises. Compteur de la semaine =
 // nombre de prises (20 g dans la semaine = 4/7). Toucher le chiffre = retirer la dernière prise. Plafond 4 prises / jour
@@ -725,7 +726,7 @@ function skinPossible(ws,k){
 }
 // Brossage : jours de la semaine (passés, ou aujourd'hui s'il est déjà noté) avec au moins 1 brossage, d'après DB.objDay
 function dentsWeek(ws){
-  var t=todayStr(), closed=noteWeekClosed(ws), days=0, seen=0;
+  var t=creaNowDay(), closed=noteWeekClosed(ws), days=0, seen=0;
   for(var i=0;i<7;i++){ var d=rankAddDays(ws,i); if(d>t) break; if(d<OBJDAY_FROM) continue; var n=objDayAt('dents',d); if(d===t&&!closed&&!n) continue; seen++; if(n>=1) days++; }
   return {n:nutWeekCount('dents',ws),days:days,seen:seen,miss:seen-days};
 }

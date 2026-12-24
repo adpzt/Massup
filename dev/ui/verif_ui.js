@@ -24,7 +24,7 @@ const only = (arg('only', '') || '').split(',').filter(Boolean);
 const schemes = { both: ['dark', 'light'], dark: ['dark'], light: ['light'] }[arg('scheme', 'both')];
 const engines = { both: ['webkit', 'chromium'], webkit: ['webkit'], chromium: ['chromium'] }[arg('engine', 'both')];
 const width = +arg('width', 390), height = +arg('height', 844);
-const OUT = path.join(ROOT, '..', '.verif-ui');
+const OUT = path.join(ROOT, '..', '.verif-ui' + (arg('out') ? '-' + String(arg('out')).replace(/\W/g, '') : '')); // --out x : dossier à part, pour lancer plusieurs lots en même temps
 const BASE_F = path.join(__dirname, 'baseline.json'), SAVE_BASE = process.argv.includes('--baseline');
 const known = new Set(fs.existsSync(BASE_F) ? JSON.parse(fs.readFileSync(BASE_F, 'utf8')) : []);
 const keyOf = (name, scheme, kind, x) => [name, scheme, kind, x.sel, x.txt || x.why || ''].join('|');
