@@ -147,7 +147,7 @@ function asPainAnswered(e){
 
 // ── Rendu ──
 // DA « Courant » (MASSUP seulement, 16/12) : mêmes actions, rendu sans emoji (briques dac* d'app-4). Melati : jamais.
-function painDac(){ return typeof asDAC==='function'&&typeof dacQ==='function'&&asDAC(); }
+function painDac(){ return typeof dacQ==='function'; }
 function asPainBlockC(e){
   var cn=asPainCardioNote(), zs=e.pains||[], cand, h=dacQ('Une douleur\u202f?')+'<div class="dac-ops three">'+dacOpt('Non',e.painAny===false&&!e.sore,'asPainNo()')+dacOpt('Courbature',e.painAny===false&&!!e.sore,'asPainSore()')+dacOpt('Oui',e.painAny===true,'asPainYes()')+'</div>'
     +(cn?'<p class="as-pain-cd">'+cn+'</p>':'')+(e.painAny===false&&e.sore?'<p class="as-pain-cd">Courbature ou crampe&#x202F;: normal apr&#xE8;s l\'effort, pas une blessure. Rien n\'est not&#xE9; dans tes douleurs.</p>':'')+soreZonesHtml(e,true);

@@ -60,7 +60,6 @@ var INTAKE=(function(){
   function monthStart(s,delta){ var d=new Date(s+'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth()+delta); return ymd(d); }
   function monthEnd(s){ return addD(monthStart(s,1),-1); }
   function fmt(n){ return Math.round(n).toLocaleString('fr-FR'); }
-  function ago(ts){ var m=Math.round((Date.now()-ts)/60000); return m<1?'à l’instant':m<60?'il y a '+m+' min':m<1440?'il y a '+Math.round(m/60)+' h':'il y a '+Math.round(m/1440)+' j'; }
 
   function load(){ try{ var s=localStorage.getItem(LS); if(s){ var c=JSON.parse(s); if(c&&c.days) cache=c; } }catch(e){} }
   function persist(){ try{ localStorage.setItem(LS,JSON.stringify(cache)); }catch(e){ console.warn('[MASSUP] intake cache :',e); } }
@@ -117,7 +116,7 @@ var INTAKE=(function(){
     renderManual(true);
   }
   function manualMode(m){ if(!MF||(m!=='add'&&m!=='repl')) return; MF.mode=m; renderManual(false); }
-  function manualClose(){ MF=null; if(dac()) return DACD.unsheet('inManual'); var L=$('inManual'); if(L) L.remove(); }
+  function manualClose(){ MF=null; return DACD.unsheet('inManual'); }
   // Changer la date : si ce jour a déjà une saisie, on la charge ; sinon on garde les chiffres tapés
   function manualDate(v){ if(!MF||!/^\d{4}-\d{2}-\d{2}$/.test(v||'')||v>today()) return; MF.date=v; if(manMode(cache.days[v])) manFill(v); renderManual(false); }
   function manualSet(k,v){ if(!MF||MAN.indexOf(k)<0) return; var x=parseFloat(String(v).replace(',','.')); MF[k]=x>0?x:null; var h=document.querySelector('#inManual .in-man__calc,#inManual .dcd-calc'); if(h) h.innerHTML=calcTxt(); }
@@ -128,21 +127,7 @@ var INTAKE=(function(){
   }
   function modeTxt(){ return MF.mode==='add'?'Un repas pas noté dans Yazio : il s’ajoute à ce que Yazio envoie ce jour-là (continue de noter le reste dans Yazio).':'Pour une journée impossible à noter dans Yazio : elle remplace Yazio pour ce jour-là, partout dans l’app.'; }
   function renderManual(fresh){
-    if(dac()) return dcdManual();
-    var ov=ensureOv(), L=$('inManual');
-    if(!L){ L=document.createElement('div'); L.id='inManual'; L.className='bl-layer'; ov.appendChild(L); }
-    var had=!!manMode(cache.days[MF.date]);
-    var fld=function(k,lbl,u){ return '<label class="in-man__f"><span>'+lbl+'</span><span class="in-man__in"><input class="bl-input bl-num" type="text" inputmode="decimal" autocomplete="off" value="'+(MF[k]>0?String(MF[k]).replace('.',','):'')+'" placeholder="—" oninput="INTAKE._manSet(\''+k+'\',this.value)"><small>'+u+'</small></span></label>'; };
-    L.innerHTML='<div class="bl-scrim'+(fresh?'':' is-still')+'" onclick="INTAKE._manClose()"></div><div class="bl-sheet bl-page-font'+(fresh?'':' is-still')+'" role="dialog" aria-modal="true" aria-label="Saisie à la main">'
-      +'<div class="bl-sheet__grab"></div><div class="bl-sheet__h"><h2 class="bl-sheet__t">✏️ Saisie à la main</h2><button type="button" class="bl-ib bl-ib--fill" onclick="INTAKE._manClose()" aria-label="Fermer">✕</button></div>'
-      +'<div class="bl-seg bl-seg--sm" role="tablist" style="margin-top:12px">'+[['add','Repas en plus'],['repl','Toute la journée']].map(function(x){ return '<button type="button" role="tab" aria-selected="'+(MF.mode===x[0])+'" onclick="INTAKE._manMode(\''+x[0]+'\')">'+x[1]+'</button>'; }).join('')+'</div>'
-      +'<p class="bl-meta in-man__p">'+modeTxt()+'</p>'
-      +'<label class="bl-field" style="margin-top:14px"><span class="bl-sr">Date</span><input type="date" class="bl-field__in" value="'+MF.date+'" max="'+today()+'" onchange="INTAKE._manDate(this.value)"><span aria-hidden="true">📅</span></label>'
-      +'<div class="in-man__g">'+fld('kcal','Calories','kcal')+fld('glu','Glucides','g')+fld('prot','Protéines','g')+fld('lip','Lipides','g')+'</div>'
-      +'<div class="bl-meta in-man__calc" aria-live="polite">'+calcTxt()+'</div>'
-      +'<button type="button" class="bl-btn bl-btn--primary bl-btn--block" style="margin-top:20px;min-height:56px;font-size:16px" onclick="INTAKE._manSave()">Enregistrer ✓</button>'
-      +(had?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--block" style="margin-top:10px" onclick="INTAKE._manClear()">Revenir aux données Yazio</button>':'')
-      +'</div>';
+    return dcdManual();
   }
   async function manualSave(){
     if(!MF) return;
@@ -228,13 +213,6 @@ var INTAKE=(function(){
   function last7(){ var end=addD(today(),-1); return {start:addD(end,-6),end:end}; }
   // 15 derniers jours complets (02/11 soir, Adrien : « pour vraiment me rendre compte »)
   function last15(){ var end=addD(today(),-1); return {start:addD(end,-14),end:end}; }
-  function status(n,v){
-    if(v==null) return {txt:'non noté',ok:false};
-    if(n.kind==='max') return v<=n.goal?{txt:'✓ sous le max',ok:true}:{txt:'au-dessus du max',ok:false};
-    if(n.kind==='target'&&n.low!=null&&v<n.low) return {txt:'sous la zone',ok:false};
-    if(n.kind==='target') return v<=n.goal?{txt:'✓ dans la cible',ok:true}:v<=n.max?{txt:'✓ sous les '+n.max+' g',ok:true}:{txt:'au-dessus de '+n.max+' g',ok:false};
-    return v>=n.goal?{txt:'✓ objectif',ok:true}:{txt:Math.round(v/n.goal*100)+' % de l’objectif',ok:false};
-  }
 
   function avgVals(start,end){ var o={},n=0; NUT.forEach(function(x){ var a=avg(start,end,x.k); o[x.k]=a.v; if(x.k==='kcal'){ n=a.n; o._total=a.total; } }); o._n=n; return o; }
 
@@ -266,7 +244,6 @@ var INTAKE=(function(){
       +'<div class="bl-trk'+(big?' bl-trk--lg':'')+'"><i class="'+t[3]+'" style="width:'+Math.min(100,v/refOf(n)*100).toFixed(0)+'%;'+(t[3]?'':'background:'+cvar(n))+'"></i></div><div class="bl-mrow__t '+t[1]+'">'+t[0]+(big?'':part)+'</div>';
     return tap?'<button type="button" class="bl-mrow bl-mrow--btn" onclick="INTAKE._metric(\''+n.k+'\',true)">'+inner+'</button>':'<div class="bl-mrow">'+inner+'</div>';
   }
-  function cardHtml(){ return ''; }
   function renderCard(){ pull(false); }
 
   var IN={metric:'kcal',mode:'week',anchor:today(),selected:null,touchX:null,touchY:null};
@@ -283,9 +260,9 @@ var INTAKE=(function(){
     IN.mode='week'; IN.anchor=date||last7().end; IN.selected=null; IN.pickDate=date||null;
     try{ if(typeof closeDayModal==='function') closeDayModal(); }catch(e){}
     var ov=ensureOv(), fresh=!ov.classList.contains('open');
-    ov.classList.add('open'); document.body.style.overflow='hidden'; if(fresh&&dac()&&$('inBody')) $('inBody').innerHTML=''; render(fresh); if(fresh) ov.scrollTop=0; if(fresh&&dac()) DACD.enter(ov); pull(true);
+    ov.classList.add('open'); document.body.style.overflow='hidden'; if(fresh&&$('inBody')) $('inBody').innerHTML=''; render(fresh); if(fresh) ov.scrollTop=0; if(fresh) DACD.enter(ov); pull(true);
   }
-  function close(){ if(dac()&&$('inManual')){ MF=null; $('inManual').remove(); } var ov=$('inOverlay'); if(ov) ov.classList.remove('open'); document.body.style.overflow=''; try{ A.onChange(); }catch(e){} }
+  function close(){ if($('inManual')){ MF=null; $('inManual').remove(); } var ov=$('inOverlay'); if(ov) ov.classList.remove('open'); document.body.style.overflow=''; try{ A.onChange(); }catch(e){} }
   function isOpen(){ var ov=$('inOverlay'); return !!(ov&&ov.classList.contains('open')); }
   function rerender(){ if(isOpen()) render(); }
   function periodData(){
@@ -317,78 +294,9 @@ var INTAKE=(function(){
     if(n.kind==='target') return v<=n.goal?'ok':v<=n.max?'mid':'bad';
     return v>=n.goal?'ok':(n.low!=null&&v<n.low)?'bad':'mid';
   }
-  // Un carré : nom, valeur / objectif, jauge ; « main » = la mesure choisie (dégradé de sa couleur qui brille)
-  function sqHtml(n,v,main){
-    var st=stateOf(n,v), ref=refOf(n);
-    return '<div class="in-sq in-sq--'+st+(main?' is-main':'')+'" style="--c:'+cvar(n)+'"><span class="in-sq__n">'+(n.k==='kcal'?'Calories':n.lbl)+(st==='ok'?' <em class="ok" aria-label="objectif tenu">✓</em>':'')+'</span>'
-      +'<b class="bl-num'+(st==='bad'?' bl-warn':'')+'">'+(v==null?'—':nb(v))+un('/'+nb(n.goal)+(n.u==='kcal'?'':' '+n.u))+'</b>'
-      +'<i class="in-sq__t"><i style="width:'+(v==null?0:Math.min(100,v/ref*100)).toFixed(0)+'%"></i></i></div>';
-  }
-  // Le jour touché (v3, 02/11 soir) : en haut la mesure choisie du jour (+ ses kcal à droite), puis 4 carrés —
-  // la mesure choisie en premier, mise en avant. « Général » = les kcal en avant + G · P · L, et le reste en une ligne.
-  function dayHtml(d){
-    var e=day(d), n=goalAt(IN.metric,d), gen=n.k==='kcal';
-    var lbl=new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
-    var h='<div class="in-day" aria-live="polite"><div class="in-day__h"><div style="min-width:0"><div class="bl-lbl">'+lbl+(gen?'':' · '+n.lbl)+(e&&e._m?' · ✏️ à la main':e&&e._a?' · ✏️ + repas ajouté':'')+'</div>';
-    var manBtn='<button type="button" class="bl-btn bl-btn--ghost bl-btn--sm in-day__man" onclick="INTAKE.manual(\''+d+'\')">✏️ '+(manMode(e)?'Modifier la saisie':'Ajouter un repas')+'</button>';
-    if(!e) return h+'<div class="in-day__v bl-mut">Rien de noté</div></div><button type="button" class="bl-ib" onclick="INTAKE._select(-1)" aria-label="Fermer le détail du jour">✕</button></div>'+manBtn+'</div>';
-    var v=e[n.k]>0?e[n.k]:null;
-    h+='<div class="in-day__v bl-num">'+(v==null?'—':nb(v))+un(n.u)+'</div></div>'
-      +(gen?'':'<div class="in-day__k"><span>Calories</span><b class="bl-num">'+nb(e.kcal)+un('kcal')+'</b></div>')
-      +'<button type="button" class="bl-ib" onclick="INTAKE._select(-1)" aria-label="Fermer le détail du jour">✕</button></div>';
-    var order=[n.k].concat(['kcal','glu','prot','lip'].filter(function(k){ return k!==n.k; })).slice(0,4);
-    h+='<div class="in-sqs">'+order.map(function(k,i){ return sqHtml(goalAt(k,d),e[k]>0?e[k]:null,i===0); }).join('')+'</div>';
-    if(gen){
-      var mic=NUT.filter(function(x){ return x.col==='mic'&&e[x.k]>0; }).map(function(x){ var b=stateOf(x,e[x.k])==='bad'; return '<span class="'+(b?'bl-warn':'')+'">'+(x.k==='sat'?'Gr. sat.':x.lbl)+' <b>'+nb(e[x.k])+' '+x.u+'</b>'+'</span>'; }).join('');
-      if(mic) h+='<div class="in-day__mic">'+mic+'</div>';
-    }
-    return h+manBtn+'</div>';
-  }
-  // Bloc du bas (v3) : les 15 derniers jours en UNE carte compacte — kcal + G · P · L en avant, le reste en petite liste
-  function fifteenHtml(){
-    var w=last15(), kc=avg(w.start,w.end,'kcal'), n=goalAt('kcal',null,true);
-    var cell=function(k){ var x=goalAt(k,null,true), a=avg(w.start,w.end,k), t=a.v!=null?tagOf(x,a.v):null;
-      return '<div class="in-f__m"><span><i class="bl-dot" style="background:'+cvar(x)+'"></i>'+x.lbl+'</span><b class="bl-num '+(t?t[2]:'bl-mut')+'">'+(a.v==null?'—':nb(a.v))+un('/'+x.goal+' g')+'</b>'
-        +'<i class="in-sq__t"><i class="'+(t?t[3]:'')+'" style="width:'+(a.v==null?0:Math.min(100,a.v/refOf(x)*100)).toFixed(0)+'%;'+(t&&t[3]?'':'background:'+cvar(x))+'"></i></i></div>'; };
-    var kt=kc.v!=null?tagOf(n,kc.v):null;
-    return '<section class="bl-sec"><div class="in-f"><div class="in-f__h"><h2 class="bl-sec__t bl-sec__t--sm">15 derniers jours</h2><span class="bl-meta">'+kc.n+'/15 notés</span></div>'
-      +'<div class="in-f__k"><b class="bl-num">'+(kc.v==null?'—':nb(kc.v))+un('/ '+nb(n.goal)+' kcal')+'</b>'+(kt?'<span class="'+kt[1]+'">'+kt[0]+'</span>':'')+'</div>'
-      +'<div class="bl-trk"><i class="is-kcal" style="width:'+(kc.v==null?0:Math.min(100,kc.v/n.goal*100)).toFixed(0)+'%"></i></div>'
-      +'<div class="in-f__ms">'+MACROS.map(cell).join('')+'</div>'
-      +(NUT.some(function(x){ return x.col==='mic'; })?'<div class="in-f__rest">'+NUT.filter(function(x){ return x.col==='mic'; }).map(function(x){ var a=avg(w.start,w.end,x.k), b=a.v!=null&&stateOf(x,a.v)==='bad';
-        return '<button type="button" onclick="INTAKE._metric(\''+x.k+'\',true)"><span>'+x.lbl+'</span><b class="'+(b?'bl-warn':'')+'">'+(a.v==null?'—':nb(a.v))+'<small> / '+nb(x.goal)+' '+x.u+(x.kind==='max'?' max':'')+'</small>'+'</b></button>'; }).join('')+'</div>':'')
-      +'</div></section>';
-  }
-  function historyHtml(){
-    if(dac()) return dcdHistory();
-    var D=periodData(), n=goalAt(IN.metric,refDay(D.end)), nm=goalAt(IN.metric,refDay(D.end),true), pts=D.pts, wk=IN.mode==='week';
-    var title=wk?dshort(D.start)+' → '+dshort(D.end):IN.mode==='month'?new Date(D.start+'T12:00:00').toLocaleDateString('fr-FR',{month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }):D.start.slice(0,4);
-    var pick='<label class="bl-pick"><span>'+(n.pick||n.lbl)+'</span><span aria-hidden="true">▾</span>'
-      +'<select aria-label="Mesure affichée" onchange="INTAKE._metric(this.value)">'+NUT.map(function(x){ return '<option value="'+x.k+'"'+(x.k===IN.metric?' selected':'')+'>'+(x.pick||x.lbl)+'</option>'; }).join('')+'</select></label>';
-    var seg='<div class="bl-seg bl-seg--sm" role="tablist" style="margin-top:12px">'+[['week','Semaine'],['month','Mois'],['year','An']].map(function(x){ return '<button type="button" role="tab" aria-selected="'+(IN.mode===x[0])+'" onclick="INTAKE._mode(\''+x[0]+'\')">'+x[1]+'</button>'; }).join('')+'</div>';
-    var nav='<div class="bl-nav"><button type="button" class="bl-ib" onclick="INTAKE._page(-1)" aria-label="Période précédente">‹</button><span>'+title+'</span><button type="button" class="bl-ib" onclick="INTAKE._page(1)" aria-label="Période suivante"'+(D.end>=today()?' disabled':'')+'>›</button></div>';
-    // En haut : la MOYENNE de la période (jours notés seulement) ; un jour non noté = un trou dans les barres
-    var a=avg(D.start,D.end<today()?D.end:today(),n.k), tg=a.v!=null?tagOf(nm,a.v):null;
-    var head='<div class="bl-detail" style="padding-bottom:0"><div class="bl-lbl">Moyenne '+(wk?'de la semaine':IN.mode==='month'?'du mois':'de l’année')+'</div>'
-      +'<div class="bl-detail__row"><span class="bl-num bl-detail__v '+(tg?tg[2]:'bl-mut')+'">'+(a.v==null?'—':nb(a.v)+un(goalTxt(n)))+'</span>'+(tg?'<span class="'+tg[1]+'" style="font-size:11px;font-weight:800;white-space:nowrap">'+tg[0]+'</span>':'')+'</div></div>';
-    var vals=pts.filter(function(p){ return !p.fut&&p.v!=null; });
-    var topv=Math.max(refOf(n)*1.15,Math.max.apply(null,[0].concat(vals.map(function(p){ return p.v; }))));
-    var gp=(refOf(n)/topv*100).toFixed(1);
-    var bars='<div class="bl-bars"><i class="bl-bars__goal" style="bottom:'+gp+'%"></i><span class="bl-bars__gl" style="bottom:'+gp+'%">'+(n.kind==='min'||zoned(n)?'objectif ':'max ')+nb(refOf(n))+'</span>'
-      +pts.map(function(p,i){
-        var na=!p.fut&&p.v==null, pn=IN.mode==='year'?n:goalAt(n.k,p.start), over=p.v!=null&&(pn.kind==='max'?p.v>pn.goal:pn.kind==='target'?p.v>pn.max:false);
-        var bar='<i style="height:'+(p.fut||p.v==null?0:Math.max(2,p.v/topv*100)).toFixed(1)+'%;background:'+(over?'var(--x-orange)':cvar(n))+'"></i>';
-        var cls='bl-bars__b'+(na?' is-gap':'');
-        return IN.mode!=='year'?'<button type="button" class="'+cls+'" aria-pressed="'+(i===IN.selected)+'" onclick="INTAKE._select('+i+')" aria-label="'+p.detail+(p.v==null?' · non noté':' · '+fmt(p.v)+' '+n.u)+'"'+(p.fut?' disabled':'')+'>'+bar+'</button>':'<span class="'+cls+'" aria-hidden="true">'+bar+'</span>';
-      }).join('')+'</div>'
-      +'<div class="bl-bars__x">'+pts.map(function(p,i){ return '<span class="'+(IN.mode!=='year'&&i===IN.selected?'is-on':'')+'">'+(IN.mode==='month'&&i===IN.selected?String(Number(p.start.slice(8,10))):p.l)+'</span>'; }).join('')+'</div>';
-    var sel=IN.mode!=='year'&&IN.selected!=null&&pts[IN.selected]?dayHtml(pts[IN.selected].start):'';
-    return '<div class="bl-sec__head"><h2 class="bl-sec__t">Historique</h2>'+pick+'</div>'+seg+nav+head+'<div class="in-swipe">'+bars+'</div>'+sel;
-  }
   // ── DA « Courant » (16/12/2026) : Historique sur le gabarit des détails du Bilan (v6.html, V.nutri) ──
   // Moyenne de la période en dégradé (orange pour les kcal, couleur de la macro sinon) + barres (objectif en pointillés),
   // le jour touché, 3 stats en verre. Mêmes données et mêmes gestes (mesure, Semaine | Mois | An, ‹ › et balayage, jour).
-  function dac(){ return typeof DACD!=='undefined'&&DACD.on(); }
   var DCD_G={kcal:['#FFB86B','#FF7A3D'],glu:['#9CC8FF','#4D9DFF'],prot:['#7EEBB5','#2FB774'],lip:['#FFCB8A','#E08A2E']};
   var DCD_C={kcal:'#FF9F5A',glu:'#6FAEF0',prot:'#4CC88A',lip:'#E89A4A'};
   var DCD_PG={wrap:function(){ return document.querySelector('#inBody .dcd-chart'); },go:function(d){ if(d>0&&periodData().end>=today()) return false; page(d); return true; },peek:dcdPeek};
@@ -463,8 +371,7 @@ var INTAKE=(function(){
   }
   function dshort(s){ return new Date(s+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'}); }
   function topBar(){
-    if(dac()) return DACD.top('Nutrition',{close:'INTAKE.close()',plus:"INTAKE.manual(null,'add')",plusLbl:'Ajouter un repas pas noté'});
-    return '<div class="bl-top"><button type="button" class="bl-ib bl-ib--fill" onclick="INTAKE.close()" aria-label="Fermer">✕</button><div style="min-width:0"><h1 class="bl-top__t">🍽️ Nutrition</h1></div><span></span></div>';
+    return DACD.top('Nutrition',{close:'INTAKE.close()',plus:"INTAKE.manual(null,'add')",plusLbl:'Ajouter un repas pas noté'});
   }
   function render(fresh){
     syncGoals();
@@ -473,15 +380,10 @@ var INTAKE=(function(){
     if(!Object.keys(cache.days).length){
       h+='<section class="bl-sec"><div class="bl-empty"><span class="bl-empty__t">Rien reçu de Yazio</span><span>Touche ↻ en haut du Bilan.</span></div></section>';
     } else {
-      if(dac()){ // DA Courant (16/12) : gabarit des détails du Bilan ; page déjà là → on n'anime que la différence
+      // DA Courant (16/12) : gabarit des détails du Bilan ; page déjà là → on n'anime que la différence
         var hist=body.querySelector('.in-history.dcd-h'); if(hist&&!fresh){ DACD.swap(hist,dcdHistory()); bindSwipe(); return; }
         h+='<section class="in-history dcd-h">'+dcdHistory()+'</section>';
         body.className='bl-page dcd-page'+(fresh?' bl-screen-in':''); body.innerHTML=h; bindSwipe(); return;
-      }
-      h+='<section class="bl-sec in-history">'+historyHtml()+'</section>'+fifteenHtml();
-      if(_status==='err') h+='<div class="bl-sec" style="padding-top:0"><div class="bl-errbar">La synchro Yazio a échoué · réessaie avec ↻ sur le Bilan</div></div>';
-      h+='<hr class="bl-hr"><button type="button" class="bl-link" onclick="INTAKE.manual()"><span aria-hidden="true" style="font-size:18px">✏️</span><span>Saisir une journée à la main</span><span class="bl-mut" aria-hidden="true">›</span></button>';
-      h+='<hr class="bl-hr"><button type="button" class="bl-link" onclick="INTAKE.close();nutriAOpen()"><span aria-hidden="true" style="font-size:18px">🍳</span><span>Cuisine · plats de la semaine</span><span class="bl-mut" aria-hidden="true">›</span></button>';
     }
     body.className='bl-page'+(fresh?' bl-screen-in':'');
     body.innerHTML=h;
@@ -489,18 +391,10 @@ var INTAKE=(function(){
   }
   function updateHistory(){
     var el=document.querySelector('#inBody .in-history'); if(!el) return render();
-    if(dac()) DACD.swap(el,dcdHistory()); else el.innerHTML=historyHtml(); bindSwipe();
+    DACD.swap(el,dcdHistory()); bindSwipe();
   }
   function bindSwipe(){
-    if(dac()) return DACD.pager(DCD_PG);
-    var wrap=document.querySelector('#inBody .in-swipe'); if(!wrap) return;
-    wrap.addEventListener('pointerdown',function(e){ IN.touchX=e.clientX; IN.touchY=e.clientY; });
-    wrap.addEventListener('pointerup',function(e){
-      if(IN.touchX==null) return;
-      var dx=e.clientX-IN.touchX, dy=e.clientY-IN.touchY; IN.touchX=null; IN.touchY=null;
-      if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.3) page(dx<0?1:-1);
-    });
-    wrap.addEventListener('pointercancel',function(){ IN.touchX=null; IN.touchY=null; });
+    return DACD.pager(DCD_PG);
   }
   function page(dir){
     if(dir>0&&periodData().end>=today()) return;
@@ -511,7 +405,7 @@ var INTAKE=(function(){
   }
   function setMode(m){
     if(['week','month','year'].indexOf(m)<0) return;
-    if(dac()&&IN.selected!=null&&IN.mode!=='year'){ var sp=periodData().pts[IN.selected]; if(sp) IN.anchor=sp.start; } // Courant : la période garde le jour choisi
+    if(IN.selected!=null&&IN.mode!=='year'){ var sp=periodData().pts[IN.selected]; if(sp) IN.anchor=sp.start; } // Courant : la période garde le jour choisi
     IN.mode=m; IN.selected=null; updateHistory();
   }
   function setMetric(k,scroll){
@@ -554,5 +448,5 @@ var INTAKE=(function(){
   return {capOf:capOf,capVal:capVal,PROT_CAP_GKG:PROT_CAP_GKG,init:init,ready:function(){ return _status==='ok'; },syncAt:function(){ return cache.syncAt||0; },seenAt:function(d){ return (cache.days[d]||{})._u||0; },complete:complete,renderCard:renderCard,open:open,close:close,refresh:refresh,pull:pull,day:day,val:val,avg:avg,last7:last7,last15:last15,NUT:NUT,goalAt:goalAt,zoned:zoned,syncGoals:syncGoals,
     dayCardHtml:dayCardHtml,days:function(){ return cache.days; },
     manual:manualOpen,saveManual:saveManual,_manSet:manualSet,_manMode:manualMode,_manDate:manualDate,_manSave:manualSave,_manClear:manualClear,_manClose:manualClose,
-    _metric:setMetric,_mode:setMode,_select:select,_page:function(d){ if(dac()) DACD.turn(DCD_PG,d); else page(d); }};
+    _metric:setMetric,_mode:setMode,_select:select,_page:function(d){ DACD.turn(DCD_PG,d); }};
 })();

@@ -56,7 +56,6 @@
 .bl-trk--xl{height:10px;border-radius:5px}
 .bl-trk>i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:var(--x-grad-prog);transition:width .35s cubic-bezier(.2,.8,.2,1)}
 .bl-trk>i.is-done{background:var(--acc)}
-.bl-trk>i.is-kcal{background:var(--x-grad-kbar)}
 .bl-trk>i.is-warn{background:var(--yellow)}
 .bl-trk>i.is-neutral{background:var(--bl-bar)}
 .bl-seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2px;padding:3px;border-radius:12px;background:var(--bl-track)}
@@ -70,11 +69,6 @@
 .bl-head{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px 4px var(--bl-g)}
 .bl-logo{font:italic 900 22px/1 'Saira',sans-serif;letter-spacing:-.01em;color:var(--txt)}
 .bl-logo b{background:var(--x-grad-hero);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
-.bl-alerts{margin:6px var(--bl-g) 0;border-radius:16px;background:var(--x-alert-bg);border:1px solid var(--x-alert-b);overflow:hidden}
-.bl-alert{display:grid;grid-template-columns:28px minmax(0,1fr) auto 14px;align-items:center;gap:10px;min-height:54px;padding:0 14px;color:var(--txt);text-decoration:none;font-size:14px;font-weight:800}
-.bl-alert+.bl-alert{border-top:1px solid var(--bl-line)}
-.bl-alert__t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bl-alert:active{background:var(--bl-press)}
 
 /* ---------- 4. Situation ---------- */
 .bl-sit{padding:16px var(--bl-g) 20px}
@@ -185,32 +179,15 @@
 .bl-sec__link{display:inline-flex;align-items:center;min-height:44px;font-size:12px;font-weight:800;color:var(--mut);text-decoration:none;padding:0 8px;white-space:nowrap}
 
 /* ---------- 7. Nutrition (Bilan) ---------- */
-.bl-kcal{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:22px}
-.bl-kcal__v{font-size:36px}
 .bl-macros{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:22px}
 .bl-macro{min-width:0}
 .bl-macro__n{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800}
 .bl-macro__v{font-size:23px;margin-top:8px}
 .bl-macro .bl-trk{margin-top:10px}
-.bl-macro__t{font-size:11px;font-weight:800;margin-top:7px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bl-empty{padding:18px 0 4px;display:flex;flex-direction:column;align-items:flex-start;gap:12px;font-size:14px;font-weight:700;color:var(--mut)}
 .bl-empty__t{color:var(--txt);font-weight:800}
 
 /* ---------- 8. Pas | Sommeil ---------- */
-.bl-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:20px var(--bl-g)}
-.bl-duo>div{min-width:0}
-.bl-duo>div:first-child{padding-right:16px}
-.bl-duo>div+div{padding-left:16px;border-left:1px solid var(--bl-line)}
-.bl-big{font-size:31px;margin-top:8px}
-.bl-kv{font-size:12px;font-weight:700;color:var(--mut);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bl-kv b{color:var(--txt);font-weight:800}
-.bl-mini{display:flex;align-items:flex-end;gap:5px;height:52px;margin-top:14px}
-.bl-mini>span{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}
-.bl-mini>span>i{display:block;width:100%;border-radius:4px 4px 2px 2px}
-.bl-mini>span>em{font-style:normal;font-size:10px;font-weight:800;color:var(--mut)}
-.bl-mini>span.is-today>em{color:var(--txt)}
-.bl-edit{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-top:8px;padding:0 4px 0 12px;border-radius:12px;background:var(--bl-track);color:var(--txt);text-decoration:none;font-size:12px;font-weight:800;border:0;width:100%;cursor:pointer;font-family:inherit}
-.bl-edit--cta{background:var(--x-grad-fill);color:var(--x-on-grad);justify-content:center}
 
 /* ---------- 9. Poids (Bilan + espace Poids) ---------- */
 .bl-read{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;font-size:13px;font-weight:700}
@@ -219,12 +196,8 @@
 .bl-chart--lg{height:220px;margin-left:30px}
 .bl-chart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .bl-chart__band{fill:var(--bl-band)}
-.bl-chart__area{fill:url(#bl-area)}
 .bl-chart__line{fill:none;stroke:var(--acc);stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .bl-chart__target{stroke:var(--bl-target);stroke-width:1.5;stroke-dasharray:5 5;vector-effect:non-scaling-stroke}
-.bl-chart__dot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:4px;background:var(--acc);box-shadow:0 0 0 2px var(--bg);pointer-events:none}
-.bl-chart__dot--last{width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:6px;box-shadow:0 0 0 2.5px var(--bg),0 0 10px var(--acc)}
-.bl-chart__trend{fill:none;stroke:var(--txt);stroke-width:1.75;stroke-dasharray:4 4;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.7}
 .bl-leg__line{background:var(--acc);height:3px!important}
 .bl-leg__trend{height:0!important;border-top:2px dashed var(--txt);opacity:.7;border-radius:0!important}
 .bl-chart__ring{position:absolute;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:8px;border:2px solid var(--txt);background:var(--bg);pointer-events:none}
@@ -235,30 +208,20 @@
 .bl-chart__yl{position:absolute;left:-30px;font-size:10px;font-weight:700;color:var(--mut);transform:translateY(-50%);pointer-events:none}
 .bl-ax{display:flex;justify-content:space-between;font-size:10px;font-weight:700;color:var(--mut);margin-top:8px}
 .bl-ax--lg{margin-left:30px;margin-top:10px}
-.bl-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}
 .bl-leg{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:11px;font-weight:700;color:var(--mut)}
 .bl-leg i{display:inline-block;width:14px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
 
 /* ---------- 10. Notes de la saison ---------- */
-.bl-nrow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;min-height:58px;color:var(--txt);text-decoration:none;border-bottom:1px solid var(--bl-line)}
-.bl-nrow:active{background:var(--bl-press)}
-.bl-nrow__n{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bl-nrow__s{font-size:11px;font-weight:700;color:var(--mut);margin-top:2px}
-.bl-nrow__v{font-size:22px;display:flex;align-items:center;gap:8px}
 .bl-more{appearance:none;border:0;background:transparent;padding:0;display:flex;align-items:center;width:100%;min-height:48px;font:800 12px 'Manrope',sans-serif;color:var(--mut);cursor:pointer}
 
 /* ---------- 11. Melati (repliable) ---------- */
-.bl-fold{appearance:none;border:0;background:transparent;width:100%;min-height:56px;padding:0 var(--bl-g);display:grid;grid-template-columns:30px minmax(0,1fr) 24px;align-items:center;gap:10px;color:var(--txt);font:italic 900 17px 'Saira',sans-serif;text-align:left;cursor:pointer}
 .bl-fold__i{font:800 14px 'Manrope',sans-serif;font-style:normal;color:var(--mut);transition:transform .2s ease-out}
-.bl-fold[aria-expanded="true"] .bl-fold__i{transform:rotate(90deg)}
 .bl-mel{padding:0 var(--bl-g) 22px}
 .bl-mel__strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
 .bl-mel__strip span{height:40px;border-radius:10px;background:var(--bl-track);display:grid;place-items:center;font-size:10px;font-weight:800;color:var(--mut)}
 .bl-mel__strip span.is-legs{background:var(--x-legs-45);color:var(--txt)}
 .bl-mel__strip span.is-push{background:var(--x-push-45);color:var(--txt)}
 .bl-mel__form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.bl-input{width:100%;height:48px;border-radius:14px;border:1px solid var(--bl-line);background:var(--bl-track);color:var(--txt);font:600 14px 'Manrope',sans-serif;padding:0 14px}
-.bl-input:focus{outline:2px solid var(--acc2);outline-offset:1px}
 
 /* ---------- 12. Écrans plein écran (Poids, Nutrition, Pas, Sommeil, Note) ---------- */
 .bl-top{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;background:var(--bl-top);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);border-bottom:1px solid var(--bl-line)}
@@ -304,10 +267,6 @@
 .bl-chips::-webkit-scrollbar{display:none}
 .bl-chip{appearance:none;flex:none;height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--bl-line);background:transparent;color:var(--txt);font:700 12px 'Manrope',sans-serif;display:flex;align-items:center;gap:7px;cursor:pointer;white-space:nowrap}
 .bl-chip[aria-selected="true"]{background:var(--x-grad-fill);border-color:transparent;color:var(--x-on-grad)}
-.bl-nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center;margin-top:12px;text-align:center;font-size:13px;font-weight:800}
-.bl-detail{padding:18px 0 4px}
-.bl-detail__row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:8px}
-.bl-detail__v{font-size:40px}
 .bl-rep{display:flex;gap:2px;height:30px;border-radius:9px;overflow:hidden;margin-top:14px}
 .bl-rep span{display:flex;align-items:center;padding-left:8px;min-width:0;font-size:11px;font-weight:800;color:var(--bl-rep-on);white-space:nowrap;overflow:hidden}
 .bl-rep__g{background:var(--bl-rep-glu)}
@@ -315,17 +274,6 @@
 .bl-rep__l{background:var(--bl-rep-lip)}
 .bl-repl{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:12px;font-weight:700}
 .bl-repl b{font-weight:900}
-.bl-bars{position:relative;display:flex;align-items:flex-end;gap:0;height:170px;margin-top:22px}
-.bl-bars__b{appearance:none;flex:1;min-width:0;height:100%;display:flex;align-items:flex-end;justify-content:center;background:transparent;border:0;padding:0;cursor:pointer;border-radius:7px;-webkit-tap-highlight-color:transparent}
-.bl-bars__b i{display:block;width:calc(100% - 4px);border-radius:6px 6px 2px 2px}
-.bl-bars__b.is-na i{height:30% !important;background:transparent !important;border:1.5px dashed var(--bl-line)}
-.bl-bars__b[aria-pressed="true"]{outline:2px solid var(--txt);outline-offset:2px}
-.bl-bars__goal{position:absolute;left:0;right:0;border-top:2px dashed var(--mut);pointer-events:none}
-.bl-bars__gl{position:absolute;right:0;transform:translateY(-130%);font-size:10px;font-weight:800;color:var(--mut);pointer-events:none}
-.bl-bars__x{display:flex;gap:0;margin-top:8px}
-.bl-bars__x span{flex:1;min-width:0;text-align:center;font-size:10px;font-weight:800;color:var(--mut)}
-.bl-bars__x span.is-on{color:var(--txt)}
-.bl-link{display:grid;grid-template-columns:28px minmax(0,1fr) 16px;align-items:center;gap:10px;min-height:56px;padding:0 var(--bl-g);color:var(--txt);text-decoration:none;font-size:14px;font-weight:800}
 
 /* Pas / Sommeil (pleine page) */
 .bl-vbars{position:relative;display:flex;align-items:flex-end;gap:0;height:200px;margin-top:30px}
@@ -340,20 +288,6 @@
 .bl-tiers i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 
 /* Note /20 */
-.bl-score{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px}
-.bl-score__v{font-size:86px}
-.bl-scale{display:grid;grid-template-columns:8fr 4fr 2fr 4fr 2fr;gap:3px;height:8px;margin-top:22px}
-.bl-scale i{border-radius:4px}
-.bl-scale__l{display:grid;grid-template-columns:8fr 4fr 2fr 4fr 2fr;gap:3px;margin-top:6px;font-size:10px;font-weight:800;color:var(--mut)}
-.bl-pil{padding:18px 0}
-.bl-pil+.bl-pil{border-top:1px solid var(--bl-line)}
-.bl-pil__h{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
-.bl-pil__n{font:italic 900 17px 'Saira',sans-serif}
-.bl-crit{display:grid;grid-template-columns:minmax(0,1fr) auto 56px;gap:10px;align-items:baseline;margin-top:10px;font-size:12px;font-weight:700}
-.bl-crit__p{text-align:right;font-weight:900;font-variant-numeric:tabular-nums}
-.bl-malus{margin-top:14px;border-radius:14px;background:var(--bl-malus-bg);border:1px solid var(--bl-line)}
-.bl-malus__r{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;min-height:52px;padding:0 14px;font-size:13px;font-weight:800}
-.bl-malus__r+.bl-malus__r{border-top:1px solid var(--bl-line)}
 
 /* ---------- 13. Feuilles du bas (pesée, mensurations, nuit) ---------- */
 .bl-scrim{position:fixed;inset:0;z-index:50;background:var(--x-scrim);animation:bl-fade .2s ease-out 1 forwards}
@@ -385,23 +319,15 @@
 
 /* ---------- 16. Mode clair ----------
    Tout passe par les jetons (tokens.css + tokens_bl.css). Seules les ombres changent ici. */
-@media (prefers-color-scheme: light){
-  .bl-sheet{box-shadow:0 -10px 40px rgba(16,40,70,.14)}
-  .bl-seg button[aria-selected="true"]{box-shadow:0 1px 4px rgba(16,40,70,.14)}
-}
 
 /* ---------- 17. Petits écrans (≤ 360 px) ---------- */
 @media (max-width: 370px){
   .bl-hero__v{font-size:41px}
-  .bl-big{font-size:27px}
-  .bl-kcal__v{font-size:32px}
   .bl-macros{gap:12px}
   .bl-macro__v{font-size:21px}
   .bl-stats__v{font-size:20px}
-  .bl-score__v{font-size:76px}
 }
 /* Saisons (04/11) : séparateur « Saison 1 · Prise de masse » dans Toutes les semaines */
-.bl-nsep{padding:18px 0 6px;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
 
 /* ── Feuille Créatine v3 (29/11, Adrien) : batterie qui se charge, courbe zoomée 80-100 %, jours en cartes ──
    Animations ONE-SHOT à l'ouverture seulement (règle batterie iOS) ; au re-rendu (− / +) la feuille porte .is-still → aucune. */

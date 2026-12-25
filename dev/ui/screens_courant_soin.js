@@ -1,5 +1,5 @@
 // (16/12) Premium · groupe Soin : skincare matin / soir, Curaspot à acheter puis démarré, taie, et les feuilles d'étapes
-const DA = "localStorage.setItem('massup_da','courant');applyDA();DB.profile=DB.profile||{};DB.profile.suppl={colla:'2026-12-14'};";
+const DA = "DB.profile=DB.profile||{};DB.profile.suppl={colla:'2026-12-14'};";
 // N(n, m) : gels démarrés il y a n jours, tous les soirs et matins cochés depuis ; m = 1 : soir et matin du jour cochés aussi
 const N = (n, m) => "(function(){var t=todayStr(),p=rankAddDays(t,-" + n + ");Object.assign(DB.profile.suppl,{gels:p,gelsD:1,hydra:p,spf:p});for(var i=0;i<" + (n + (m ? 1 : 0)) + ";i++){var e=ensureNutriDay(rankAddDays(p,i));e.skinS=e.skinM=true;}})();";
 const OPEN = "BILAN._state.obj=true;BILAN.render();";

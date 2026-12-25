@@ -321,7 +321,7 @@ var WK=(function(){
 // DA « COURANT » · BILAN DE LA SEMAINE ET DU MOIS (16/12/2026) — WRC, préfixe wrc- (courant-semaine.css)
 // Adrien : « quand je mets revoir le bilan de la semaine, c'est catastrophique […] tout est ancienne DA […] à revoir ».
 // AFFICHAGE SEULEMENT : mêmes données (wrAnalyze, mrAnalyze, WK, bilanNoteWeek) et mêmes actions (wrGoto, wrSubmit,
-// wrSetCount, creaAddPrise…) que la version actuelle. wrRender / mrRender n'entrent ici que si <html> porte da-courant.
+// wrSetCount, creaAddPrise…) que la version actuelle. Appelé par wrRender / mrRender (app-7).
 // Une étape = une couleur, un titre, un chiffre fort, puis des cartes. Briques reprises de DACD (steps.js).
 // ═══════════════════════════════════════════════════════════════════════════════════════════
 var WRC=(function(){

@@ -11,7 +11,7 @@ function setup(now) {
   const card = { innerHTML: "" };
   const parent = { insertBefore(element) { element.parentNode = this; } };
   const host = { parentNode: parent, nextSibling: null };
-  const body = { innerHTML: "" };
+  const body = { innerHTML: "", querySelector() { return null; } };
   const overlay = {
     classList: {
       open: false,
@@ -21,7 +21,7 @@ function setup(now) {
     }
   };
   const document = {
-    body: { style: {} },
+    body: { style: {} }, addEventListener() {}, querySelector() { return null; },
     createElement() { return { id: "", innerHTML: "" }; },
     getElementById(id) {
       if (id === "stCard") return null;
@@ -36,8 +36,10 @@ function setup(now) {
     constructor(...args) { super(...(args.length ? args : [now])); }
     static now() { return new Date(now).getTime(); }
   } : Date;
-  const sandbox = { Date: FixedDate, Math, Promise, document };
-  vm.runInNewContext(fs.readFileSync("sleep.js", "utf8"), sandbox);
+  const sandbox = { Date: FixedDate, Math, Promise, document, performance, requestAnimationFrame() {} };
+  vm.createContext(sandbox);
+  vm.runInContext(fs.readFileSync("steps.js", "utf8"), sandbox); // DACD : gabarit des pages de détail
+  vm.runInContext(fs.readFileSync("sleep.js", "utf8"), sandbox);
   let saves = 0;
   sandbox.SLEEP.init({ db: () => db, save() { saves++; }, toast() {} });
   return { db, values, card, body, overlay, document, SLEEP: sandbox.SLEEP, saves: () => saves };
@@ -83,7 +85,7 @@ test("home card requires explicit manual save and labels the full night range", 
   assert.match(ctx.card.innerHTML, /7 h 30/);
 });
 
-test("full-screen editing saves to the selected night and cancel discards changes", () => {
+test("full-screen page shows the selected night and saving writes only that night", () => {
   // date figée : la nuit du 20/09 doit rester dans la fenêtre « 30 nuits »
   const ctx = setup("2026-10-01T12:07:00");
   const selected = "2026-09-20";
@@ -93,22 +95,16 @@ test("full-screen editing saves to the selected night and cancel discards change
   ctx.SLEEP._select(selected);
 
   assert.match(ctx.body.innerHTML, /Nuit du .+ au .+/);
-  assert.match(ctx.body.innerHTML, /Nuit du dimanche 20 septembre au lundi 21 septembre/);
-  assert.match(ctx.body.innerHTML, /Modifier une nuit/);
-  assert.match(ctx.body.innerHTML, /Couch&#xE9;/);
-  assert.match(ctx.body.innerHTML, /estimation, pas une mesure/);
-  ctx.values["slp-edit-bed"] = { value: "23:00" };
-  ctx.values["slp-edit-wake"] = { value: "07:00" };
-  ctx.SLEEP._cancelEdit();
-  assert.equal(ctx.db.sleepLog[selected].bed, "22:30");
+  assert.match(ctx.body.innerHTML, /22:30|22 h 30/);
+  assert.match(ctx.body.innerHTML, /30 nuits/);
+  assert.equal(ctx.saves(), 0);
 
-  ctx.values["slp-edit-bed"] = { value: "23:15" };
-  ctx.values["slp-edit-wake"] = { value: "07:15" };
-  ctx.SLEEP._saveSelected();
+  assert.equal(ctx.SLEEP._save(selected, "25:00", "07:15"), false);
+  assert.equal(ctx.db.sleepLog[selected].bed, "22:30");
+  assert.equal(ctx.SLEEP._save(selected, "23:15", "07:15"), true);
   assert.deepEqual({ ...ctx.db.sleepLog[selected] }, { bed: "23:15", wake: "07:15" });
   assert.equal(ctx.db.sleepLog[ctx.SLEEP._night()], undefined);
   assert.equal(ctx.saves(), 1);
-  assert.match(ctx.body.innerHTML, /30 nuits|7 dernières nuits/);
 });
 
 test("sleep summary only averages complete nights", () => {

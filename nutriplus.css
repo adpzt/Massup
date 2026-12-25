@@ -99,14 +99,14 @@
   /* 2. Correctifs ciblés */
   /* #nutri (Melati) est volontairement DARK même quand l'iPhone est en clair : cette règle lisait
      var(--txt) (global, qui passe à #12151C en light) → texte sombre sur fond sombre. */
-  #nutri .np-open b{color:var(--ink);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) #nutri .np-open b{color:var(--ink);}
   /* #nutria (Adrien) suit le thème clair : ces règles doivent vivre ICI (nutriplus.css est chargé après
      nutria.css, ses sélecteurs :is(#nutri,#nutria) gagneraient à spécificité égale). */
-  #nutria .np-gt p b{filter:none;color:var(--txt);}
-  #nutria .np-gout{background:linear-gradient(160deg,rgba(196,98,40,0.08),var(--np-card) 60%);border-color:rgba(196,98,40,0.25);}
-  #nutria .np-del{border-color:rgba(194,43,64,0.4);}
-  #nutria .np-del.arm{background:rgba(194,43,64,0.10);}
-  #nutria .np-meal.rest .np-mn,#nutria .np-meal.rest small,#nutria .np-meal.off .np-mn{opacity:1;}
-  #nutria .np-day .slot-h h4 small{opacity:.9;}
-  #nutria{--np-ok:var(--acc);--np-warn:var(--red);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) #nutria .np-gt p b{filter:none;color:var(--txt);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) #nutria .np-gout{background:linear-gradient(160deg,rgba(196,98,40,0.08),var(--np-card) 60%);border-color:rgba(196,98,40,0.25);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) #nutria .np-del{border-color:rgba(194,43,64,0.4);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) #nutria .np-del.arm{background:rgba(194,43,64,0.10);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) #nutria .np-meal.rest .np-mn,:where(html:not(.da-courant)) :where(html:not(.da-courant)) #nutria .np-meal.rest small,:where(html:not(.da-courant)) :where(html:not(.da-courant)) #nutria .np-meal.off .np-mn{opacity:1;}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) #nutria .np-day .slot-h h4 small{opacity:.9;}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) #nutria{--np-ok:var(--acc);--np-warn:var(--red);}
 }

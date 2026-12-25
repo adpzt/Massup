@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" class="da-courant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="bilan.css">
 <link rel="stylesheet" href="da.css">
 <link rel="stylesheet" href="semaine.css">
-<!-- DA « Courant » (16/12/2026) : tout est sous html.da-courant, posé ici avant le rendu (Réglages › Design) -->
+<!-- Design Premium (« courant » dans le code) : seul design depuis le 25/12/2026, sombre seulement, html.da-courant en dur -->
 <link rel="stylesheet" href="courant.css">
 <link rel="stylesheet" href="courant-bilan.css">
 <link rel="stylesheet" href="courant-seances.css">
@@ -35,7 +35,6 @@
 <link rel="stylesheet" href="courant-cardio.css">
 <link rel="stylesheet" href="wrapped.css">
 <link rel="stylesheet" href="cap.css">
-<script>/* Courant = sombre seulement : en mode clair, l'app garde la DA actuelle */function applyDA(){try{document.documentElement.classList.toggle('da-courant',localStorage.getItem('massup_da')==='courant'&&matchMedia('(prefers-color-scheme: dark)').matches);}catch(e){}}applyDA();try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',function(){applyDA();try{BILAN.render()}catch(e){}});}catch(e){}</script>
 <!-- Version ORDINATEUR : appliquée uniquement ≥ 1000 px de large — jamais sur iPhone (desktop.css) -->
 <link rel="stylesheet" href="desktop.css" media="(min-width: 1000px)">
 </head>
@@ -76,7 +75,7 @@
     <div class="hdr-acts">
       <!-- Un seul ↻ dans toute l'app, sur le Bilan (raccourci iOS : pas + nutrition + pesée). Recettes : en bas de la page Nutrition (02/11) -->
       <button class="hdr-ib" id="hdrRefresh" onclick="BILAN.refresh()" aria-label="Actualiser pas, nutrition et pes&#xE9;e">&#x21BB;</button>
-      <button class="hdr-ib dac-only" id="hdrSettings" onclick="openSettings()" aria-label="R&#xE9;glages"><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.5-2-3.4-2.3 1a7.6 7.6 0 0 0-2.6-1.5L14.1 2.6h-4.2l-.4 2.5a7.6 7.6 0 0 0-2.6 1.5l-2.3-1-2 3.4 2 1.5a7.7 7.7 0 0 0 0 3l-2 1.5 2 3.4 2.3-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4.2l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.3 1 2-3.4Z"/></svg></button>
+      <button class="hdr-ib" id="hdrSettings" onclick="openSettings()" aria-label="R&#xE9;glages"><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.5-2-3.4-2.3 1a7.6 7.6 0 0 0-2.6-1.5L14.1 2.6h-4.2l-.4 2.5a7.6 7.6 0 0 0-2.6 1.5l-2.3-1-2 3.4 2 1.5a7.7 7.7 0 0 0 0 3l-2 1.5 2 3.4 2.3-1a7.6 7.6 0 0 0 2.6 1.5l.4 2.5h4.2l.4-2.5a7.6 7.6 0 0 0 2.6-1.5l2.3 1 2-3.4Z"/></svg></button>
     </div>
   </header>
 
@@ -97,9 +96,9 @@
   <!-- ═══ VIEW: PROGRESSION ═══ -->
   <div class="view" id="view-progression">
     <div class="slbl">Calendrier</div>
-    <h1 class="dac-only dac-h1 pg-h1">Progrès</h1>
+    <h1 class="dac-h1 pg-h1">Progrès</h1>
     <div class="chart-section" style="margin-bottom:1.5rem;">
-      <div class="dac-only dac-hcard"><span class="dac-sec-i" style="--c:#9B8CFF"><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><h3>Calendrier</h3></div>
+      <div class="dac-hcard"><span class="dac-sec-i" style="--c:#9B8CFF"><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><h3>Calendrier</h3></div>
       <div class="cal-nav">
         <button class="cal-nav-btn" onclick="calPrev()">‹</button>
         <div class="cal-month" id="calMonth"></div>
@@ -141,10 +140,10 @@
     <div class="chart-section" id="muscleVolume" style="margin-bottom:1.5rem;padding:.9rem 1rem;"></div>
     <div class="slbl">Évolution des poids</div>
     <div class="chart-section" style="margin-bottom:1.5rem;">
-      <div class="dac-only dac-hcard"><span class="dac-sec-i" style="--c:var(--pull)"><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><h3>Évolution des poids</h3></div>
+      <div class="dac-hcard"><span class="dac-sec-i" style="--c:var(--pull)"><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><h3>Évolution des poids</h3></div>
       <input class="chart-search" id="chartSearch" placeholder="&#x1F50D; Chercher un exercice..." oninput="filterChartSelect(this.value)"/>
       <select class="chart-select" id="chartSelect" onchange="renderWeightChart()"></select>
-      <div id="dacWeightBox" class="dac-only"></div>
+      <div id="dacWeightBox"></div>
       <div id="weightStats" class="weight-stats-row" style="display:none;"></div>
       <div class="chart-expand-row"><button class="chart-expand-btn" onclick="openFullscreenChart()" title="Plein écran">&#x26F6; Agrandir</button></div>
       <div class="chart-wrap"><canvas id="weightChart"></canvas></div>
@@ -199,34 +198,27 @@
 
 </div>
 
-<!-- SETTINGS MODAL — .set-g / .set-c : groupes du design Premium (display:contents en Graphite, mise en page dans courant-progres.css) -->
+<!-- SETTINGS MODAL — .set-g / .set-c : groupes du design Premium (mise en page dans courant-progres.css) -->
 <div class="modal-overlay" id="settingsModal">
   <div class="modal" oninput="if(event.target.id&&/^settings/.test(event.target.id))setDirty()">
-    <div class="modal-title daa-only">Profil <button class="modal-close" onclick="closeSettings()">✕</button></div>
-    <div class="dac-only set-bar"><button type="button" class="set-x" onclick="closeSettings()" aria-label="Fermer"><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Réglages</b><button type="button" class="set-save" id="setSave" onclick="saveSettings()" disabled>Enregistrer</button></div>
-    <section class="set-g"><h3 class="dac-only">Design</h3><div class="set-c">
-    <div class="form-row set-bare">
-      <label class="form-lbl daa-only">Design</label>
-      <div class="da-pick" id="settingsDA"><button type="button" data-da="actuel" onclick="setDA('actuel')">Graphite</button><button type="button" data-da="courant" onclick="setDA('courant')">Premium</button></div>
-    </div>
-    </div></section>
-    <section class="set-g"><h3 class="dac-only">Profil</h3><div class="set-c">
+    <div class="set-bar"><button type="button" class="set-x" onclick="closeSettings()" aria-label="Fermer"><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Réglages</b><button type="button" class="set-save" id="setSave" onclick="saveSettings()" disabled>Enregistrer</button></div>
+    <section class="set-g"><h3>Profil</h3><div class="set-c">
     <div class="form-row">
       <label class="form-lbl" for="settingsName">Prénom</label>
       <input class="form-input" type="text" id="settingsName" placeholder="Ton prénom"/>
     </div>
     <div class="form-row">
-      <label class="form-lbl" for="settingsHeight">Taille<span class="daa-only"> (cm)</span></label>
-      <input class="form-input" type="number" id="settingsHeight" placeholder="172" min="100" max="250" inputmode="numeric"/><span class="dac-only set-u">cm</span>
+      <label class="form-lbl" for="settingsHeight">Taille</label>
+      <input class="form-input" type="number" id="settingsHeight" placeholder="172" min="100" max="250" inputmode="numeric"/><span class="set-u">cm</span>
     </div>
     <div class="form-row">
       <label class="form-lbl" for="settingsAge">Âge</label>
-      <input class="form-input" type="number" id="settingsAge" placeholder="21" min="10" max="99" inputmode="numeric"/><span class="dac-only set-u">ans</span>
+      <input class="form-input" type="number" id="settingsAge" placeholder="21" min="10" max="99" inputmode="numeric"/><span class="set-u">ans</span>
     </div>
     </div></section>
-    <section class="set-g"><h3 class="dac-only">Objectif</h3><div class="set-c">
+    <section class="set-g"><h3>Objectif</h3><div class="set-c">
     <div class="form-row set-selr">
-      <label class="form-lbl" for="settingsGoal"><span class="daa-only">Objectif</span><span class="dac-only">But</span></label>
+      <label class="form-lbl" for="settingsGoal">But</label>
       <select class="form-input" id="settingsGoal">
         <option value="masse">Prise de masse</option>
         <option value="force">Force</option>
@@ -235,46 +227,43 @@
       </select>
     </div>
     <div class="form-row">
-      <label class="form-lbl"><span class="daa-only">Séances / semaine (objectif)</span><span class="dac-only">Séances par semaine</span></label>
-      <select class="form-input daa-only" id="settingsWeekGoal">
+      <label class="form-lbl">Séances par semaine</label>
+      <select class="form-input" id="settingsWeekGoal" style="display:none">
         <option value="2">2 / semaine</option>
         <option value="3">3 / semaine (période récup / blessure)</option>
         <option value="4">4 / semaine</option>
         <option value="5">5 / semaine</option>
       </select>
-      <div class="dac-only dac-seg" id="setWeekGoal"></div>
+      <div class="dac-seg" id="setWeekGoal"></div>
     </div>
     </div></section>
     <!-- (26/11) Réservoir de créatine : point de départ donné par le coach (réserve en % au début du jour choisi) -->
-    <section class="set-g"><h3 class="dac-only">Créatine</h3><div class="set-c">
+    <section class="set-g"><h3>Créatine</h3><div class="set-c">
     <div class="form-row set-crow">
-      <label class="form-lbl" for="settingsCreaPct"><span class="daa-only">Réserve de créatine au départ <span style="color:var(--mut);font-weight:600;">(% des 35 g, vide = estimation)</span></span><span class="dac-only">Réserve au départ</span></label>
+      <label class="form-lbl" for="settingsCreaPct">Réserve au départ</label>
       <div class="set-crea" style="display:flex;gap:.5rem;">
-        <input class="form-input" style="flex:1;min-width:0;" type="number" id="settingsCreaPct" placeholder="ex. 90" min="0" max="100" inputmode="numeric"/><span class="dac-only set-u">%</span><span class="dac-only set-le">Mesurée le</span>
+        <input class="form-input" style="flex:1;min-width:0;" type="number" id="settingsCreaPct" placeholder="ex. 90" min="0" max="100" inputmode="numeric"/><span class="set-u">%</span><span class="set-le">Mesurée le</span>
         <input class="form-input" style="flex:1.4;min-width:0;" type="date" id="settingsCreaDate" aria-label="Date du point de départ"/>
       </div>
     </div>
     </div></section>
     <!-- (04/11) Saison Sèche : construite d'avance, active le lundi 4 janvier 2027 ; aperçu par appareil, rien n'est gravé -->
-    <section class="set-g"><h3 class="dac-only">Saison</h3><div class="set-c">
+    <section class="set-g"><h3>Saison</h3><div class="set-c">
     <div class="form-row set-bare">
-      <label class="form-lbl daa-only">Saison Sèche <span style="color:var(--mut);font-weight:600;">(dès le lundi 4 janvier)</span></label>
       <div id="settingsSeason"></div>
     </div>
     </div></section>
-    <section class="set-g"><h3 class="dac-only">Rappels</h3><div class="set-c">
+    <section class="set-g"><h3>Rappels</h3><div class="set-c">
     <div class="form-row set-bare" style="margin-top:1.1rem;padding-top:1rem;border-top:1px solid var(--gb);">
-      <label class="form-lbl daa-only">Rappels et notifications</label>
       <div id="reminderSettings"></div>
     </div>
     </div></section>
-    <section class="set-g dac-only"><h3>Gel des jours</h3><div class="set-c" id="setGel"></div></section>
-    <button class="btn-primary daa-only" onclick="saveSettings()">Sauvegarder &#x2713;</button>
+    <section class="set-g"><h3>Gel des jours</h3><div class="set-c" id="setGel"></div></section>
     <!-- (27/08) Compte : le compte a été créé par lien magique → jamais eu de mot de passe.
          Ici on le pose/change depuis une session ouverte (updateUser), sans passer par Supabase. -->
-    <section class="set-g"><h3 class="dac-only">Compte</h3><div class="set-c">
+    <section class="set-g"><h3>Compte</h3><div class="set-c">
     <div class="form-row set-acct" style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--gb);">
-      <label class="form-lbl"><span class="daa-only">Compte </span><span class="dac-only">Connecté </span><span id="acctEmail" style="color:var(--mut);font-weight:600;"></span></label>
+      <label class="form-lbl">Connecté <span id="acctEmail" style="color:var(--mut);font-weight:600;"></span></label>
       <input class="form-input" type="password" id="acctPw" placeholder="Nouveau mot de passe (6 caractères min.)" autocomplete="new-password"/>
       <div id="acctMsg" style="display:none;font-size:.74rem;margin-top:.45rem;"></div>
       <div class="set-acct-b" style="display:flex;gap:.5rem;margin-top:.6rem;">
@@ -283,7 +272,7 @@
       </div>
     </div>
     </div></section>
-    <section class="set-g dac-only"><h3>Données</h3><div class="set-c">
+    <section class="set-g"><h3>Données</h3><div class="set-c">
       <button type="button" class="set-r" onclick="exportCoachCSV()"><span class="set-n">Dossier coach<small>Excel complet</small></span><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       <button type="button" class="set-r" onclick="exportSeancesCSV()"><span class="set-n">Séances<small>CSV</small></span><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
       <button type="button" class="set-r" onclick="exportPoidsCSV()"><span class="set-n">Poids et repères<small>CSV</small></span><svg class="jt-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>

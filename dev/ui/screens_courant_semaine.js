@@ -1,6 +1,6 @@
 // (16/12) DA « Courant » · bilan de la semaine (wr) et bilan du mois (mr), étape par étape.
 // Mêmes ouvertures que les écrans a_wr_* (screens.js), bascule Courant posée avant.
-const DA = "localStorage.setItem('massup_da','courant');applyDA();try{BILAN.render()}catch(e){}";
+const DA = "try{BILAN.render()}catch(e){}";
 const LAST = "rankAddDays(rankMonday(todayStr()),-7)", CUR = 'rankMonday(todayStr())';
 const S = { scroll: '#wrOverlay .as-scroll' };
 const go = i => [DA, `wrOpen(${LAST},true);wrGoto(${i})`];

@@ -1,5 +1,5 @@
 // (16/12) DA « Courant » · zone Progrès (page Progression + jour touché du calendrier). Chargé par screens.js.
-const DA = "localStorage.setItem('massup_da','courant');applyDA();try{BILAN.render()}catch(e){}";
+const DA = "try{BILAN.render()}catch(e){}";
 const PROG = "switchView('progression',document.querySelectorAll('.bni')[2])";
 const D = "function _d(n){var x=new Date();x.setDate(x.getDate()+n);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}";
 // jour avec une séance LiveUp (la plus récente), jour prévu à venir, jour de repos passé

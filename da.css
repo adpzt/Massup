@@ -34,17 +34,12 @@ body:not([data-view="sante"]) .hdr-ib{display:none;}
 #view-sante .bl-page{background:none;padding-bottom:0;min-height:0;}
 
 /* Les composants bl- rendus en <button> (et non en <a> comme la maquette) : remise à zéro */
-button.bl-hero__it,button.bl-sec__head,button.bl-nrow,button.bl-alert,button.bl-link{appearance:none;-webkit-appearance:none;margin:0;border-width:0;background:transparent;
+button.bl-hero__it,button.bl-sec__head{appearance:none;-webkit-appearance:none;margin:0;border-width:0;background:transparent;
   font-family:inherit;color:inherit;text-align:left;width:100%;cursor:pointer;-webkit-tap-highlight-color:transparent;}
 button.bl-hero__it{padding:4px 0;}
 button.bl-hero__it+button.bl-hero__it,.bl-hero__it+button.bl-hero__it,button.bl-hero__it+.bl-hero__it{padding-left:20px;border-left:1px solid var(--bl-line);}
 button.bl-sec__head{padding:0;}
-button.bl-nrow{padding:0;border-bottom:1px solid var(--bl-line);}
-button.bl-alert{padding:0 14px;font-size:15px;font-weight:800;}
-button.bl-alert+button.bl-alert{border-top:1px solid var(--bl-line);}
 button.bl-sec__link{appearance:none;border:0;background:transparent;font-family:inherit;cursor:pointer;}
-.bl-zone-ok{font-size:14px;color:var(--acc);margin-left:6px;}
-.bl-nrow__a{font:800 16px 'Manrope',sans-serif;font-style:normal;}
 .bl-ax--abs{position:relative;display:block;height:14px;}
 .bl-ax--abs span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;}
 .bl-ax--abs span:first-child{transform:translateX(-30%);}
@@ -64,7 +59,6 @@ button.bl-sec__link{appearance:none;border:0;background:transparent;font-family:
 .bl-field:focus-within,.bl-time__v:focus-within{outline:2px solid var(--acc2);outline-offset:2px;}
 .bl-mel .slbl,.bl-mel .pv-refresh{display:none;}
 .bl-mel .pv-card{background:none;border:0;box-shadow:none;padding:0;margin:0;}
-@media (prefers-color-scheme: light){ .bl-field__in{color-scheme:light;} }
 .bl-btn--danger{color:var(--bg);}  /* sombre : texte foncé sur rouge clair · clair : texte blanc sur rouge foncé (≥ 5,6:1) */
 
 /* ══════════ B. Peau des écrans existants ══════════ */
@@ -74,7 +68,6 @@ button.bl-sec__link{appearance:none;border:0;background:transparent;font-family:
 .bni{width:100%;height:100%;justify-content:center;opacity:.5;}
 .bni-ico{font-size:24px;}
 .bni.active::after{content:"";position:absolute;bottom:9px;left:50%;width:18px;height:3px;margin-left:-9px;border-radius:2px;background:var(--x-grad);}
-@media (prefers-color-scheme: light){ .bnav{box-shadow:0 8px 24px rgba(16,40,70,.12);} }
 
 /* Pages Pas et Sommeil (steps.js / sleep.js, MASSUP seulement : .st-overlay-adrien) — grammaire Bilan (HANDOFF §2.3-2.4) :
    en-tête plein écran, sections sans cartes séparées par des filets, chiffre choisi en dégradé, stats sans cartes. */
@@ -101,10 +94,10 @@ button.bl-sec__link{appearance:none;border:0;background:transparent;font-family:
 .st-overlay-adrien .st-chart-nav button:disabled{visibility:hidden;}
 /* Chiffre du jour (ou de la nuit) choisi : héros en dégradé */
 .st-overlay-adrien .st-chart-detail{padding:18px 0 6px;}
-.st-overlay-adrien .st-chart-detail strong,.st-overlay-adrien .slp-hero .slp-v{font:italic 900 65px/1 'Saira',sans-serif;letter-spacing:-.01em;
+.st-overlay-adrien .st-chart-detail strong{font:italic 900 65px/1 'Saira',sans-serif;letter-spacing:-.01em;
   background-image:var(--x-grad-hero);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;}
 .st-overlay-adrien .st-chart-detail>span{font:italic 900 20px 'Saira',sans-serif;color:var(--mut);}
-.st-overlay-adrien .st-chart-detail small,.st-overlay-adrien .slp-hero>span,.st-overlay-adrien .slp-hero>small{font-size:12px;font-weight:700;color:var(--mut);}
+.st-overlay-adrien .st-chart-detail small{font-size:12px;font-weight:700;color:var(--mut);}
 /* Total de la période : ligne simple, sans boîte */
 .st-overlay-adrien .st-period-total{background:none;border:0;border-top:1px solid var(--bl-line);border-bottom:1px solid var(--bl-line);border-radius:0;padding:12px 0;margin:6px 0 10px;}
 .st-overlay-adrien .st-period-total span{font-size:12px;font-weight:700;color:var(--mut);}
@@ -122,9 +115,8 @@ button.bl-sec__link{appearance:none;border:0;background:transparent;font-family:
 .st-overlay-adrien .st-point.selected .st-point-track{box-shadow:none;outline:2px solid var(--txt);outline-offset:2px;}
 .st-overlay-adrien .st-point.selected .st-point-label,.st-overlay-adrien .st-point.selected .st-point-val{color:var(--txt);}
 .st-overlay-adrien .st-point-label{font-size:10px;color:var(--mut);}
-.st-overlay-adrien .st-chart-foot,.st-overlay-adrien .slp-zone-cap{font-size:11px;font-weight:700;color:var(--mut);}
+.st-overlay-adrien .st-chart-foot{font-size:11px;font-weight:700;color:var(--mut);}
 /* Sommeil : pastille d'état et moyenne */
-.st-overlay-adrien .slp-hero-top{display:flex;align-items:center;flex-wrap:wrap;gap:12px;}
 .st-overlay-adrien .slp-badge{display:inline-flex;align-items:center;height:28px;padding:0 12px;border-radius:14px;background:var(--x-grad-fill);color:var(--x-on-grad);font:800 11px 'Manrope',sans-serif;border:0;}
 .st-overlay-adrien .slp-badge:not(.good){background:transparent;border:1px solid currentColor;color:var(--red);}
 .st-overlay-adrien .slp-gl em{font-size:10px;font-weight:700;color:var(--mut);}
@@ -135,7 +127,6 @@ button.bl-sec__link{appearance:none;border:0;background:transparent;font-family:
 .st-overlay-adrien details.wn-card>summary::after{margin-left:auto;color:var(--mut);}
 .st-overlay-adrien details.wn-card[open]{padding-bottom:20px;}
 .st-overlay-adrien .st-sync-error{margin:16px var(--bl-g);padding:12px 14px;border-radius:14px;background:var(--x-red-10);border:1px solid var(--x-red-50);color:var(--red);font-size:12px;font-weight:800;}
-@media (prefers-color-scheme: light){ .st-overlay-adrien .st-rng button.on{box-shadow:0 1px 4px rgba(16,40,70,.14);} }
 
 /* Toast : feuille sombre / blanche, au-dessus des overlays */
 .toast{background:var(--x-sheet);border:1px solid var(--x-line);box-shadow:var(--x-shadow-card);border-radius:14px;font-size:14px;font-weight:700;z-index:760;}
@@ -159,14 +150,13 @@ button.bl-sec__link{appearance:none;border:0;background:transparent;font-family:
 .palette-sober .sc[data-t=others] .sc-name,.palette-sober .sc[data-t=bonus] .sc-name{color:var(--x-sess-title,var(--maison));}
 .palette-sober .sc[data-t] .sc-sub{color:var(--x-sess-sub,var(--mut));}
 .sc .sc-name{font-size:1.15rem;font-weight:900;}
-@media (prefers-color-scheme: light){ .palette-sober .sc[data-t]{border-color:transparent;box-shadow:var(--x-shadow-card);} }
 
 /* Échelle de note v5 commune à toute l'app (note20Cls : n-red < 8 · n-orange 8-11,5 · n-green 12-13,5 · n-blue 14-17,5 · n-gold ≥ 18) */
-.n-red,.bn-hero-note.n-red .bn-hero-v,.wr-note20.n-red .wr-note20-v,.hc-pts-v.n-red,.wr-hero-num.n-red .wr-hero-v,.wr-se-note.n-red{color:var(--x-note-1);}
-.n-orange,.bn-hero-note.n-orange .bn-hero-v,.wr-note20.n-orange .wr-note20-v,.hc-pts-v.n-orange,.wr-hero-num.n-orange .wr-hero-v,.wr-se-note.n-orange{color:var(--x-note-2);}
-.n-green,.bn-hero-note.n-green .bn-hero-v,.wr-note20.n-green .wr-note20-v,.hc-pts-v.n-green,.wr-hero-num.n-green .wr-hero-v,.wr-se-note.n-green{color:var(--x-note-3);}
-.n-blue,.bn-hero-note.n-blue .bn-hero-v,.wr-note20.n-blue .wr-note20-v,.hc-pts-v.n-blue,.wr-hero-num.n-blue .wr-hero-v,.wr-se-note.n-blue{background:none;-webkit-text-fill-color:currentColor;color:var(--x-note-4);filter:none;}
-.n-gold,.bn-hero-note.n-gold .bn-hero-v,.wr-note20.n-gold .wr-note20-v,.hc-pts-v.n-gold,.wr-hero-num.n-gold .wr-hero-v,.wr-se-note.n-gold{background-image:var(--x-grad-gold);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:none;}
+.n-red,.bn-hero-note.n-red .bn-hero-v,.wr-note20.n-red .wr-note20-v,.hc-pts-v.n-red{color:var(--x-note-1);}
+.n-orange,.bn-hero-note.n-orange .bn-hero-v,.wr-note20.n-orange .wr-note20-v,.hc-pts-v.n-orange{color:var(--x-note-2);}
+.n-green,.bn-hero-note.n-green .bn-hero-v,.wr-note20.n-green .wr-note20-v,.hc-pts-v.n-green{color:var(--x-note-3);}
+.n-blue,.bn-hero-note.n-blue .bn-hero-v,.wr-note20.n-blue .wr-note20-v,.hc-pts-v.n-blue{background:none;-webkit-text-fill-color:currentColor;color:var(--x-note-4);filter:none;}
+.n-gold,.bn-hero-note.n-gold .bn-hero-v,.wr-note20.n-gold .wr-note20-v,.hc-pts-v.n-gold{background-image:var(--x-grad-gold);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;filter:none;}
 .bn-hero-bar i.n-red{background:var(--x-note-1);} .bn-hero-bar i.n-orange{background:var(--x-note-2);} .bn-hero-bar i.n-green{background:var(--x-note-3);}
 .bn-hero-bar i.n-blue{background:var(--x-note-4);} .bn-hero-bar i.n-gold{background:var(--x-grad-gold);}
 .as-grade-wrap.g-top .as-grade-num{background-image:var(--x-grad-gold);}
@@ -186,13 +176,9 @@ button.bl-sec__link{appearance:none;border:0;background:transparent;font-family:
 #asOverlay{background:radial-gradient(110% 48% at 50% 0%,color-mix(in srgb,var(--sess-c) 20%,transparent),transparent 72%),var(--bg);}
 #asOverlay.as-exorest{background:radial-gradient(110% 48% at 50% 0%,color-mix(in srgb,var(--sess-c) 14%,transparent),transparent 72%),var(--bg);}
 /* Chiffre de série en dégradé · bouton principal avec halo · anneau de repos à la couleur de la séance */
-.as-serie-num{font-weight:900;}
-.as-serie-num b{font-weight:inherit;background-image:var(--x-grad-hero);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;}
-.as-bigdone{background:var(--x-grad);color:var(--x-on-grad);box-shadow:var(--x-glow-cta);font-weight:900;}
-.as-cta,.as-cta-go{background:var(--x-grad);color:var(--x-on-grad);box-shadow:var(--x-glow-cta);}
+.as-cta{background:var(--x-grad);color:var(--x-on-grad);box-shadow:var(--x-glow-cta);}
 #as-ring-fg{filter:drop-shadow(0 0 10px var(--sess-c));}
 .as-grade-num{font-weight:900;}
-@media (prefers-color-scheme: light){ .as-start-ico,.as-cta,.as-bigdone{color:var(--x-on-grad);} }
 
 /* Aucune animation infinie (règle batterie DA) : les anciennes pulsations s'arrêtent */
 .rt-circle.urgent circle.fg{animation:none;}
@@ -201,39 +187,29 @@ button.bl-sec__link{appearance:none;border:0;background:transparent;font-family:
 .slbl.slbl-toggle .toggle-arr{margin-left:auto;}
 /* Module Recettes (DA « Cuisine Bento », non redessiné) : il garde le gris secondaire d'avant en clair —
    le --mut DA (.60) tombe à 4,3:1 sur ses fonds pêche. */
-@media (prefers-color-scheme: light){ #nutria{--mut:rgba(14,17,23,0.66);} }
 /* Champs de saisie : 16 px minimum, sinon iOS zoome au toucher (la réduction de 10 % ne s'applique pas ici) */
-.bl-field,.bl-field__in,.bl-input,.bl-pick select{font-size:16px;}
+.bl-field,.bl-field__in{font-size:16px;}
 
 /* ══ Retours d'Adrien du 02/11 (soir) ══ */
 /* Texte en dégradé italique : marge à droite, sinon la dernière lettre est coupée (le « P » de MASSUP) */
 .logo em{padding-right:.12em;margin-right:-.06em;}
-.bl-hero-txt,.bl-gold-txt,.bl-logo b,.ggc-num,.as-serie-num b,.n-gold{padding-right:.1em;}
-.st-overlay-adrien .st-chart-detail strong,.st-overlay-adrien .slp-hero .slp-v{padding-right:.1em;}
+.bl-hero-txt,.bl-gold-txt,.bl-logo b,.ggc-num,.n-gold{padding-right:.1em;}
+.st-overlay-adrien .st-chart-detail strong{padding-right:.1em;}
 /* Hiérarchie : le haut de page (prénom, poids, kcal, objectifs) dans un bloc à part, sous l'en-tête */
 .bl-topcard{--bl-g:18px;margin:8px 16px 6px;border-radius:var(--x-r-xl);background:var(--x-glass);border:1px solid var(--gb);box-shadow:var(--x-inset);overflow:hidden;}
 .bl-topcard .bl-sit{padding-top:18px;}
 .bl-topcard .bl-obj{padding-bottom:10px;}
-@media (prefers-color-scheme: light){ .bl-topcard{box-shadow:var(--x-shadow-card);} }
 /* Courir : « + » discret (optionnel, et il se coche surtout tout seul avec une séance de course) */
 .bl-plus--soft{background:var(--x-track);color:var(--txt);box-shadow:none;border:1px solid var(--gb);}
 /* Pas | Sommeil : saisie de la nuit compacte AU-DESSUS des barres ; barres plus hautes, alignées en bas des deux colonnes */
-.bl-duo>div{display:flex;flex-direction:column;}
-.bl-edit--sm{min-height:40px;margin-top:10px;padding:0 12px;font-size:12px;gap:8px;justify-content:space-between;}
-.bl-edit--sm.bl-edit--cta{justify-content:center;}
-.bl-mini--tall{height:92px;margin-top:auto;padding-top:16px;}
 /* Courbe : trait de l'objectif de masse (76 kg) */
 .bl-chart__goal{stroke:var(--acc);stroke-width:1.5;stroke-dasharray:4 4;vector-effect:non-scaling-stroke;opacity:.8;}
 /* Notes : repliées comme Melati, lignes plus petites */
-.bl-notes{padding:0 var(--bl-g) 10px;}
-.bl-notes .bl-nrow{min-height:48px;}
-.bl-notes .bl-nrow__n{font-size:13px;}
-.bl-notes .bl-nrow__v{font-size:19px;}
 /* Pas de zoom au double toucher ni au pincement (02/11) : html et body n'autorisent que le défilement */
 *,html,body{touch-action:pan-x pan-y;} /* « manipulation » (style.css) laissait le pincement dans les zones qui défilent */
 /* « À surveiller » = orange, sans icône (03/11, Adrien : « arrête avec l'icône attention partout ») */
 .bl-warn{color:var(--x-orange);}
-.bl-trk>i.is-warn,.in-sq__t>i.is-warn{background:var(--x-orange);}
+.bl-trk>i.is-warn{background:var(--x-orange);}
 
 /* 💪 Indice de force (Progression, force.js) */
 .fx-head{display:flex;align-items:flex-end;gap:14px;min-width:0;}
@@ -258,6 +234,3 @@ button.bl-sec__link{appearance:none;border:0;background:transparent;font-family:
 .bl-news p{margin:0;font-size:13px;font-weight:700;line-height:1.45;color:var(--txt);}
 .slbl.slbl-toggle .toggle-arr{opacity:1;color:var(--mut);} /* la flèche était à 0,5 d'opacité (2,3:1) */
 /* 🎯 La consigne de la semaine (bilan hebdo, wrConsigne) */
-.wr-consigne{margin:16px auto 4px;max-width:420px;padding:12px 14px;border-radius:14px;background:var(--x-acc2-08);border:1px solid var(--x-acc2-45);text-align:left;}
-.wr-consigne span{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--acc2);}
-.wr-consigne p{margin:6px 0 0;font-size:13px;font-weight:700;line-height:1.45;color:var(--txt);}

@@ -1,6 +1,6 @@
 // (16/12) DA « Courant » · Bilan fidèle à la maquette v6.html : états de la page et feuilles ouvertes depuis elle.
 // Mêmes actions que les écrans a_ (screens.js), bascule Courant posée avant.
-const DA = "localStorage.setItem('massup_da','courant');applyDA();try{BILAN.render()}catch(e){}";
+const DA = "try{BILAN.render()}catch(e){}";
 const SC = s => "window.scrollTo(0,document.querySelector('" + s + "').getBoundingClientRect().top+window.scrollY-120)";
 const MEAS = "DB.bodyMeas={'2026-10-03':{bras:34.5,poitrine:96,taille:79,cuisse:55.5,at:1}}";
 const MEAS2 = "DB.bodyMeas={'2026-10-03':{bras:34.5,poitrine:96,taille:79,cuisse:55.5,at:1},'2026-11-02':{bras:35.2,poitrine:107.5,taille:79.5,cuisse:55,at:2}}";

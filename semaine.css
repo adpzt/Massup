@@ -6,7 +6,7 @@
    ===================================================================== */
 .wr-inner.wk{text-align:left;max-width:440px;margin-left:auto;margin-right:auto}
 .wk *,.wk *:before,.wk *:after{box-sizing:border-box}
-.wk .wr-say,.wk .wr-badge,.wk .wr-hook{text-align:center}
+.wk .wr-say,.wk .wr-badge{text-align:center}
 .wk .wr-badge{align-self:center}
 
 /* ---------- Héros + sections ---------- */
@@ -83,16 +83,6 @@
 .wk-duo__l{display:block;font-size:11px;color:var(--mut);font-weight:700;margin-top:4px}
 
 /* ---------- Volume par muscle : phrases aux couleurs des barres ---------- */
-.wk-vol{padding:1px 0 1px 14px;margin:0 0 14px;border-left:3px solid var(--bl-line);text-align:left;min-width:0}
-.wk-vol.t-gold{border-left-color:var(--st-gold)}
-.wk-vol.t-ok{border-left-color:var(--acc2)}
-.wk-vol.t-low{border-left-color:var(--mut)}
-.wk-vol.t-blood{border-left-color:var(--red)}
-.wk-vol.t-over{border-left-color:var(--x-orange)}
-.wk-vol__t{font-size:14px;font-weight:800;line-height:1.4;color:var(--txt);overflow-wrap:anywhere}
-.wk-vol__t span{color:var(--mut);font-weight:700}
-.wk-vol__s{font-size:12.5px;color:var(--mut);font-weight:600;line-height:1.45;margin-top:2px}
-.wk-leg{font-size:11.5px;color:var(--mut);font-weight:600;line-height:1.4;margin:6px 0 18px;text-align:left}
 
 /* ---------- Verdict : piliers à plat ---------- */
 .wk-detail{margin:20px 0 2px}
@@ -121,7 +111,3 @@
 .wk-lev__a{font-size:13.5px;line-height:1.45;font-weight:600;margin-top:4px;overflow-wrap:anywhere}
 
 /* ---------- Anciennes semaines (barèmes d'avant le 26/10) : plus de bulle dans la bulle ---------- */
-.wr-breakdown .wr-b-row{background:none;border:0;box-shadow:none;border-radius:0;margin:0;padding:.6rem 0;border-top:1px solid var(--bl-line);gap:10px;text-align:left}
-.wr-breakdown .wr-b-row:first-child{border-top:0}
-.wr-breakdown .wr-b-row span:first-child{min-width:0;overflow-wrap:anywhere}
-.wr-breakdown .wr-b-row span:last-child{white-space:nowrap}

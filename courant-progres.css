@@ -221,8 +221,6 @@ html.da-courant .jt-ft{min-width:24px;height:22px;padding:0 5px;border-radius:7p
   color:var(--f);background:color-mix(in srgb,var(--f) 14%,transparent);border:1px solid color-mix(in srgb,var(--f) 38%,transparent)}
 /* déroulé (▶ Revoir) : le détail existant, remis à la grammaire de la fiche */
 html.da-courant .dac-jt .jt-der{padding-top:10px}
-html.da-courant .dac-jt .jt-der .dld-note{font-size:13px;color:var(--mut);margin-bottom:8px}
-html.da-courant .dac-jt .jt-der .dld-row{border-color:rgba(255,255,255,.07)}
 /* bas de la fiche : Modifier / Supprimer, puis « Ajouter une séance » en discret */
 html.da-courant .dac-jt .jt-foot{flex:none;display:flex;flex-direction:column;padding:0 0 10px}
 html.da-courant .dac-jt .jt-acts{display:flex;gap:8px;padding:12px 0 2px;border-top:1px solid rgba(255,255,255,.07)}
@@ -336,7 +334,6 @@ html.da-courant body[data-view="progression"] .hdr-ib#hdrSettings{display:grid;b
 html.da-courant #hdrSettings .jt-ic{width:21px;height:21px;stroke-width:1.6}
 
 /* ══════════ 8. Réglages : page entière, groupes façon iOS ══════════ */
-html:not(.da-courant) .set-g:not(.dac-only),html:not(.da-courant) .set-c{display:contents}
 html.da-courant #settingsModal{align-items:stretch;padding:0;background:#08090C;-webkit-backdrop-filter:none;backdrop-filter:none}
 html.da-courant #settingsModal .modal{max-width:640px;height:100%;max-height:none;margin:0 auto;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 28px);border:0;border-radius:0;background:#08090C;box-shadow:none}
 html.da-courant .set-bar{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;margin:0 -16px;max-width:none!important;padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 10px;background:#08090C}

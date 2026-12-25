@@ -2,7 +2,7 @@
    .st-card-*, .st-header, .st-rng, .st-period-total, .st-grid, .st-manual). Ici : seulement ce qui est
    propre au sommeil — couleurs de durée, graphique de barres, saisie compacte.
    Grille CSS dans les boutons : Safari iOS n'étire pas les enfants d'un <button> en flex. ═══ */
-.slp-card *,.slp-history *,.slp-manual *{box-sizing:border-box;}
+.slp-card *,.slp-history *{box-sizing:border-box;}
 .slp-card{margin-bottom:1rem;}
 
 /* Durée : couleur d'état, toujours doublée d'un libellé (badge) */
@@ -56,23 +56,8 @@
 .slp-save{min-height:42px;padding:0 1rem;border:0;border-radius:11px;background:var(--acc);color:#0B0D12;font:800 .78rem 'Manrope',system-ui,sans-serif;cursor:pointer;}
 
 /* Page Sommeil */
-.slp-rng{margin-bottom:.8rem;}
-.slp-hero{padding:.1rem 0 .7rem;}
-.slp-hero-top{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;}
-.slp-hero-top strong{font:900 2.3rem/1 'Saira',system-ui,sans-serif;font-style:italic;font-variant-numeric:tabular-nums;}
-.slp-hero>span{display:block;margin-top:.35rem;font-size:.72rem;font-weight:700;color:var(--txt);}
-.slp-hero>small{display:block;margin-top:.1rem;font-size:.64rem;font-weight:700;color:var(--mut);font-variant-numeric:tabular-nums;}
 .slp-history .st-period-total strong.slp-v{color:inherit;}
 .slp-history .st-period-total strong.slp-v.short{color:var(--red);} .slp-history .st-period-total strong.slp-v.mid{color:var(--yellow);} .slp-history .st-period-total strong.slp-v.good{color:var(--acc);} .slp-history .st-period-total strong.slp-v.long{color:var(--acc2);}
-.slp-zone-cap{display:flex;align-items:center;justify-content:center;gap:.4rem;margin:.6rem 0 0;font-size:.6rem;font-weight:700;color:var(--mut);}
-.slp-zone-cap i{display:inline-block;width:1rem;height:.6rem;border-radius:2px;background:var(--x-acc-08);border:1px dashed var(--x-acc-45);}
-.slp-manual .slp-times{margin-top:.3rem;}
-
-@media (prefers-color-scheme:light){
-  .slp-times input{color-scheme:light;background:rgba(18,21,28,.03);}
-  .slp-save{color:#FFFFFF;}
-}
-.slp-manual{opacity:1;}
 /* « Ton rythme » (02/11, v2 plus simple) : deux heures à retenir */
 .slp-adv{display:grid;grid-template-columns:auto minmax(0,1fr);margin-top:14px;} /* 03/11 : col. 1 à sa taille, « 07:00 → 09:00 » ne sort plus de l'écran */
 .slp-adv>div{display:flex;flex-direction:column;gap:6px;min-width:0;}

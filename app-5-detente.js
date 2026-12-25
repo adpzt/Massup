@@ -189,11 +189,6 @@ function dzGenPlan(keys){
   }
   return plan;
 }
-function dzPlanMinutes(plan){
-  var s=0; // 20/12 : plus de héros fléchisseurs
-  plan.forEach(function(it){ s+=(it.secs||25)*(it.side?2:1)+10; });
-  return Math.max(5,Math.round(s/60));
-}
 // Exos d'un log (pour « étirer ma dernière séance »)
 function dzLogKeys(l){
   var keys=[];
@@ -225,12 +220,7 @@ function dzClose(){
 function dzGoto(v){ DZ.view=v; dzRender(); }
 function dzToggleSel(k,btn){
   DZ.sel[k]=!DZ.sel[k];
-  if(typeof asDAC==='function'&&asDAC()){ var sc=document.querySelector('#dzOverlay .as-scroll'), y=sc?sc.scrollTop:0; dzRender(); sc=document.querySelector('#dzOverlay .as-scroll'); if(sc) sc.scrollTop=y; return; } // Premium : le bouton n'apparaît qu'avec au moins 1 exo
-  if(btn) btn.classList.toggle('on',DZ.sel[k]);
-  var cta=document.getElementById('dzPickCta');
-  var ct=Object.keys(DZ.sel).filter(function(x){return DZ.sel[x];}).length;
-  if(cta){ if(ct) cta.removeAttribute('disabled'); else cta.setAttribute('disabled','');
-    var sub=cta.querySelector('.as-cta-sub'); if(sub) sub.textContent=ct+' exercice'+(ct>1?'s':''); }
+  var sc=document.querySelector('#dzOverlay .as-scroll'), y=sc?sc.scrollTop:0; dzRender(); sc=document.querySelector('#dzOverlay .as-scroll'); if(sc) sc.scrollTop=y; return;
 }
 function dzFromLog(id){
   var l=(DB.logs||[]).find(function(x){return String(x.id)===String(id);});
@@ -447,154 +437,7 @@ function dzRenderC(){
 }
 function dzRender(){
   var body=document.getElementById('dzBody'); if(!body||!DZ) return;
-  if(typeof asDAC==='function'&&asDAC()){ body.innerHTML=dzRenderC(); return; } // 20/12 : design Premium
-  var h='<div class="as-hdr">'
-    +'<button class="as-exit" onclick="dzClose()" title="Fermer">'+AS_EXIT_SVG+'</button>'
-    +'<div class="as-hdr-mid"><div class="as-hdr-title">&#x1F9D8; D&#xE9;tente</div>'
-    +'<div class="as-hdr-sub">&#xE9;tirements &#xB7; posture &#xB7; r&#xE9;cup</div></div>'
-    +'<div class="as-hdr-right"></div></div>';
-  if(DZ.view==='home'){
-    var day=(DB.dz&&DB.dz[todayStr()])||{};
-    h+='<div class="as-scroll">';
-    // ① EN PREMIER : étirer ma séance (du jour si elle existe, sinon les 2 dernières)
-    h+='<div class="as-lbl">&#x1F9D8; &#xC9;tirements de s&#xE9;ance <span class="as-lbl-hint">le plan optimis&#xE9; pour ce que tu as travaill&#xE9;</span></div>';
-    var recents=dzRecentLogs();
-    recents.forEach(function(l){
-      var keys=dzLogKeys(l);
-      var isToday=l.date===todayStr();
-      h+='<button class="dz-logbtn'+(isToday?' today':'')+'" onclick="dzFromLog(\''+l.id+'\')">'
-        +'<span class="dz-logico">&#x26A1;</span>'
-        +'<span class="dz-logtxt"><span class="dz-logname">&#xC9;tirer ma s&#xE9;ance '+(isToday?'du jour':'du '+formatDateShort(l.date))+'</span>'
-        +'<span class="dz-logsub">'+keys.length+' exercices &#x2192; plan optimis&#xE9;'+(isToday&&day.stretch?' &#xB7; &#x2705; fait':'')+'</span></span>'
-        +'<span class="as-bigcard-go">&#x203A;</span></button>';
-    });
-    h+='<button class="as-carte-link" onclick="dzGoto(\'pick\')">&#x270B; Ou je choisis mes exercices moi-m&#xEA;me &#x203A;</button>';
-    // ② Au quotidien : deux routines dissociées
-    h+='<div class="as-lbl" style="margin-top:1.1rem;">&#x1F4C5; Au quotidien <span class="as-lbl-hint">tape pour voir le d&#xE9;tail et lancer</span></div>';
-    ['am','pm'].forEach(function(k){
-      var r=DZ_ROUTINES[k], on=!!day[k];
-      h+='<button class="dz-logbtn'+(on?' today':'')+'" onclick="dzOpenRoutine(\''+k+'\')">'
-        +'<span class="dz-logico">'+r.ico+'</span>'
-        +'<span class="dz-logtxt"><span class="dz-logname">'+r.name+' <em style="font-style:normal;color:var(--yellow);font-size:.85em;">'+dzRoutineMinutes(k)+' min</em></span>'
-        +'<span class="dz-logsub">'+r.sub+'</span></span>'
-        +'<span class="dz-dcheck'+(on?'':'')+'" style="'+(on?'border-color:var(--acc);background:rgba(113,255,180,.12);':'')+'">'+(on?'&#x2713;':'')+'</span></button>';
-    });
-    // ③ L'habitude de toute la journée
-    var lg=DZ_STEP_LIB.langue;
-    if(lg) h+='<button class="as-carte-link" style="margin-top:.4rem;" onclick="dzOpenStep(\'langue\',\'home\')">'+lg.ico+' Langue au palais &#x2014; toute la journ&#xE9;e &#x203A;</button>';
-    h+='</div>';
-    h+='<div class="as-foot"><button class="as-ghost-btn" onclick="dzClose()">Fermer</button></div>';
-  } else if(DZ.view==='routine'){
-    // ── Présentation d'une routine : ses gestes (tap = fiche), puis « C'est parti » ──
-    var r=DZ_ROUTINES[DZ.routine]; if(!r){ DZ.view='home'; dzRender(); return; }
-    var steps=dzRoutineSteps(DZ.routine), onR=!!(DB.dz&&DB.dz[todayStr()]&&DB.dz[todayStr()][DZ.routine]);
-    h+='<div class="as-scroll">';
-    h+='<div class="as-rep-slide-title">'+r.ico+' '+r.name+' <small>&#x2248; '+dzRoutineMinutes(DZ.routine)+' min</small></div>';
-    h+='<div class="dz-plan-meta">'+r.sub+(DZ.routine==='am'?' &#x2014; jamais de statique profond &#xE0; froid&#x202F;: on respire et on rel&#xE2;che, c\'est tout.':' &#x2014; les hanches d\'abord (le corps chauffe), la posture, puis le plancher pelvien pour finir rel&#xE2;ch&#xE9;.')+'</div>';
-    h+='<div class="dz-daily">';
-    steps.forEach(function(st){
-      h+='<button class="dz-dcard" onclick="dzOpenStep(\''+st.id+'\',\'routine\')">'
-        +'<span class="dz-dico">'+(st.ico||'&#x1F9D8;')+'</span>'
-        +'<span class="dz-dbody"><span class="dz-dname">'+st.name+' <em>'+(st.dose||st.dur||'')+'</em></span>'
-        +'<span class="dz-dwhy">'+(st.why||st.cue||'')+'</span></span>'
-        +'<span class="as-bigcard-go">&#x203A;</span></button>';
-    });
-    h+='</div>';
-    if(onR) h+='<div class="dz-done-note">&#x2705; D&#xE9;j&#xE0; faite aujourd\'hui &#x2014; la refaire ne fait pas de mal.</div>';
-    h+='</div>';
-    h+='<div class="as-foot">'
-      +'<button class="as-ghost-btn" onclick="dzGoto(\'home\')">&#x2039;</button>'
-      +'<button class="as-ghost-btn" onclick="dzRoutineDone(\''+DZ.routine+'\')">D&#xE9;j&#xE0; faite &#x2713;</button>'
-      +'<button class="as-cta" onclick="dzStartRoutine(\''+DZ.routine+'\')">C\'est parti &#x203A;<span class="as-cta-sub">guid&#xE9;, geste par geste</span></button>'
-      +'</div>';
-  } else if(DZ.view==='pick'){
-    h+='<div class="as-scroll">';
-    h+='<div class="as-lbl">Qu\'as-tu travaill&#xE9;&#x202F;? <span class="as-lbl-hint">m&#xEA;me un mix de plusieurs s&#xE9;ances</span></div>';
-    DATA.forEach(function(s){
-      var vis=s.exos.filter(function(e){return !e.hidden&&DZ_MUSCLE_OF[e.key];});
-      if(!vis.length) return;
-      h+='<div class="as-lbl">'+s.icon+' '+s.name+'</div><div class="as-exo-picks">';
-      vis.forEach(function(e){
-        h+='<button class="as-pick'+(DZ.sel[e.key]?' on':'')+'" onclick="dzToggleSel(\''+e.key+'\',this)">'+e.name+'<span class="as-pick-tick">&#x2713;</span></button>';
-      });
-      h+='</div>';
-    });
-    h+='</div>';
-    var ct=Object.keys(DZ.sel).filter(function(k){return DZ.sel[k];}).length;
-    h+='<div class="as-foot">'
-      +'<button class="as-ghost-btn" onclick="dzGoto(\'home\')">&#x2039;</button>'
-      +'<button class="as-cta" id="dzPickCta" '+(ct?'':'disabled')+' onclick="dzFromPick()">G&#xE9;n&#xE9;rer mon plan &#x203A;<span class="as-cta-sub">'+ct+' exercice'+(ct>1?'s':'')+'</span></button>'
-      +'</div>';
-  } else if(DZ.view==='step'||DZ.view==='daily'){
-    // ── Fiche d'un geste : image, pourquoi, conseils, erreurs, chrono ──
-    var dd=DZ_STEP_LIB[DZ.stepId||DZ.dailyId];
-    if(!dd){ DZ.view='home'; dzRender(); return; }
-    var dmedia=dzMedia(dd);
-    var back=DZ.stepBack==='routine'&&DZ.routine?'dzOpenRoutine(\''+DZ.routine+'\')':'dzGoto(\'home\')';
-    h+='<div class="as-scroll">';
-    h+='<div class="dz-detail">'
-      +(dmedia||'<div class="dz-det-ico">'+(dd.ico||'&#x1F9D8;')+'</div>')
-      +'<div class="dz-det-name">'+dd.name+'</div>'
-      +'<div class="dz-det-dose">'+(dd.dose||'')+'</div>'
-      +(dd.why?'<div class="dz-det-why">'+dd.why+'</div>':'')
-      +'<div class="dz-det-cue">'+dd.cue+'</div>'
-      +(dd.secs?'<button class="as-st-btn" id="dz-det-btn" onclick="dzTimer(\'dz-det-btn\','+dd.secs+')">&#x25B6; Lancer '+formatTime(dd.secs)+(dd.side?' <small>/ c&#xF4;t&#xE9;</small>':'')+'</button>':'')
-      +'</div>';
-    if(dd.tips&&dd.tips.length){
-      h+='<div class="as-lbl">&#x1F4A1; Conseils</div><div class="dz-det-list">';
-      dd.tips.forEach(function(t){ h+='<div class="dz-det-li ok">'+t+'</div>'; });
-      h+='</div>';
-    }
-    if(dd.errs&&dd.errs.length){
-      h+='<div class="as-lbl">&#x26D4; &#xC0; ne pas faire</div><div class="dz-det-list">';
-      dd.errs.forEach(function(t){ h+='<div class="dz-det-li bad">'+t+'</div>'; });
-      h+='</div>';
-    }
-    h+='</div>';
-    h+='<div class="as-foot"><button class="as-ghost-btn" onclick="'+back+'">&#x2039; Retour</button></div>';
-  } else if(DZ.view==='run'&&DZ.run){
-    // ── Runner façon LiveUp : un geste par écran, chrono, Suivant ──
-    var st=DZ.run.steps[DZ.run.idx];
-    var tot=DZ.run.steps.length;
-    var rk=DZ.run.kind?DZ_ROUTINES[DZ.run.kind]:null;
-    h+='<div class="as-scroll as-center">';
-    h+='<div class="dz-run-prog">'+(rk?rk.ico+' '+rk.name+' &#xB7; ':'&#xC9;tirement ')+(DZ.run.idx+1)+' / '+tot+'</div>';
-    h+='<div class="dz-detail">'
-      +dzMedia(st)
-      +'<div class="dz-det-name">'+st.name+(st.hero?' <span class="as-sth-tag">non-n&#xE9;gociable</span>':'')+'</div>'
-      +'<div class="dz-det-dose">&#x23F1; '+(st.dur||st.dose||'')+'</div>'
-      +'<div class="dz-det-cue">'+st.cue+'</div>'
-      +(st.secs?'<button class="as-st-btn" id="dz-run-btn" onclick="dzTimer(\'dz-run-btn\','+st.secs+')">&#x25B6; Lancer '+formatTime(st.secs)+(st.side?' <small>/ c&#xF4;t&#xE9;</small>':'')+'</button>':'')
-      +'</div>';
-    h+='</div>';
-    h+='<div class="as-foot">'
-      +'<button class="as-ghost-btn" onclick="dzRunNav(-1)">&#x2039;</button>'
-      +'<button class="as-cta" onclick="dzRunNav(1)">'+(DZ.run.idx>=tot-1?'Terminer &#x2713;':'Fait, suivant &#x203A;')+'</button>'
-      +'</div>';
-  } else {
-    var plan=dzPlanOf().steps;
-    h+='<div class="as-scroll">';
-    h+='<div class="as-rep-slide-title">&#x1F9D8; Ton plan d\'&#xE9;tirements'+(DZ.planFrom?' <small>s&#xE9;ance du '+DZ.planFrom+'</small>':'')+'</div>';
-    h+='<div class="dz-plan-meta">&#x23F1; &#x2248; '+dzPlanMinutes(plan)+' min &#x2014; '+plan.length+' gestes, ajust&#xE9;s &#xE0; ce que tu as travaill&#xE9;.</div>';
-
-    h+='<div class="as-stretch-list">';
-    plan.forEach(function(it){
-      var img=dzStepImg(it);
-      h+='<div class="as-stretch-item">'
-        +(img?'<img src="'+img+'" alt="'+it.name+'" loading="lazy"/>':'')
-        +'<div class="as-sti-body"><div class="as-sti-name">'+it.name+'</div>'
-        +'<div class="as-sti-dur">&#x23F1; '+it.dur+'</div>'
-        +'<div class="as-sti-cue">'+it.cue+'</div></div></div>';
-    });
-    h+='</div>';
-    h+='</div>';
-    h+='<div class="as-foot">'
-      +'<button class="as-ghost-btn" onclick="dzGoto(\'home\')">&#x2039;</button>'
-      +'<button class="as-ghost-btn" onclick="dzDone()">D&#xE9;j&#xE0; faits &#x2713;</button>'
-      +'<button class="as-cta" onclick="dzStartRun()">C\'est parti &#x203A;<span class="as-cta-sub">guid&#xE9;, geste par geste</span></button>'
-      +'</div>';
-  }
-  body.innerHTML=h;
+  body.innerHTML=dzRenderC(); return;
 }
 
 // ── CLASSEMENTS PAR EXO (03/08, refondu 04/08 — demande Adrien) ──
@@ -726,37 +569,6 @@ function asTodayRanks(){
   });
   return out;
 }
-function asRenderRecordsSlide(){
-  var h='<div class="as-rep-slide-title">&#x1F3C6; Classements</div>'; // 01/11 (Adrien) : titre court, charges, date du record et « aujourd'hui » allégés
-  var any=false;
-  asTodayRanks().forEach(function(R){
-    var x=R.x, sess=R.sess, today=R.today, rank=R.rank;
-    any=true;
-    var best=sess[0];
-    var isBest=rank===1;
-    // Podium (31/08, demande Adrien) : le top 2/3 all-time se voit aussi — argent/bronze,
-    // seulement s'il y a au moins une session battue derrière (2e/2 = dernier, pas un podium).
-    var podium=!isBest&&rank<=3&&sess.length>rank;
-    var badge=sess.length===1
-      ?'<span class="rec2-badge first">1re fois</span>'
-      :(isBest?'<span class="rec2-badge gold">&#x1F947; record</span>'
-        :podium&&rank===2?'<span class="rec2-badge silver">&#x1F948; 2<small>e</small> / '+sess.length+'</span>'
-        :podium?'<span class="rec2-badge bronze">&#x1F949; 3<small>e</small> / '+sess.length+'</span>'
-        :'<span class="rec2-badge">'+rank+'<small>e</small> / '+sess.length+'</span>');
-    h+='<div class="rec2-card'+(isBest&&sess.length>1?' best':(podium?' podium':''))+'">'
-      +'<div class="rec2-top"><span class="rec2-name">'+x.name+'</span>'+badge+'</div>'
-      +'<div class="rec2-line"><span class="rec2-l-lbl">AJD</span><span class="rec2-sets">'+recSetsFmt(today,x.unite,x.cnt)+'</span></div>'
-      +(sess.length===1
-        ?'<div class="rec2-note">La r&#xE9;f&#xE9;rence est pos&#xE9;e &#x2014; c\'est elle qu\'il faudra battre.</div>'
-        :(isBest
-          ?'<div class="rec2-line"><span class="rec2-l-lbl">avant</span><span class="rec2-sets dim">'+recSetsFmt(sess[1],x.unite,x.cnt)+'</span></div>' // 21/12 (Adrien) : l'ancien record sous le nouveau
-          :'<div class="rec2-line"><span class="rec2-l-lbl">record</span><span class="rec2-sets dim">'+recSetsFmt(best,x.unite,x.cnt)+'</span></div>'))
-      +'</div>';
-  });
-  if(!any) h+='<div class="as-rep-note">Pas encore de classement &#x2014; les exos du jour n\'ont pas encore d\'historique comparable.</div>';
-  else h+='<div class="as-rep-footer-note">Classement toutes charges confondues, par force estim&#xE9;e par s&#xE9;rie (poids &#xD7; reps) &#x2014; un &#xAB;&#x202F;presque parfait&#x202F;&#xBB; plus lourd bat un parfait plus l&#xE9;ger.</div>';
-  return h;
-}
 
 // ── Bilan en slides : 0 note · 1 analyse · 2 notes par exo · 3 classements · 4 suggestions ──
 // (les étirements guidés vivent désormais AVANT les questions de fin — étape stretchend)
@@ -780,7 +592,7 @@ function asRenderReport(){
   var doneCt=_eng.filter(function(x){return x.status==='done'||liveExoCounted(x);}).length;
   var skipCt=_eng.filter(function(x){return x.status==='skipped'&&!liveExoCounted(x);}).length;
   var allSets=AS.exos.reduce(function(a,x){return a+x.sets.length;},0);
-  var h=asDAC()?asHeader('Bilan',dacCap(AS.sname)+' &#xB7; '+asElapsedMin()+'&#x202F;min',false):asHeader('Bilan du LiveUp',AS.sname+' &#xB7; '+asElapsedMin()+' min',false);
+  var h=asHeader('Bilan',dacCap(AS.sname)+' &#xB7; '+asElapsedMin()+'&#x202F;min',false);
   var i=AS.repIdx;
   // Bilan épuré (15/08, demande Adrien) : juste la note /20 + les suggestions de charge.
   // Les slides analyse / note par exo / records restent dans le code (FEATURE_FULL_BILAN).
@@ -788,10 +600,9 @@ function asRenderReport(){
   // 0 note · 1 note par exo · 2 classements · 3 suggestions (son code reste, view 1).
   var nSlides=asRepCount(); if(i>nSlides-1) i=AS.repIdx=nSlides-1;
   var view=FEATURE_FULL_BILAN?[0,2,3,4][Math.min(3,i)]:(i===0?0:4);
-  h+='<div class="as-scroll'+(i===0?' as-center':'')+(asDAC()&&i>0?' dac-rep':'')+'">';
+  h+='<div class="as-scroll'+(i===0?' as-center':'')+(i>0?' dac-rep':'')+'">';
   var _cdOnly=!_eng.length?AS.exos.find(function(x){ return x.cardio&&(x.sets||[]).length; }):null;
-  var _dac=asDAC(); // DA Courant : mêmes chiffres, rendu seul (fonctions dac* d'app-4)
-  if(view===0&&AS.sid==='sm'&&_dac){
+  if(view===0&&AS.sid==='sm'){
     var _dn=AS.exos.filter(function(x){ return (x.sets||[]).length; }).length;
     h+=dacRepPlain('home','Routine faite',_dn+' exo'+(_dn>1?'s':'')+' &#xB7; '+allSets+' s&#xE9;ries &#xB7; '+asElapsedMin()+'&#x202F;min');
   } else if(view===0&&AS.sid==='sm'){
@@ -801,7 +612,7 @@ function asRenderReport(){
       +'<div class="as-grade-title">Routine faite</div>'
       +'<div class="as-grade-sum">'+_done.length+' exo'+(_done.length>1?'s':'')+' &#xB7; '+allSets+' s&#xE9;ries &#xB7; '+asElapsedMin()+' min. Elle ne se note pas et ne compte pas comme une s&#xE9;ance : c\'est le petit plus des jours sans salle.</div>'
       +'</div>';
-  } else if(view===0&&_cdOnly&&_dac){
+  } else if(view===0&&_cdOnly){
     h+=dacRepPlain('run',dacNoEmo(cardioName(_cdOnly.cardio)),'Cardio enregistr&#xE9;, hors note.'+(_cdOnly.cardio.type==='course'?' Ta sortie course de la semaine est coch&#xE9;e.':''),dacNoEmo(asCardioTotalsHtml(_cdOnly.cardio)));
   } else if(view===0&&_cdOnly){
     var _ct=cardioType(_cdOnly.cardio.type);
@@ -811,7 +622,7 @@ function asRenderReport(){
       +'<div class="as-grade-sum">Cardio enregistr&#xE9; &#x2014; il ne se note pas sur 20.'+(_cdOnly.cardio.type==='course'?' Ta sortie &#xAB;&#x202F;Courir&#x202F;&#xBB; de la semaine est coch&#xE9;e.':'')+'</div>'
       +asCardioTotalsHtml(_cdOnly.cardio)
       +'</div>';
-  } else if(view===0&&asDAC()){
+  } else if(view===0){
     h+=asRenderReportC0(g,gi,doneCt,skipCt,_eng,_side); // DA Courant (rendu seul, mêmes chiffres)
   } else if(view===0){
     h+='<div class="as-grade-wrap g-'+gi.cls+'">'
@@ -883,7 +694,7 @@ function asRenderReport(){
         +(AS.coachNote?'<div class="as-rep-note as-rep-coach">'+AS.coachNote+'</div>':'')
         +rows.map(asAnaRow).join('')+'</div>';
     }
-  } else if(view===2&&_dac){
+  } else if(view===2){
     h+=dacRepNotesHtml(_disp);
   } else if(view===2){
     h+='<div class="as-rep-slide-title">&#x1F4CB; Note par exercice</div>';
@@ -912,9 +723,9 @@ function asRenderReport(){
         +'</div>';
     });
   } else if(view===3){
-    h+=_dac?dacRecordsHtml():asRenderRecordsSlide();
+    h+=dacRecordsHtml();
   } else {
-    h+=_dac?'<div class="dac-name dac-rise">La prochaine fois</div>':'<div class="as-rep-slide-title">&#x1F680; Et maintenant ?</div>';
+    h+='<div class="dac-name dac-rise">La prochaine fois</div>';
     if(!AS.suggestW) AS.suggestW={};
     var any=false;
     // ⚡ Évolutions de charge : ce que la séance du jour a fait avancer (15/08)
@@ -925,17 +736,12 @@ function asRenderReport(){
         :ev.st==='up'
         ?'&#x26A1; S&#xE9;ries au poids haut tenues &#x2014; la prochaine fois : <strong>'+ev.hi+'/'+ev.n+' s&#xE9;ries &#xE0; '+ev.to+' '+ev.unite+'</strong>'+(ev.hi>=ev.n?' (derni&#xE8;re marche avant la bascule)':'')+'.'
         :'&#x1F504; S&#xE9;ries au poids haut pas encore tenues &#x2014; on retente le m&#xEA;me palier ('+ev.hi+'/'+ev.n+' &#xE0; '+ev.to+' '+ev.unite+') la prochaine fois. Z&#xE9;ro drame : c\'est le principe de la marche.';
-      if(_dac){ h+=dacNextCard(dacN(ev),'&#xE9;volution de charge',ev.st!=='retry','<p>'+dacNoEmo(msg)+'</p>'); return; }
-      h+='<div class="as-rep-exo tone-'+(ev.st==='retry'?'down':'up')+'"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+ev.name+'</span>'
-        +'<span class="as-rep-exo-w">&#x26A1; &#xE9;volution</span></div>'
-        +'<div class="as-rep-line">'+msg+'</div></div>';
+      h+=dacNextCard(dacN(ev),'&#xE9;volution de charge',ev.st!=='retry','<p>'+dacNoEmo(msg)+'</p>'); return;
     });
     Object.keys(AS.autoRef||{}).forEach(function(k){
       var ar=AS.autoRef[k], xa=AS.exos.find(function(e){return e.key===k;}); if(!xa) return;
       any=true;
-      if(_dac){ h+=dacNextCard(dacN(xa),'r&#xE9;f&#xE9;rence mise &#xE0; jour',null,'<div class="mv">'+ar.from+dacI('chev','rt')+'<b>'+ar.to+'<small>'+xa.unite+'</small></b></div>'); return; }
-      h+='<div class="as-rep-exo tone-up"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+xa.name+'</span><span class="as-rep-exo-w">&#x1F4CC; r&#xE9;f&#xE9;rence mise &#xE0; jour</span></div>'
-        +'<div class="as-rep-line">Tu as travaill&#xE9; &#xE0; <strong>'+ar.to+' '+xa.unite+'</strong> sur toutes les s&#xE9;ries&#x202F;: ta r&#xE9;f&#xE9;rence passe de '+ar.from+' &#xE0; '+ar.to+' '+xa.unite+' (automatique).</div></div>';
+      h+=dacNextCard(dacN(xa),'r&#xE9;f&#xE9;rence mise &#xE0; jour',null,'<div class="mv">'+ar.from+dacI('chev','rt')+'<b>'+ar.to+'<small>'+xa.unite+'</small></b></div>'); return;
     });
     AS.reportExos.forEach(function(r){
       if(r.suggest!==1&&r.suggest!==-1&&r.suggestTo==null) return;
@@ -965,68 +771,31 @@ function asRenderReport(){
       var base0=(AS.autoRef&&AS.autoRef[x.key])?AS.autoRef[x.key].to:x.w0; // la référence suivie automatiquement n'est pas une « suggestion déjà appliquée »
       var refMoved=base0!=null&&curRef!=null&&Math.abs(curRef-base0)>0.01;
       var applied=AS.applied.indexOf(x.key)>=0||refMoved;
-      if(_dac){
-        var _ev=asEvoOf(x.key), _same=curRef!=null?nw===curRef:nw===x.weight, _b;
+      var _ev=asEvoOf(x.key), _same=curRef!=null?nw===curRef:nw===x.weight, _b;
         if(_ev&&!refMoved) _b='<p>&#xC9;volution en cours&#x202F;: '+_ev.from+'&#x2192;'+_ev.to+' '+x.unite+', prochaine s&#xE9;ance '+_ev.hi+'/'+x.n+' au poids haut.</p><button class="ap gh" onclick="asStopEvo(\''+x.key+'\')">Arr&#xEA;ter</button>';
         else if(applied) _b='<div class="dac-done">'+dacI('check')+'Appliqu&#xE9;&#x202F;: '+(refMoved?curRef:x.weight)+'&#x202F;'+x.unite+'</div>';
         else{ _b='<div class="st">'+dacStep({dn:'asSuggestChg(\''+x.key+'\','+(-inc)+')',up:'asSuggestChg(\''+x.key+'\','+inc+')',v:'<b>'+nw+'</b>',u:x.unite})
             +'<button class="ap" '+(_same?'disabled':'')+' onclick="asApplySuggest(\''+x.key+'\')">Appliquer</button></div>';
           if(FEATURE_EVO&&up&&!inv&&!x.repT&&/kg/.test(x.unite||'')&&(x.n||0)>=2) _b+='<button class="ap gh" onclick="asStartEvo(\''+x.key+'\')">Passer en douceur '+x.weight+'&#x2192;'+nw+'</button>'; }
         h+=dacNextCard(dacN(x),dacNoEmo(hdr)+(reco!==nw&&!applied?' &#xB7; conseil '+reco+'&#x202F;'+x.unite:''),up,_b); return;
-      }
-      h+='<div class="as-rep-exo tone-'+(up?'up':'down')+'"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+x.name+'</span>'
-        +'<span class="as-rep-exo-w">'+hdr+' &#xB7; reco '+reco+' '+x.unite+'</span></div>';
-      var evoNow=asEvoOf(x.key);
-      if(evoNow&&!refMoved){
-        // Évolution déjà lancée sur cet exo : le plan remplace le stepper
-        h+='<div class="as-rep-line">&#x26A1; <strong>&#xC9;volution en cours</strong> : '+evoNow.from+'&#x2192;'+evoNow.to+' '+x.unite+' &#xB7; prochaine s&#xE9;ance '+evoNow.hi+'/'+x.n+' s&#xE9;rie'+(evoNow.hi>1?'s':'')+' au poids haut.'
-          +' <button class="as-ghost-btn" style="font-size:.62rem;padding:.25rem .5rem;" onclick="asStopEvo(\''+x.key+'\')">Arr&#xEA;ter</button></div>';
-      } else if(applied){
-        h+='<button class="as-apply done" disabled>&#x2705; Appliqu&#xE9; &#x2014; r&#xE9;f. actuelle '+(refMoved?curRef:x.weight)+' '+x.unite+'</button>';
-      } else {
-        h+='<div class="as-sugg-row">'
-          +'<button class="as-wbtn" onclick="asSuggestChg(\''+x.key+'\','+(-inc)+')">&#x2212;</button>'
-          +'<span class="as-sugg-val">'+nw+'<small> '+x.unite+'</small></span>'
-          +'<button class="as-wbtn plus" onclick="asSuggestChg(\''+x.key+'\','+inc+')">+</button>'
-          +'<button class="as-apply" '+((curRef!=null?nw===curRef:nw===x.weight)?'disabled':'')+' onclick="asApplySuggest(\''+x.key+'\')">'+(inv?'Appliquer cette assistance':'Appliquer &#x2713;')+'</button>'
-          +'</div>';
-        // ⚡ Alternative à la bascule sèche (15/08, demande Adrien) : hausse validée sur un exo
-        // en kg → proposer la transition progressive 55·55·50·50 (poids haut frais en premier, 22/08).
-        if(FEATURE_EVO&&up&&!inv&&!x.repT&&/kg/.test(x.unite||'')&&(x.n||0)>=2){
-          h+='<button class="as-apply as-evo-start" onclick="asStartEvo(\''+x.key+'\')">&#x26A1; Commencer l\'&#xE9;volution <small>('+x.weight+'&#x2192;'+nw+' en douceur : le poids haut en premier, frais)</small></button>';
-        }
-      }
-      h+='</div>';
     });
     // 19/12 (Adrien : « tu recommandes pas assez de monter les reps ») : objectif en reps de chaque exo, à la même charge,
     // sous les changements de charge (avant : seulement dans le détail replié de « Exo par exo »).
     var _nxs=(AS.reportExos||[]).filter(function(r){ return r&&r.next; });
     if(_nxs.length){
       any=true;
-      h+=_dac?'<div class="dac-name dac-rise" style="font-size:20px;margin-top:18px">M&#xEA;me charge, plus de reps</div>':'<div class="as-rep-slide-title" style="margin-top:14px">&#x1F3AF; M&#xEA;me charge, plus de reps</div>';
+      h+='<div class="dac-name dac-rise" style="font-size:20px;margin-top:18px">M&#xEA;me charge, plus de reps</div>';
       _nxs.forEach(function(r){
         var x=AS.exos.find(function(e){return e.key===r.key;})||AS.exos.find(function(e){return e.name===r.name;}); if(!x) return;
         var t=String(r.next).replace(/^[^:]*Prochaine fois&#x202F;: /,'');
-        h+=_dac?dacNextCard(dacN(x),'objectif',null,'<p>'+dacNoEmo(t)+'</p>')
-          :'<div class="as-rep-exo tone-up"><div class="as-rep-exo-top"><span class="as-rep-exo-name">'+x.name+'</span></div><div class="as-rep-line">'+r.next+'</div></div>';
+        h+=dacNextCard(dacN(x),'objectif',null,'<p>'+dacNoEmo(t)+'</p>');
       });
     }
-    if(_dac){ if(!any) h+='<div class="dac-fin-s l">Aucun changement de charge&#x202F;: tu gardes les m&#xEA;mes poids.</div>'; }
-    else{
-    if(!any) h+='<div class="as-rep-note">Pas d\'ajustement de poids sugg&#xE9;r&#xE9; aujourd\'hui &#x2014; consolide les charges actuelles, la hausse viendra toute seule.</div>';
-    h+='<div class="as-rep-footer-note">&#x1F4CB; Tout le d&#xE9;tail (s&#xE9;ries, reps, ressentis, douleur) part dans l\'export &#xAB;&#x202F;Tout pour le coach&#x202F;&#xBB;.</div>';
-    }
+    if(!any) h+='<div class="dac-fin-s l">Aucun changement de charge&#x202F;: tu gardes les m&#xEA;mes poids.</div>';
   }
-  if(_dac&&i===nSlides-1) h+=dacDelSeance();
+  if(i===nSlides-1) h+=dacDelSeance();
   h+='</div>';
-  if(_dac) return h+dacRepFoot(i,nSlides);
-  h+=asSlideDots(nSlides,i,'asRepGoto');
-  h+='<div class="as-foot">'
-    +'<button class="as-ghost-btn" onclick="asRepNav(-1)" '+(i===0?'disabled':'')+'>&#x2039;</button>'
-    +(i<nSlides-1?'<button class="as-cta" onclick="asRepNav(1)">Suivant &#x203A;'+(FEATURE_FULL_BILAN?(i===1?'<span class="as-cta-sub">classements</span>':(i===2?'<span class="as-cta-sub">suggestions</span>':(i===0?'<span class="as-cta-sub">note par exo</span>':''))):'<span class="as-cta-sub">suggestions</span>')+'</button>'
-         :'<button class="as-cta" onclick="asDone()">Terminer &#x1F389;</button>')
-    +'</div>';
-  return h;
+  return h+dacRepFoot(i,nSlides);
 }
 function asSuggestChg(key,delta){
   if(!AS.suggestW) AS.suggestW={};

@@ -409,7 +409,7 @@ function showToast(msg, undoFn, up){
   var t=document.getElementById('toast');
   t.classList.toggle('toast-up',!!up); // au-dessus du bouton du bas (bilan du LiveUp)
   // DA Courant : pas d'emoji dans les messages pendant le LiveUp ou un autre sport
-  try{ if(asDAC()&&document.querySelector('#asOverlay.open,#spOverlay.open')) msg=dacNoEmo(msg)||msg; }catch(e){}
+  try{ if(document.querySelector('#asOverlay.open,#spOverlay.open')) msg=dacNoEmo(msg)||msg; }catch(e){}
   _toastUndoFn=undoFn||null;
   if(undoFn){
     t.innerHTML=msg+'<span class="toast-undo">Annuler &#x21A9;</span>';
@@ -749,21 +749,10 @@ function openSettings(){
   var cs=p.creaStart||null, cp=document.getElementById('settingsCreaPct'), cd=document.getElementById('settingsCreaDate');
   if(cp) cp.value=cs&&cs.pct!=null?cs.pct:''; if(cd){ cd.value=cs&&cs.date?cs.date:todayStr(); cd.max=todayStr(); }
   renderSettingsSeason();
-  renderDAPick();
   try{ renderRankPauses(); }catch(e){}
   renderReminderSettings();
   setPremiumSync();
   document.getElementById('settingsModal').classList.add('open');
-}
-// 16/12 (Adrien) : DA « Courant » validée — bascule Actuel / Courant, propre à l'appareil (localStorage, pas DB).
-function getDA(){ try{ return localStorage.getItem('massup_da')==='courant'?'courant':'actuel'; }catch(e){ return 'actuel'; } }
-function renderDAPick(){ var w=document.getElementById('settingsDA'); if(!w) return; var v=getDA(); [].forEach.call(w.querySelectorAll('button'),function(b){ b.classList.toggle('on',b.getAttribute('data-da')===v); }); }
-function setDA(v){
-  try{ localStorage.setItem('massup_da',v==='courant'?'courant':'actuel'); }catch(e){ showToast('\u26A0\uFE0F Réglage du design non enregistré'); }
-  if(typeof applyDA==='function') applyDA(); else document.documentElement.classList.toggle('da-courant',v==='courant');
-  renderDAPick();
-  try{ renderSettingsSeason(); renderReminderSettings(); setPremiumSync(); if(_currentView==='progression'){ renderMuscleVolume(); renderWeightChart(); renderCal(); } }catch(e){ console.warn('setDA Réglages',e); }
-  try{ if(typeof BILAN!=='undefined') BILAN.render(); }catch(e){ console.warn('setDA render',e); }
 }
 function closeSettings(){ document.getElementById('settingsModal').classList.remove('open'); }
 function saveSettings(){
@@ -1067,49 +1056,7 @@ function renderReminderSettings(){
   initReminders();
   var r=DB.reminders;
   var perm=notifSupported()?Notification.permission:'unsupported';
-  if(dacOn()){ el.innerHTML=setRemindersHtml(r,perm); return; }
-  var html='';
-  html+='<label class="rem-toggle"><input type="checkbox" '+(r.enabled?'checked':'')+' onchange="toggleReminders(this.checked)"> Activer les rappels</label>';
-  if(r.enabled){
-    if(perm==='unsupported'){
-      html+='<div class="rem-note">&#x26A0;&#xFE0F; Ton navigateur ne gère pas les notifications système. La bannière dans l\'app fonctionne quand même.</div>';
-    } else if(perm==='denied'){
-      html+='<div class="rem-note">&#x1F515; Notifications bloquées. Réactive-les dans Réglages iOS &#x203A; MASSUP. La bannière dans l\'app reste active.</div>';
-    } else if(!isStandaloneWebApp()&&/iPhone|iPad|iPod/i.test(navigator.userAgent)){
-      html+='<div class="rem-note">Sur iPhone, ajoute MASSUP à l’écran d’accueil et ouvre l’app installée pour activer les notifications push.</div>';
-    } else if(perm==='granted'){
-      var ps=_pushState&&_pushState.state;
-      html+=(ps==='lost'
-          ?'<div class="rem-note rem-warn">&#x26A0;&#xFE0F; Abonnement perdu sur cet appareil : plus aucune notification. Touche « Activer / actualiser ».</div>'
-          :(ps==='ok'||ps==='healed')
-          ?'<div class="rem-note rem-ok">&#x2705; Notifications actives sur cet appareil (vérifié).</div>'
-          :'<div class="rem-note rem-ok">&#x2705; Autorisation de notification accordée sur cet appareil.</div>')
-        +'<button class="rem-perm-btn" onclick="enablePushNotifications()">&#x1F514; Activer / actualiser cet abonnement</button>'
-        +'<button class="rem-perm-btn" onclick="disablePushNotifications()">&#x1F515; Désactiver sur cet appareil</button>';
-    } else {
-      html+='<button class="rem-perm-btn" onclick="enablePushNotifications()">&#x1F514; Activer les notifications push sur cet appareil</button>';
-    }
-    html+='<details class="rem-settings-group"><summary>💧 Boire de l’eau <span>6 horaires</span></summary><div class="rem-settings-content"><label class="rem-toggle rem-compact"><input type="checkbox" '+(r.hydrationEnabled?'checked':'')+' onchange="setReminderFlag(\'hydrationEnabled\',this.checked)"> Activer</label>';
-    html+='<div class="rem-schedule-list">';
-    r.hydrationTimes.forEach(function(time,i){
-      html+='<label class="rem-time-cell"><span>#'+(i+1)+'</span><input class="form-input rem-time" aria-label="Heure du rappel eau '+(i+1)+'" type="time" value="'+reminderTimeValue(time,['08:30','11:00','14:30','17:00','19:00','21:00'][i]||'08:30')+'" onchange="setHydrationTime('+i+',this.value)"></label>';
-    });
-    html+='</div><div class="rem-note">Les rappels simultanés sont regroupés.</div></div></details>';
-    html+='<details class="rem-settings-group"><summary>🏋️ Motivation séance</summary><div class="rem-settings-content"><label class="rem-toggle rem-compact"><input type="checkbox" '+(r.workoutEnabled?'checked':'')+' onchange="setReminderFlag(\'workoutEnabled\',this.checked)"> Activer</label>';
-    html+='<label class="rem-schedule-row"><span>Proposition de séance</span><input class="form-input rem-time" type="time" value="'+reminderTimeValue(r.workoutNoonTime,'12:00')+'" onchange="setReminderClock(\'workoutNoonTime\',this.value)"></label>';
-    html+='<label class="rem-schedule-row"><span>Relance si pas commencée</span><input class="form-input rem-time" type="time" value="'+reminderTimeValue(r.workoutEveningTime,'18:00')+'" onchange="setReminderClock(\'workoutEveningTime\',this.value)"></label>';
-    html+='<div class="rem-note">Après une journée sans séance ; la relance s’annule si tu démarres.</div></div></details>';
-    html+='<details class="rem-settings-group"><summary>🌙 Renseigner le sommeil</summary><div class="rem-settings-content"><label class="rem-toggle rem-compact"><input type="checkbox" '+(r.sleepLogEnabled?'checked':'')+' onchange="setReminderFlag(\'sleepLogEnabled\',this.checked)"> Activer</label>';
-    html+='<label class="rem-schedule-row"><span>Le matin</span><input class="form-input rem-time" type="time" value="'+reminderTimeValue(r.sleepLogTime,'08:30')+'" onchange="setReminderClock(\'sleepLogTime\',this.value)"></label>';
-    html+='<div class="rem-note">Seulement si la nuit précédente n’est pas notée.</div></div></details>';
-    html+='<details class="rem-settings-group"><summary>😴 Rappel du coucher</summary><div class="rem-settings-content"><label class="rem-toggle rem-compact"><input type="checkbox" '+(r.bedtimeEnabled?'checked':'')+' onchange="setReminderFlag(\'bedtimeEnabled\',this.checked)"> Activer</label>';
-    html+='<label class="rem-schedule-row"><span>Heure</span><input class="form-input rem-time" type="time" value="'+reminderTimeValue(r.bedtimeTime,'23:30')+'" onchange="setReminderClock(\'bedtimeTime\',this.value)"></label></div></details>';
-    html+='<details class="rem-settings-group"><summary>✋ Ongles</summary><div class="rem-settings-content"><label class="rem-toggle rem-compact"><input type="checkbox" '+(r.nailEnabled?'checked':'')+' onchange="setReminderFlag(\'nailEnabled\',this.checked)"> Activer</label>';
-    html+='<label class="rem-schedule-row"><span>Le soir</span><input class="form-input rem-time" type="time" value="'+reminderTimeValue(r.nailTime,'22:00')+'" onchange="setReminderClock(\'nailTime\',this.value)"></label>';
-    html+='<div class="rem-note">Seulement si la journée n’a pas de réponse.</div></div></details>';
-    html+='<div class="rem-note rem-freeze-note">&#x2744; Toutes les notifications sont suspendues pendant les jours de gel.</div>';
-  }
-  el.innerHTML=html;
+  el.innerHTML=setRemindersHtml(r,perm); return;
 }
 function toggleReminders(on){
   initReminders(); DB.reminders.enabled=on; saveDB();

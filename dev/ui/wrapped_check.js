@@ -9,7 +9,6 @@ const boot = (iso, o = {}) => `(${seeds.adrienSeed.toString()})();(function(){
   var R=Date,off=new R(${JSON.stringify(iso)}).getTime()-R.now();function F(a,b,c,d,e,f,g){var n=arguments.length;return n===0?new R(R.now()+off):n===1?new R(a):new R(a,b,c||1,d||0,e||0,f||0,g||0);}
   F.now=function(){return R.now()+off;};F.parse=R.parse;F.UTC=R.UTC;F.prototype=R.prototype;window.Date=F;window.__q=0;
   var d=JSON.parse(localStorage.getItem('massup_db')||'{}'),x=${JSON.stringify({ db: demo() })}.db;if(!localStorage.getItem('__s')){Object.assign(d,x);d.profile=Object.assign({rev:1,savedAt:Date.now(),height:170,goal:'masse',},${JSON.stringify(DONE)},x.profile);localStorage.setItem('massup_db',JSON.stringify(d));localStorage.setItem('__s','1');}
-  var da=${JSON.stringify(o.da || '')};if(da)localStorage.setItem('massup_da',da);
   ${o.content ? `var s=window.supabase,cc=s.createClient;s.createClient=function(){var c=cc.apply(this,arguments),f=c.from;c.from=function(t){if(t!=='wrapped_content')return f.apply(c,arguments);window.__q++;var q={select:function(){return q;},eq:function(){return q;},maybeSingle:function(){return Promise.resolve({data:{content:${JSON.stringify(texte)}},error:null});}};return q;};return c;};` : ''}
 })();`;
 (async () => {

@@ -1,6 +1,6 @@
 // (16/12) DA « Courant » · pages de détail du Bilan (Sommeil, Pas, Nutrition) et Note de la semaine.
 // Mêmes actions que les écrans a_ correspondants (screens.js), bascule Courant posée avant.
-const DA = "localStorage.setItem('massup_da','courant');applyDA();try{BILAN.render()}catch(e){}";
+const DA = "try{BILAN.render()}catch(e){}";
 const D2 = "(function(){var x=new Date();x.setDate(x.getDate()-2);INTAKE.open(x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'));})()";
 module.exports = [
   ['c_sleep', [DA, 'SLEEP.open()'], { scroll: '#sleepOverlay .as-scroll' }],

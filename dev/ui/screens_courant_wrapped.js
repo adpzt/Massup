@@ -1,7 +1,7 @@
 // Lecteur plein écran wrapped.js : pages principales figées à un instant donné, avec des données 100 % FICTIVES.
 // Chargé par screens.js. L'ouverture (31/12 → 01/01) est vérifiée à part : node dev/ui/wrapped_check.js
 const { demo, texte } = require('./wrapped_demo');
-const DA = "localStorage.setItem('massup_da','courant');applyDA()";
+const DA = "0";
 const at = (page, t, c) => [DA, `WRAPPED.preview(${JSON.stringify(demo())},{page:'${page}',t:${t},content:${JSON.stringify(c || texte)}});new Promise(r=>setTimeout(r,500))`];
 module.exports = [
   ['c_2027_01_ouverture', at('ouverture', 2500)], ['c_2027_01_ouverture_fin', at('ouverture', 6200)], ['c_2027_02_premier', at('premier', 5500)], ['c_2027_03_calme', at('t_calme', 6300)],

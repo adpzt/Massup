@@ -143,8 +143,7 @@ var SPORT=(function(){
   function calcHtml(){
     var f=S.form, km=num(f.km), sec=(num(f.min)||0)*60+(num(f.s)||0);
     var pace=fmtPace(sec,km), spd=fmtSpeed(sec,km);
-    if(dac()) return pace?'<span>Allure<b>'+pace+'</b></span><span>Vitesse<b>'+spd+'</b></span>':'Distance et temps suffisent.';
-    return pace?'&#x26A1; Allure <strong>'+pace+'</strong> &#xB7; vitesse <strong>'+spd+'</strong>':'Renseigne la distance et le temps : l\'allure et la vitesse se calculent toutes seules.';
+    return pace?'<span>Allure<b>'+pace+'</b></span><span>Vitesse<b>'+spd+'</b></span>':'Distance et temps suffisent.';
   }
   function refreshCalc(){ var el=document.getElementById('spCalc'); if(el) el.innerHTML=calcHtml(); }
   function saveRun(){
@@ -218,28 +217,7 @@ var SPORT=(function(){
   }
 
   // ── rendu ──
-  function hdr(title,sub,left){
-    return '<div class="as-hdr">'
-      +'<div class="as-hdr-left"><button class="as-exit" onclick="SPORT.close()" title="R&#xE9;duire">'+AS_EXIT_SVG+'</button>'
-      +(left?'<button class="as-hbtn as-backbtn" onclick="SPORT.back()" title="Retour">&#x2039;</button>':'')+'</div>'
-      +'<div class="as-hdr-mid"><div class="as-hdr-title">'+title+'</div>'+(sub?'<div class="as-hdr-sub">'+sub+'</div>':'')+'</div>'
-      +'<div class="as-hdr-right"></div></div>';
-  }
-  function effortRow(){
-    var h='<div class="as-exo-picks sp-picks">';
-    EFFORT.forEach(function(e,i){ h+='<button class="as-pick'+(S.form.effort===i?' on':'')+'" onclick="SPORT.setEffort('+i+')">'+e+'</button>'; });
-    return h+'</div>';
-  }
-  function input(k,label,unit,mode,ph){
-    return '<div class="sp-field"><label class="as-lbl">'+label+(unit?' <span class="as-lbl-hint">'+unit+'</span>':'')+'</label>'
-      +'<input class="ed-input" data-f="'+k+'" type="text" inputmode="'+(mode||'decimal')+'" value="'+esc(S.form[k])+'" placeholder="'+(ph||'')+'" oninput="SPORT.field(\''+k+'\',this.value)"/></div>';
-  }
-  function dateRow(){
-    return '<div class="ed-dt"><div class="ed-dt-f"><label class="as-lbl">Date</label><input class="ed-input" data-f="date" type="date" value="'+esc(S.form.date)+'" onchange="SPORT.field(\'date\',this.value)"/></div>'
-      +'<div class="ed-dt-f"><label class="as-lbl">Heure</label><input class="ed-input" data-f="time" type="time" value="'+esc(S.form.time)+'" onchange="SPORT.field(\'time\',this.value)"/></div></div>';
-  }
   // ── DA « Courant » (16/12) : mêmes étapes, mêmes actions et mêmes id (spClock, spCalc, data-f) — rendu seul (briques dac* d'app-4) ──
-  function dac(){ return typeof asDAC==='function'&&typeof dacI==='function'&&asDAC(); }
   var DAC_SP={foot:'ball',escalade:'mount',boxe:'boxe',natation:'swim',velo:'bike',autre:'dots'};
   function hdrC(title,sub){ return '<div class="as-hdr dac-hdr"><div class="as-hdr-left"><button class="as-exit dac-ib" onclick="SPORT.close()" title="R&#xE9;duire" aria-label="R&#xE9;duire">'+dacI('shrink')+'</button></div>'
     +'<div class="as-hdr-mid"><div class="as-hdr-title">'+title+'</div>'+(sub?'<div class="as-hdr-sub">'+sub+'</div>':'')+'</div><div class="as-hdr-right"></div></div>'; }
@@ -295,110 +273,12 @@ var SPORT=(function(){
   }
   function render(){
     var body=document.getElementById('spBody'); if(!body||!S) return;
-    if(dac()){ // même étape re-rendue : on garde la position (sinon un tap sur l'effort remonterait la page) et les entrées ne rejouent pas
+    // même étape re-rendue : on garde la position (sinon un tap sur l'effort remonterait la page) et les entrées ne rejouent pas
       var sc=body.querySelector('.as-scroll'), k=S.step+'|'+(S.warmIdx||0), same=body.getAttribute('data-k')===k&&!!sc, y=same?sc.scrollTop:0;
       body.innerHTML=renderC(); body.setAttribute('data-k',k); body.classList.toggle('as-still',same);
       if(same){ sc=body.querySelector('.as-scroll'); if(sc) sc.scrollTop=y; }
       if(S.step==='run'||(S.step==='warm'&&S.stepEnd)) ensureTick(); else stopTick();
       return;
-    }
-    var h='', foot='';
-    if(S.step==='pick'){
-      h+=hdr('Un autre sport&#x202F;?','pas de muscu aujourd\'hui',false);
-      h+='<div class="as-scroll"><div class="sp-pick">';
-      h+='<button class="sp-run-card" onclick="SPORT.runWhere()">'
-        +'<span class="sp-run-ico" aria-hidden="true">&#x1F3C3;</span>'
-        +'<span class="sp-run-name">Course</span>'
-        +'<span class="sp-run-sub">&#xC9;chauffement guid&#xE9;, conseils pendant la sortie, puis tes stats Strava.</span>'
-        +'<span class="sp-run-target">Aujourd\'hui : vise ~'+fmtKm(targetKm())+' km en allure facile</span>'
-        +'<span class="sp-run-go">C\'est parti &#x203A;</span></button>';
-      h+='<div class="as-lbl">Un autre sport <span class="as-lbl-hint">tu renseignes juste la dur&#xE9;e</span></div>';
-      h+='<div class="sp-others">';
-      OTHERS.forEach(function(o){ h+='<button class="sp-other" onclick="SPORT.pickOther(\''+o.id+'\')"><span class="sp-other-ico">'+o.ico+'</span><span class="sp-other-name">'+esc(o.name)+'</span></button>'; });
-      h+='</div></div></div>';
-      foot='<button class="as-ghost-btn" onclick="SPORT.close()">Annuler</button>';
-    } else if(S.step==='where'){
-      h+=hdr('Course','dehors ou &#xE0; la salle&#x202F;?',true);
-      h+='<div class="as-scroll"><div class="sp-where">'
-        +'<button class="sp-run-card sp-where-card" onclick="SPORT.startRun()">'
-        +'<span class="sp-run-ico" aria-hidden="true">&#x1F333;</span><span class="sp-run-name">Dehors</span>'
-        +'<span class="sp-run-sub">&#xC9;chauffement guid&#xE9;, conseils pendant la sortie, puis tes stats Strava.</span>'
-        +'<span class="sp-run-target">Aujourd\'hui : vise ~'+fmtKm(targetKm())+' km en allure facile</span></button>'
-        +'<button class="sp-run-card sp-where-card gym" onclick="SPORT.gym(\'course\')">'
-        +'<span class="sp-run-ico" aria-hidden="true">&#x1F3CB;&#xFE0F;</span><span class="sp-run-name">&#xC0; la salle</span>'
-        +'<span class="sp-run-sub">Tapis (course ou marche), escalier, v&#xE9;lo, rameur, elliptique : tu choisis la machine et tes paliers, l\'app calcule km, d&#xE9;nivel&#xE9; et calories.</span></button>'
-        +'</div></div>';
-      foot='<button class="as-ghost-btn" onclick="SPORT.back()">&#x2039; Retour</button>';
-    } else if(S.step==='warm'){
-      var w=WARMUP[S.warmIdx];
-      h+=hdr('&#xC9;chauffement','course &#xB7; '+(S.warmIdx+1)+'/'+WARMUP.length,true);
-      h+='<div class="as-scroll"><div class="sp-step">'
-        +'<div class="as-exo-kicker">&#xC9;tape '+(S.warmIdx+1)+'</div>'
-        +'<div class="as-exo-name xl">'+w.name+'</div>'
-        +'<div class="sp-dose">'+w.dose+'</div>'
-        +(S.stepEnd?'<div class="sp-clock" id="spClock">'+fmtDur((S.stepEnd-Date.now())/1000)+'</div>'
-          :(w.sec?'<button class="as-ghost-btn sp-timer-btn" onclick="SPORT.stepTimer()">&#x23F1; Lancer '+fmtDur(w.sec)+'</button>':''))
-        +'<div class="as-cue">&#x27A1; '+w.cue+'</div>'
-        +'</div></div>'+asSlideDots(WARMUP.length,S.warmIdx,'SPORT.warmGoto');
-      foot='<button class="as-ghost-btn" onclick="SPORT.go(false)">Passer</button>'
-        +'<button class="as-cta" onclick="SPORT.warmNext()">'+(S.warmIdx<WARMUP.length-1?'Suivant &#x203A;':'Je pars courir &#x203A;')+'</button>';
-    } else if(S.step==='run'){
-      h+=hdr('Bon courage &#x1F4AA;','course en cours',true);
-      h+='<div class="as-scroll"><div class="sp-runnow">'
-        +'<div class="sp-clock big" id="spClock">'+fmtDur((Date.now()-S.startTs)/1000)+'</div>'
-        +'<div class="sp-run-target">Objectif du jour : ~'+fmtKm(S.target||targetKm())+' km, allure facile</div>'
-        +'</div>';
-      h+='<div class="as-lbl">&#x2713; &#xC0; faire</div><div class="as-intro-list">';
-      DO.forEach(function(t){ h+='<div class="as-do big">'+t+'</div>'; });
-      h+='</div><div class="as-lbl">&#x2715; &#xC0; &#xE9;viter</div><div class="as-intro-list">';
-      DONT.forEach(function(t){ h+='<div class="as-dont big">'+t+'</div>'; });
-      h+='</div></div>';
-      foot='<button class="as-ghost-btn" onclick="SPORT.abandon()">Abandonner</button>'
-        +'<button class="as-cta" onclick="SPORT.finish()">J\'ai fini &#x2713;</button>';
-    } else if(S.step==='done'){
-      h+=hdr(S.logId?'Modifier la course':'Tes stats','recopie ce que te donne Strava',false);
-      h+='<div class="as-scroll">';
-      if(!S.logId) h+='<div class="as-rep-note">&#x1F389; Bien jou&#xE9;&#x202F;! Ouvre Strava et recopie tes chiffres&#x202F;: seuls la distance et le temps sont obligatoires.</div>';
-      h+=dateRow();
-      h+='<div class="sp-form-grid">'
-        +input('km','Distance','km','decimal','5,2')
-        +'<div class="sp-field"><label class="as-lbl">Temps <span class="as-lbl-hint">min : s</span></label><div class="sp-dur">'
-          +'<input class="ed-input" data-f="min" type="text" inputmode="numeric" value="'+esc(S.form.min)+'" oninput="SPORT.field(\'min\',this.value)" aria-label="Minutes"/><span>:</span>'
-          +'<input class="ed-input" data-f="s" type="text" inputmode="numeric" value="'+esc(S.form.s)+'" oninput="SPORT.field(\'s\',this.value)" aria-label="Secondes"/></div></div>'
-        +'</div>';
-      h+='<div class="sp-calc" id="spCalc">'+calcHtml()+'</div>';
-      h+='<div class="sp-form-grid">'
-        +input('dplus','D&#xE9;nivel&#xE9; +','m','numeric')
-        +input('kcal','Calories','kcal','numeric')
-        +input('hr','FC moyenne','bpm','numeric')
-        +input('hrMax','FC max','bpm','numeric')
-        +input('cad','Cadence','pas/min','numeric')
-        +'</div>';
-      h+='<div class="as-lbl">Ressenti de l\'effort</div>'+effortRow();
-      h+='<div class="as-lbl">Une douleur&#x202F;?</div><div class="as-exo-picks sp-picks">';
-      PAINS.forEach(function(p){ h+='<button class="as-pick'+((S.form.pain||'')===p.id?' on':'')+'" onclick="SPORT.setPain(\''+p.id+'\')">'+p.name+'</button>'; });
-      h+='</div>';
-      h+='<div class="as-lbl">Commentaire <span class="as-lbl-hint">facultatif</span></div>'
-        +'<textarea class="ed-input" data-f="comment" rows="2" oninput="SPORT.field(\'comment\',this.value)">'+esc(S.form.comment)+'</textarea>';
-      h+='</div>';
-      foot=(S.logId?'<button class="as-ghost-btn" onclick="SPORT.close()">Annuler</button>':'<button class="as-ghost-btn" onclick="SPORT.abandon()">Abandonner</button>')
-        +'<button class="as-cta" onclick="SPORT.saveRun()">Enregistrer &#x2713;</button>';
-    } else if(S.step==='other'){
-      var o=OTHERS.find(function(x){ return x.id===S.sport; })||OTHERS[OTHERS.length-1];
-      h+=hdr(o.ico+' '+(S.sport==='autre'?'Autre sport':esc(o.name)),S.logId?'modifier':'combien de temps&#x202F;?',!S.logId);
-      h+='<div class="as-scroll">';
-      if(S.sport==='autre'||S.logId) h+='<div class="sp-field"><label class="as-lbl">Sport</label><input class="ed-input" data-f="name" type="text" value="'+esc(S.form.name)+'" placeholder="Tennis, padel, randonn&#xE9;e&#x2026;" oninput="SPORT.field(\'name\',this.value)"/></div>';
-      h+=dateRow();
-      h+='<div class="sp-form-grid">'+input('dur','Dur&#xE9;e','min','numeric','60')+'</div>';
-      h+='<div class="as-lbl">Intensit&#xE9; <span class="as-lbl-hint">facultatif</span></div>'+effortRow();
-      h+='<div class="as-lbl">Commentaire <span class="as-lbl-hint">facultatif</span></div>'
-        +'<textarea class="ed-input" data-f="comment" rows="2" oninput="SPORT.field(\'comment\',this.value)">'+esc(S.form.comment)+'</textarea>';
-      h+='</div>';
-      foot='<button class="as-ghost-btn" onclick="'+(S.logId?'SPORT.close()':'SPORT.back()')+'">'+(S.logId?'Annuler':'&#x2039;')+'</button>'
-        +'<button class="as-cta" onclick="SPORT.saveOther()">Enregistrer &#x2713;</button>';
-    }
-    body.innerHTML=h+'<div class="as-foot">'+foot+'</div>';
-    if(S.step==='run'||(S.step==='warm'&&S.stepEnd)) ensureTick(); else stopTick();
   }
 
   // ── carte du jour (modal calendrier) ──

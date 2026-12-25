@@ -1,5 +1,5 @@
 // (16/12) DA « Courant » — zone Séances + fiche d'exo (courant-seances.css). Chargé par screens.js (préfixe c_).
-const DA = "localStorage.setItem('massup_da','courant');applyDA();try{BILAN.render()}catch(e){}";
+const DA = "try{BILAN.render()}catch(e){}";
 const GO = "switchView('seances',document.querySelectorAll('.bni')[1])";
 const WAIT = (ms) => `new Promise(function(r){ setTimeout(r,${ms}); })`;
 // Ouvre « Développé Incliné Haltères » (PUSH) avec 12 reps visées, comme a_exo_reps

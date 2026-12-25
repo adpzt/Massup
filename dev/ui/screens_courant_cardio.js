@@ -1,6 +1,6 @@
 // (16/12) DA « Courant » · Cardio du LiveUp (cardio.js, cdc*) : choix des 3 modes, Mode sèche (programme),
 // bloc en cours, saisie libre course tapis / dehors / marche, puis une saisie dehors enregistrée (champs Strava dans le log).
-const DA = "localStorage.setItem('massup_da','courant');applyDA();try{BILAN.render()}catch(e){}";
+const DA = "try{BILAN.render()}catch(e){}";
 const LIVE = "asOpen();AS.step='exo';AS.sname='PUSH';AS.startTs=Date.now();AS.sid='s1';AS.exos=[asMakeExo('pecdeck',false),asMakeExo('cardio_liss',true)];AS.exos[0].status='done';AS.exos[0].sets=[{reps:10,feel:'dur',w:50,t:Date.now()-9e5},{reps:9,feel:'echec',w:50,t:Date.now()-7e5}];AS.cur=1;AS.setIdx=1;AS.phase='work';asRender()";
 const O = { scroll: '#asOverlay .as-scroll' };
 module.exports = [

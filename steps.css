@@ -151,9 +151,9 @@
 .st-copy-link{display:flex;justify-content:flex-end;align-items:center;gap:.6rem;padding:.5rem .2rem;color:var(--mut);font-size:.62rem;font-weight:700;}
 .st-copy-link button{padding:.55rem .85rem;border:1px solid var(--gb);border-radius:999px;background:var(--x-glass);color:var(--acc);font-family:inherit;font-size:.65rem;font-weight:800;cursor:pointer;}
 @media (prefers-color-scheme: light){
-  .st-bc,.st-bar,.st-wrow i,.st-week-progress{background:rgba(13,18,37,.07);} .st-rbg{stroke:rgba(13,18,37,.08);} .st-g8{background:rgba(13,18,37,.3);}
-  .st-point-track{background:rgba(13,18,37,.055);}
-  .st-goal-line{background:rgba(13,18,37,.3);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-bc,:where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-bar,:where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-wrow i,:where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-week-progress{background:rgba(13,18,37,.07);} :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-rbg{stroke:rgba(13,18,37,.08);} :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-g8{background:rgba(13,18,37,.3);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-point-track{background:rgba(13,18,37,.055);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-goal-line{background:rgba(13,18,37,.3);}
 }
 @media (min-width:760px){
   .st-overlay .as-body{max-width:1160px;padding-left:clamp(1.5rem,4vw,4rem);padding-right:clamp(1.5rem,4vw,4rem);}
@@ -184,19 +184,19 @@
 @media (prefers-color-scheme: light){
   /* 2. Correctifs ciblés */
   /* Paliers de pas : versions sombres (texte ≥4.5:1 sur carte claire, barres bien visibles) */
-  :root{--st-red:#C22B40;--st-gray:#656C7A;--st-green:#0B7A4B;--st-gold:#8A6100;--st-blood:#8B0A1E;} /* Melati ; MASSUP : tokens.css */
-  .st-bc i.t-gold,.st-point-track i.t-gold{background:linear-gradient(180deg,#D9A521,var(--st-gold));}
-  .st-manual{opacity:1;}
+  :root:where(:not(.da-courant)):where(:not(.da-courant)){--st-red:#C22B40;--st-gray:#656C7A;--st-green:#0B7A4B;--st-gold:#8A6100;--st-blood:#8B0A1E;} /* Melati ; MASSUP : tokens.css */
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-bc i.t-gold,:where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-point-track i.t-gold{background:linear-gradient(180deg,#D9A521,var(--st-gold));}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-manual{opacity:1;}
   /* 3. Couleurs codées en dur pour le dark (#71FFB4, #FFC94D, rgba(255,255,255,.x)…) → équivalents light
      des tokens (texte : --acc/--red/--yellow… versions sombres ; voiles blancs → voiles graphite). */
-  .st-card-action,.st-man select,.st-man input{background:rgba(18,21,28,0.03);}
-  .st-rng button.on{background:rgba(18,21,28,0.075);}
-  .st-grid>div,.st-chart-nav button{background:rgba(18,21,28,0.026);}
-  .st-link code{background:rgba(18,21,28,0.038);}
-  .st-how,.st-period-total{background:rgba(18,21,28,0.019);}
-  .st-how code,.st-hourly-empty code{background:rgba(18,21,28,0.06);}
-  .st-point-track i.t-none{background:rgba(18,21,28,0.09);}
-  .st-manual{background:rgba(18,21,28,0.013);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-card-action,:where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-man select,:where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-man input{background:rgba(18,21,28,0.03);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-rng button.on{background:rgba(18,21,28,0.075);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-grid>div,:where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-chart-nav button{background:rgba(18,21,28,0.026);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-link code{background:rgba(18,21,28,0.038);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-how,:where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-period-total{background:rgba(18,21,28,0.019);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-how code,:where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-hourly-empty code{background:rgba(18,21,28,0.06);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-point-track i.t-none{background:rgba(18,21,28,0.09);}
+  :where(html:not(.da-courant)) :where(html:not(.da-courant)) .st-manual{background:rgba(18,21,28,0.013);}
 }
 
 /* Erreur de synchro Santé (02/11 : la classe n'avait pas de style) */

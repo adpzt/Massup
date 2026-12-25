@@ -499,7 +499,7 @@ function dacAccents(t){
 }
 function buildWarmup(sid,t){
   var w=WARMUP[t]; if(!w) return "";
-  var A=(typeof dacOn==='function'&&dacOn())?dacAccents:String;
+  var A=dacAccents;
   var steps=w.steps.map(function(s){
     return "<div class=\"warmup-step\"><div class=\"ws-num\">"+s.n+"</div>"
       +"<div class=\"ws-content\"><div class=\"ws-title\">"+A(s.title)+"</div>"
@@ -508,9 +508,8 @@ function buildWarmup(sid,t){
   }).join("");
   return "<button class=\"warmup-btn\" id=\"wubtn-"+sid+"\" onclick=\"toggleWarmup('"+sid+"')\">"
     // DA « Courant » (16/12) : « Échauffement » + « 5 min · 4 mouvements » ; Actuel inchangé (page reconstruite à chaque bascule)
-    +((typeof dacOn==='function'&&dacOn())?"<span class=\"dac-bt\">&#xC9;chauffement<small>"
-      +((w.sub.match(/(\d+)\s*min/)||[])[1]?(w.sub.match(/(\d+)\s*min/)[1]+"&#xA0;min &#xB7; "):"")+w.steps.length+" mouvements</small></span>"
-      :"&#x1F525; Echauffement ")
+    +("<span class=\"dac-bt\">&#xC9;chauffement<small>"
+      +((w.sub.match(/(\d+)\s*min/)||[])[1]?(w.sub.match(/(\d+)\s*min/)[1]+"&#xA0;min &#xB7; "):"")+w.steps.length+" mouvements</small></span>")
     +"<span class=\"wb-arr\">&#x25BE;</span></button>"
     +"<div class=\"warmup-body\" id=\"wubody-"+sid+"\">"
     +"<div class=\"warmup-hdr\"><div class=\"warmup-hdr-title\">"+w.title+"</div>"

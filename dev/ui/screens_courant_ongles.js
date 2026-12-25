@@ -1,6 +1,6 @@
 // En clair, Premium n'existe pas : les écrans c_ … [light] montrent Graphite.
 // (16/12) Encadré « Ongles » tout en bas du Bilan (Premium et Graphite) + feuille de progression
-const DA = "localStorage.setItem('massup_da','courant');applyDA();";
+const DA = "";
 const D = "ONG_FROM=rankAddDays(todayStr(),-30);DB.ongles={};var _n=creaNowDay();";
 const HIST = D + "[0,3,0,2,5,0,1,4,null,6,3,8,5,7,9].forEach(function(n,i){if(n!=null)ongSet(rankAddDays(_n,-i),n,n?1+n%3:0);});";
 const R = "BILAN.render();";

@@ -1,7 +1,7 @@
 // (16/12) DA « Courant » · LiveUp, écrans secondaires : composer, à la carte, autre sport, brief, échauffement, routine maison,
 // liste des exos (burger), ajout, questions de fin, conseils, notes / classements / prochaine fois, bulle réduite.
 // Chargé par screens.js : reçoit les écrans a_ et rejoue LEURS actions, bascule Courant posée avant.
-const DA = "localStorage.setItem('massup_da','courant');applyDA();try{BILAN.render()}catch(e){}";
+const DA = "try{BILAN.render()}catch(e){}";
 module.exports = function (A) {
   const S = { scroll: '#asOverlay .as-scroll' }, SH = { scroll: '#asSheetIn' }, out = [];
   const get = n => A.find(x => x[0] === n);

@@ -281,7 +281,7 @@ function asRunStepsHtml(x,c){
   return h;
 }
 function asCardioPanelHtml(x){
-  if(cdcOn()){ var hc=cdcPanelHtml(x); if(hc) return hc; } // DA Courant (16/12) : 3 modes, programme, bloc en cours, saisie libre, autre machine
+  var hc=cdcPanelHtml(x); if(hc) return hc; // DA Courant (16/12) : 3 modes, programme, bloc en cours, saisie libre, autre machine
   var c=cardioEnsure(x), t=cardioType(c.type);
   var editing=AS.pend&&AS.pend.editIdx!=null;
   var feel=c.feel||(editing?(x.sets[AS.pend.editIdx]||{}).feel:null);
@@ -462,7 +462,7 @@ function asCardioDone(){
   if(!c.segs.length){ c.segs=[cardioSegDefault(c.type)]; asRender(); showToast('Indique la dur&#xE9;e de ton palier'); return; }
   // Bouton jamais grisé (un bouton mort sans explication = frustrant) : il dit ce qui manque
   if(!feel){ showToast('Dis-moi d\'abord comment c\'&#xE9;tait &#x1F447;'); var fr=document.querySelector('.cd-feels'); if(fr) fr.scrollIntoView({block:'center',behavior:'smooth'}); return; }
-  if(cdcOn()) cdcBegin(); // cardio seul : la séance commence ici si aucun bloc n'a été lancé (16/12)
+  cdcBegin(); // cardio seul : la séance commence ici si aucun bloc n'a été lancé (16/12)
   c.res=cardioCalc(c,getProfileBodyWeight()); // figé : une pesée future ne réécrit pas cette séance
   delete c.feel; delete c.free;
   if(cardioBlocks(c)) cardioMixType(c);
@@ -489,23 +489,23 @@ function cardioSavedToast(){
 function asStartCardio(type){
   asLoad();
   if(AS&&AS.step&&AS.step!=='setup'&&AS.step!=='setup2'&&AS.step!=='report'&&AS.exos&&AS.exos.length){
-    if(cdcOn()&&cdcSolo()&&!AS.startTs){ asShowOverlay(); return; } // cardio choisi mais pas lancé : on y revient, sans message
+    if(cdcSolo()&&!AS.startTs){ asShowOverlay(); return; } // cardio choisi mais pas lancé : on y revient, sans message
     showToast('Un LiveUp est d&#xE9;j&#xE0; en cours &#x2014; je te le rouvre');
     asShowOverlay(); return;
   }
   var x=asMakeExo('cardio_liss',false);
   AS={createdTs:Date.now(),step:'exo',sel:{sid:null,chosen:{},extras:[],legsMain:null},sound:true,
-      startTs:cdcOn()?null:Date.now(),exos:[x],cur:0,setIdx:1,phase:'work',introIdx:0,restEnd:null,restTotal:0,
+      startTs:null,exos:[x],cur:0,setIdx:1,phase:'work',introIdx:0,restEnd:null,restTotal:0,
       end:{energy:null,feeling:null,pain:null,painNote:''},applied:[],repIdx:0,hype:asPick(AS_HYPE),
       sid:null,sname:'Cardio salle',stype:'bonus'};
   cardioEnsure(x);
   if(type&&type!==x.cardio.type){ var t=cardioType(type); x.cardio.type=type; x.cardio.segs=[cardioSegDefault(type)]; if(!t.tapis) x.cardio.kmM=null; }
-  if(!cdcOn()) try{ initReminders(); DB.reminders.workoutStartedDate=todayStr(); saveDB(); }catch(e){} // Courant : seulement au 1er bloc lancé (cdcBegin)
+   // Courant : seulement au 1er bloc lancé (cdcBegin)
   asSave(); asShowOverlay();
 }
 
 // ═══ DA « Courant » (16/12/2026, maquette v5 validée par Adrien : LV.cardio · LV.seche · LV.cstep · LV.libre) ═══
-// Habillage seulement, et seulement si <html> porte da-courant : sinon asCardioPanelHtml rend l'écran d'avant.
+// Habillage seulement.
 // Aucune logique changée : programme (RUN_PLAN, runPlanState), ressentis par bloc, validation (asCardioDone) identiques.
 // État d'écran x.cdc, sur l'exo du LiveUp en cours (sauvé avec AS, jamais recopié dans le log : asPersistLog liste ses champs) :
 //   absent → choix des modes · {m:'mix'} → marche + course par blocs, hors programme · {m:'seche'} → séance du programme, puis bloc en cours {i, t0, pz, els:[s déjà faites par bloc]}
@@ -534,7 +534,6 @@ var CDC_SVG={
   play:'<path d="M8 5.5v13l10.5-6.5z"/>'
 };
 var _cdcIv=null;
-function cdcOn(){ try{ return document.documentElement.classList.contains('da-courant'); }catch(e){ return false; } }
 function cdcIco(k){ return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+CDC_SVG[k]+'</svg>'; }
 function cdcMmss(sec){ sec=Math.max(0,Math.round(sec)); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
 
@@ -545,7 +544,7 @@ function cdcSolo(){ return !!(AS&&!AS.sid&&!AS.resumeLogId&&(AS.exos||[]).length
 function cdcEmptySolo(){ return cdcSolo()&&!AS.savedLogId&&!AS.exos.some(function(x){ return (x.sets||[]).length; }); }
 function cdcDropEmpty(){ if(!cdcEmptySolo()) return false; cdcUnbegin(); asDiscard(); showToast('Cardio annul&#xE9;, rien n&#x2019;est enregistr&#xE9;'); return true; }
 // Durée d'un cardio seul validé = les minutes saisies (une seule série : l'écart entre séries donnerait 1 min)
-function cdcSoloMin(){ if(!cdcOn()||!cdcSolo()) return 0; return Math.round(AS.exos.reduce(function(t,x){ return t+((x.sets||[]).length&&x.cardio&&x.cardio.res?x.cardio.res.min||0:0); },0)); }
+function cdcSoloMin(){ if(!cdcSolo()) return 0; return Math.round(AS.exos.reduce(function(t,x){ return t+((x.sets||[]).length&&x.cardio&&x.cardio.res?x.cardio.res.min||0:0); },0)); }
 // Commencer / annuler le début d'un cardio seul : heure de départ + rappel « séance pas faite » du jour, remis comme avant
 function cdcBegin(){
   if(!cdcSolo()||AS.startTs) return;
@@ -560,7 +559,7 @@ function cdcUnbegin(){
 function cdcEditing(){ return !!(AS&&AS.pend&&AS.pend.editIdx!=null); }
 // L'écran cardio est-il affiché ? (exo cardio en cours, hors repos)
 function cdcHere(){
-  if(!cdcOn()||!AS||AS.step!=='exo'||['intro','work','ask'].indexOf(AS.phase)<0) return false;
+  if(!AS||AS.step!=='exo'||['intro','work','ask'].indexOf(AS.phase)<0) return false;
   var x=AS.exos&&AS.exos[AS.cur]; return !!x&&exoIsCardio(x.key);
 }
 function cdcScr(x){

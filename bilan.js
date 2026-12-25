@@ -19,6 +19,8 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-25',t:'Un seul design : Premium',items:[
+      ['✨','L’ancien design (Graphite) est retiré. Premium s’affiche partout, sans réglage, même si l’iPhone est en mode clair.']]},
     {id:'2026-12-24',t:'Ta journée finit à 5 h',items:[
       ['🌙','Objectifs : avant 5 h du matin, tout ce que tu notes compte pour la veille, skincare du matin comprise.'],
       ['📅','Nuit de dimanche à lundi : jusqu’à 5 h, tu remplis encore la semaine qui se termine.'],
@@ -328,7 +330,6 @@ var BILAN=(function(){
   function seche(){ return saison().id==='seche'; }
   // Stabilisation (17/12 → 03/01, saison.js) : même saison « masse », mais le nom affiché et le sens du poids changent
   function stab(){ return typeof SAISON!=='undefined'&&SAISON.stab(today()); }
-  function saisonLbl(){ return stab()?SAISON.STAB.lbl:saison().lbl; }
   function zoneTxt(){ var z=SAISON.STAB.poids; return fr(z[0],1)+' à '+fr(z[1],1)+' kg'; }
   // Couleurs du poids selon la saison (04/11) : en masse, monter = vert ; en Sèche, baisser = vert, et le rythme
   // est vert dans la zone −0,35 à −0,55 kg/sem (gris un peu lent, rouge hors zone : plateau ou trop rapide)
@@ -338,9 +339,8 @@ var BILAN=(function(){
   function weights(){ return (DB.bodyWeight||[]).filter(function(b){ return b&&b.date&&parseFloat(b.weight_kg)>0; }); }
 
   /* ══════════ DA « Courant » (Premium) : rendu calqué sur la maquette refonte_2026-12/v6.html (V.bilan) ══════════
-     Classes cb-, style dans courant-bilan.css. Appelé seulement si <html> porte da-courant ; la version actuelle ne bouge pas.
+     Classes cb-, style dans courant-bilan.css.
      Les classes bl-hero-txt et bl-chart__line restent posées : courant.js (dacEnter) s'en sert pour l'arrivée sur la page. */
-  function dac(){ return document.documentElement.classList.contains('da-courant'); }
   var CBI={
     chev:'<path d="m9 18 6-6-6-6"/>',back:'<path d="m15 18-6-6 6-6"/>',plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',trash:'<path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7M10 11v5M14 11v5"/>',flag:'<path d="M6 21V4M6 5h11l-2.5 4L17 13H6"/>',check:'<path d="m5 12.5 4.5 4.5L19 7.5"/>',
     pencil:'<path d="M4 20h4L19 9l-4-4L4 16Z"/>',chart:'<path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
@@ -361,7 +361,7 @@ var BILAN=(function(){
   function cbHead(k,c,t,act,side){ // en-tête de section : toute la ligne ouvre la page de détail
     return '<button type="button" class="cb-ch" onclick="'+act+'">'+chip(k,c)+'<h2>'+t+'</h2>'+(side||'')+ci('chev','s')+'</button>';
   }
-  function edge(t,w){ return typeof DACD!=='undefined'?' style="'+DACD.edge(t,w)+'"':''; } // bord gauche optique (steps.js, DACD.edge)
+  function edge(t,w){ return ' style="'+DACD.edge(t,w)+'"'; } // bord gauche optique (steps.js, DACD.edge)
   function cbTrk(pct,g,cls){ return '<div class="cb-trk'+(cls?' '+cls:'')+'"><i style="width:'+Math.max(0,Math.min(100,pct)).toFixed(0)+'%;background:'+g+'"></i></div>'; }
   // Liste du haut : une alerte qui ouvre un écran = flèche ; une alerte qui fait quelque chose = petit bouton à droite
   var CBA={'🔕':['bell','#A3AAB8'],'👁':['eye','#A3AAB8'],'🏃':['run','#D7F25A'],'🫀':['heart','#FF7B72'],'📸':['camera','#A3AAB8'],'⚖️':['scale','#3FD9FF'],'📏':['ruler','#A3AAB8'],'📊':['chart','#4D9DFF',1],'🍳':['pot','#FF9F5A',1],'🎯':['flag','#71FFB4',1],'🗓️':['cal','#9B8CFF',1]};
@@ -397,7 +397,7 @@ var BILAN=(function(){
   // Barres de la semaine : couleur du thème, jours passés à 55 %, le jour J en plein ; nuit sous 7 h en rouge
   function cbBars(L,lab){
     return '<div class="cb-bars" role="img" aria-label="'+lab+'">'+L.map(function(b){ return '<i class="'+(b.h==null?'na':(b.bad?'bad':'')+(b.on?' on':''))+'" style="height:'+(b.h==null?6:Math.max(6,Math.min(100,b.h))).toFixed(0)+'%"></i>'; }).join('')+'</div>'
-      +'<div class="cb-days" aria-hidden="true">'+L.map(function(b){ var l=b.l.toUpperCase(); return '<span'+(b.on?' class="on"':'')+(typeof DACD!=='undefined'?DACD.mid(l):'')+'>'+l+'</span>'; }).join('')+'</div>';
+      +'<div class="cb-days" aria-hidden="true">'+L.map(function(b){ var l=b.l.toUpperCase(); return '<span'+(b.on?' class="on"':'')+(DACD.mid(l))+'>'+l+'</span>'; }).join('')+'</div>';
   }
   function duoDac(){
     var t=today(), pas='', som='';
@@ -521,10 +521,7 @@ var BILAN=(function(){
     var mk=null; try{ mk=mrPendingMonth(); }catch(e){}
     if(mk) L.push(['🗓️','Bilan du mois prêt',mrMonthLabel(mk).split(' ')[0],"mrOpen('"+mk+"')"]);
     if(!L.length) return '';
-    if(dac()) return alertsDac(L);
-    return '<nav class="bl-alerts" aria-label="Alertes">'+L.map(function(a){
-      return '<button type="button" class="bl-alert" onclick="'+a[3]+'"><span aria-hidden="true">'+a[0]+'</span><span class="bl-alert__t">'+a[1]+'</span><span class="bl-meta">'+esc(a[2])+'</span><span class="bl-mut" aria-hidden="true">›</span></button>';
-    }).join('')+'</nav>';
+    return alertsDac(L);
   }
 
   function situationHtml(){
@@ -534,12 +531,12 @@ var BILAN=(function(){
       ? '<button type="button" class="bl-hero__it" onclick="BILAN.go(\'poids\')"><div class="bl-lbl">⚖️ Poids</div><div class="bl-num bl-hero__v"><span class="bl-hero-txt">'+fr(parseFloat(last.weight_kg),1)+'</span>'+u('kg')+'</div><div class="bl-hero__s">'
         +(prev?'<span class="'+dCls(last.weight_kg-prev.weight_kg)+'">'+sgn(last.weight_kg-prev.weight_kg,1)+' kg</span> ':'')+'<span class="bl-mut">· '+dshort(last.date)+'</span></div></button>'
       : '<div class="bl-hero__it"><div class="bl-lbl">⚖️ Poids</div><button type="button" class="bl-btn bl-btn--primary bl-btn--sm" style="margin-top:12px" onclick="BILAN.sheet(\'pesee\')">+ 1re pesée</button></div>';
-    var kc=null, goal=2700;
-    if(typeof INTAKE!=='undefined'){ var w=INTAKE.last15(); kc=INTAKE.avg(w.start,w.end,'kcal').v; goal=INTAKE.NUT[0].goal; }
+    var kc=null;
+    if(typeof INTAKE!=='undefined'){ var w=INTAKE.last15(); kc=INTAKE.avg(w.start,w.end,'kcal').v; }
     var kcal=kc!=null
-      ? '<button type="button" class="bl-hero__it" onclick="INTAKE.open()"><div class="bl-lbl">🍽️ kcal · 15 jours</div><div class="bl-num bl-hero__v"><span class="bl-hero-txt">'+nf(kc)+'</span><span class="bl-unit dac-only">kcal</span></div><div class="bl-hero__s bl-mut"><span class="daa-only">sur '+nf(goal)+' · '+Math.round(kc/goal*100)+NB+'%</span><span class="dac-only">moyenne sur 15 jours</span></div></button>'
+      ? '<button type="button" class="bl-hero__it" onclick="INTAKE.open()"><div class="bl-lbl">🍽️ kcal · 15 jours</div><div class="bl-num bl-hero__v"><span class="bl-hero-txt">'+nf(kc)+'</span><span class="bl-unit dac-only">kcal</span></div><div class="bl-hero__s bl-mut">moyenne sur 15 jours</div></button>'
       : '<div class="bl-hero__it"><div class="bl-lbl">🍽️ kcal · 15 jours</div><div class="bl-num bl-hero__v bl-mut">—</div><div class="bl-hero__s bl-mut">rien de Yazio</div></div>';
-    return '<section class="bl-sit"><span class="dac-bord" aria-hidden="true"><i></i></span><div class="bl-sit__top"><h1 class="bl-sit__name">'+esc(name)+'</h1><span class="bl-pill">'+(prv?sa.lbl+' · aperçu':'<span class="daa-only">'+saisonLbl()+' · </span>J-'+j)+'</span></div><div class="bl-hero">'+poids+kcal+'</div></section>';
+    return '<section class="bl-sit"><span class="dac-bord" aria-hidden="true"><i></i></span><div class="bl-sit__top"><h1 class="bl-sit__name">'+esc(name)+'</h1><span class="bl-pill">'+(prv?sa.lbl+' · aperçu':'J-'+j)+'</span></div><div class="bl-hero">'+poids+kcal+'</div></section>';
   }
 
   // 23/11 (Adrien : « attendre pour collagène et vitamine D3, je n'ai pas encore reçu ») : chaque complément démarre le
@@ -560,7 +557,7 @@ var BILAN=(function(){
     var W=creaWeek(rankMonday(t)), m=W?W.mon:p, c=CREA_CLS[creaColor(p)], pr=Math.round(p), d=Math.round(p-m);
     // 16/12 (Adrien : « moins 3 % par jour, mais des fois tu mets −1 ») : le calcul est juste (−3 par jour, +7 par prise),
     // mais ce chiffre était l'écart depuis LUNDI. En Premium : l'effet d'AUJOURD'HUI (−3 sans prise, +4 à 5 g, +9 à 10 g).
-    var day=document.documentElement.classList.contains('da-courant'), hier=day?creaAt(rankAddDays(t,-1)):null;
+    var hier=creaAt(rankAddDays(t,-1));
     if(hier!=null){ m=hier; d=pr-Math.round(hier); }
     var lo=Math.min(p,m), hi=Math.max(p,m);
     var seg=d>0?'<i class="bl-cbar__up" style="left:'+lo.toFixed(1)+'%;width:'+(hi-lo).toFixed(1)+'%"></i>'
@@ -698,7 +695,6 @@ var BILAN=(function(){
   function objectivesHtml(B0){
     var t=creaNowDay(), mon=rankMonday(t), o=nutObjectives(mon); // 24/12 : journée ET semaine jusqu'à 5 h
     // 16/12 (Adrien, DA « Courant ») : Plats maison porte D3 + zinc, Shaker porte créatine + son contenu, toujours dépliés
-    var DAC=document.documentElement.classList.contains('da-courant');
     var run=Math.max(nutWeekCount('run',mon),runWeekAuto(mon));
     // Ordre (Adrien, 26-27/11) : 🔋 réserve · 💊 créatine /7 · plats maison · shaker (dépliable : lait, kiwi, collagène) ·
     // zinc · D3 · courir. Zinc / D3 : 1 par jour, hors note, d'office dès le 30/11. 29/11 : pas d'« huile oméga 3 »
@@ -726,12 +722,11 @@ var BILAN=(function(){
       if(r[5]==='early') return '<div class="bl-obj__row"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0"><div class="bl-obj__n">'+r[2]+'</div><div class="bl-obj__s">compte dès lundi '+dshort(SUPPL_FROM[k])+'</div></div>'
         +valHtml(k,v,7,r[2],v===0?'is-zero':'')
         +'<button type="button" class="bl-plus'+(S.pop===k?' is-pop':'')+'" onclick="BILAN.inc(\''+k+'\')" aria-label="Ajouter 1 · '+r[2]+' ('+v+' cette semaine)"'+(v>=7?' disabled':'')+'>+</button></div>';
-      var nm=k==='shaker'&&!DAC?'<button type="button" class="bl-obj__n bl-obj__nb" aria-expanded="'+S.shk+'" aria-controls="blShk" onclick="BILAN.toggle(\'shk\')">'+r[2]+'<span class="bl-fold__i" aria-hidden="true">›</span><span class="bl-sr"> : voir lait, kiwi, collagène</span></button>'
-        :k==='skinM'||k==='skinS'?'<button type="button" class="bl-obj__n bl-obj__nb" onclick="BILAN.sheet(\''+k+'\')">'+r[2]+'<span class="bl-inf" aria-hidden="true">i</span><span class="bl-sr"> : quoi mettre et dans quel ordre</span></button>'
+      var nm=k==='skinM'||k==='skinS'?'<button type="button" class="bl-obj__n bl-obj__nb" onclick="BILAN.sheet(\''+k+'\')">'+r[2]+'<span class="bl-inf" aria-hidden="true">i</span><span class="bl-sr"> : quoi mettre et dans quel ordre</span></button>'
         :objDays(k)?'<button type="button" class="bl-obj__n bl-obj__nb" onclick="BILAN.sheet(\'o_'+k+'\')">'+r[2]+'<span class="bl-sr"> : jour par jour</span></button>'
         :'<div class="bl-obj__n">'+r[2]+'</div>';
       var hint=k==='skinS'||k==='skinM'?skinHint(k):k==='taie'?(drapsWeek(mon)?'dimanche, avec les draps':'dimanche'):'';
-      var sub=k==='shaker'&&S.shk&&!DAC?shakerSubHtml(mon):'';
+      var sub='';
       // 27/11 (Adrien) : Shaker désactivé tant que lait Alpro + collagène ne sont pas là — ni +, ni note ; le kiwi reste dans le dépliant
       if(r[5]==='off') return '<div class="bl-obj__row bl-obj__row--wait"><span class="bl-obj__e" aria-hidden="true">'+r[1]+'</span><div style="min-width:0">'+nm+'<div class="bl-obj__s">'+(supplGot('lait')&&supplGot('colla')?'compte dès lundi '+dshort(supplStartOf('lait')>supplStartOf('colla')?supplStartOf('lait'):supplStartOf('colla')):'désactivé · en attente')+'</div></div></div>'+sub;
       var cap=r[5]?nutTapMax(k):g;
@@ -744,8 +739,7 @@ var BILAN=(function(){
           :'<span class="bl-obj__auto" aria-label="automatique">'+(done?'✓':'')+'</span>')+'</div>'+sub;
     };
     var list;
-    if(DAC){
-      // 16/12 (Adrien) : Shaker (créatine, collagène, lait : pas de compteur « shaker ») · Nourriture · Soin · Courir
+    // 16/12 (Adrien) : Shaker (créatine, collagène, lait : pas de compteur « shaker ») · Nourriture · Soin · Courir
       var by={}; rows.forEach(function(r){ by[r[0]]=r; });
       var grp=function(ico,n,h){ return '<div class="bl-grp"><span class="bl-obj__e" aria-hidden="true">'+ico+'</span><span class="bl-grp__n">'+n+'</span></div><div class="bl-kids">'+h+'</div>'; };
       var rn=function(k,e,l,n){ var r=by[k]||[k,e,l,nutWeekCount(k,mon),nutTapMax(k),true]; r=r.slice(); if(e) r[1]=e; if(n) r[2]=n; return one(r); };
@@ -753,7 +747,6 @@ var BILAN=(function(){
         +grp('🍽️','Nourriture',rn('maison')+shakerSubHtml(mon,'kiwi')+rn('vitd','🫒','Vitamine D3','Huile (vitamine D3)'))
         +grp('🧖','Soin',rn('dents','🪥','Brossage de dents')+rn('skinM','☀️','Skincare matin')+rn('skinS','🌙','Skincare soir')+skinBuyRow()+rn('zinc')+rn('taie','🛏️','Taie d’oreiller')) // ordre d'Adrien (16/12) : la taie en dernier (1 par semaine)
         +rows.filter(function(r){ return ['maison','zinc','vitd','shaker'].indexOf(r[0])<0; }).map(one).join('');
-    } else list=creaRow(mon)+rows.map(one).join('');
     return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'<div id="blObj">'+creaHtml()+list+'</div></section>';
   }
 
@@ -763,70 +756,19 @@ var BILAN=(function(){
     if(n.kind==='target') return v>n.max?['au-dessus','bl-warn','is-warn']:v>n.goal&&n.avgMax==null?['✓ acceptable','bl-pos','']:['✓ cible','bl-pos',''];
     return v>=n.goal?['✓ objectif','bl-pos','']:[Math.round(v/n.goal*100)+NB+'%','',''];
   }
-  function macroCell(n,v){
-    if(v==null) return '<div class="bl-macro"><div class="bl-macro__n"><i class="bl-dot" style="background:var(--in-'+n.col+')"></i>'+n.lbl+'</div><div class="bl-num bl-macro__v bl-mut">—</div><div class="bl-trk"></div><div class="bl-macro__t">non noté</div></div>';
-    var t=macroTag(n,v), ref=n.kind==='target'?n.max:n.goal;
-    return '<div class="bl-macro"><div class="bl-macro__n"><i class="bl-dot" style="background:var(--in-'+n.col+')"></i>'+n.lbl+'</div>'
-      +'<div class="bl-num bl-macro__v '+(t[1]==='bl-warn'?'bl-warn':'')+'">'+nf(v)+u('/'+n.goal+' g'+(n.kind==='max'?' max':''))+'</div>'
-      +'<div class="bl-trk"><i class="'+t[2]+'" style="width:'+Math.min(100,v/ref*100).toFixed(0)+'%;'+(t[2]?'':'background:var(--in-'+n.col+')')+'"></i></div><div class="bl-macro__t '+t[1]+'">'+t[0]+'</div></div>';
-  }
   function nutritionHtml(){
-    var head='<div class="bl-sec__head"><h2 class="bl-sec__t"><span aria-hidden="true">🍽️</span>Nutrition</h2><button type="button" class="bl-ib" onclick="INTAKE.open()" aria-label="Ouvrir la page Nutrition">›</button></div>';
-    var seg='<div class="bl-seg" role="tablist" style="margin-top:10px"><button type="button" role="tab" aria-selected="'+(S.tab==='today')+'" onclick="BILAN.tab(\'today\')">Aujourd’hui</button><button type="button" role="tab" aria-selected="'+(S.tab==='15j')+'" onclick="BILAN.tab(\'15j\')">15 derniers jours</button></div>';
     if(typeof INTAKE==='undefined') return '';
     var N=INTAKE.NUT, BY={}; N.forEach(function(x){ BY[x.k]=INTAKE.goalAt?INTAKE.goalAt(x.k,today(),S.tab==='15j'):x; }); // 15 jours : jugés comme une moyenne
-    var body, any=Object.keys(INTAKE.days()).length>0;
-    var vals={}, meta='';
-    if(S.tab==='15j'){ var w=INTAKE.last15(); ['kcal','glu','prot','lip'].forEach(function(k){ var a=INTAKE.avg(w.start,w.end,k); vals[k]=a.v; if(k==='kcal') meta=a.n+'/15 jours'; }); }
-    else { var d=INTAKE.day(today()); ['kcal','glu','prot','lip'].forEach(function(k){ vals[k]=d&&d[k]>0?d[k]:null; }); meta='en cours'; }
-    if(dac()) return nutritionDac(BY,vals,any);
-    if(!any) body='<div class="bl-empty"><span class="bl-empty__t">Rien reçu de Yazio</span><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm" onclick="BILAN.refresh()">↻ Faire venir mes totaux</button></div>';
-    else if(vals.kcal==null) body='<div class="bl-empty"><span class="bl-empty__t">'+(S.tab==='today'?'Aucun repas noté aujourd’hui':'Aucun jour noté sur les 15 derniers jours')+'</span><button type="button" class="bl-btn bl-btn--ghost bl-btn--sm" onclick="BILAN.refresh()">↻ Actualiser</button></div>';
-    else body='<div class="bl-kcal"><span class="bl-num bl-kcal__v">'+nf(vals.kcal)+u('/ '+nf(BY.kcal.goal)+' kcal')+'</span><span class="bl-meta">'+meta+'</span></div>'
-      +'<div class="bl-trk bl-trk--lg" style="margin-top:12px"><i class="is-kcal" style="width:'+Math.min(100,vals.kcal/BY.kcal.goal*100).toFixed(0)+'%"></i></div>'
-      +'<div class="bl-macros">'+macroCell(BY.glu,vals.glu)+macroCell(BY.prot,vals.prot)+macroCell(BY.lip,vals.lip)+'</div>';
-    return '<section class="bl-sec">'+head+seg+body+'</section>';
+    var any=Object.keys(INTAKE.days()).length>0;
+    var vals={};
+    if(S.tab==='15j'){ var w=INTAKE.last15(); ['kcal','glu','prot','lip'].forEach(function(k){ var a=INTAKE.avg(w.start,w.end,k); vals[k]=a.v; }); }
+    else { var d=INTAKE.day(today()); ['kcal','glu','prot','lip'].forEach(function(k){ vals[k]=d&&d[k]>0?d[k]:null; }); }
+    return nutritionDac(BY,vals,any);
   }
 
-  var TIER={gold:'var(--st-gold)',green:'var(--st-green)',gray:'var(--st-gray)',red:'var(--st-red)',blood:'var(--st-blood)'};
   function sleepZone(m){ return m!=null&&m>=420&&m<=540; }
   function duoHtml(){
-    if(dac()) return duoDac();
-    var t=today(), mon=rankMonday(t), L='LMMJVSD';
-    var pas='';
-    if(typeof STEPS!=='undefined'){
-      var W=STEPS.week(mon), v0=STEPS.stepsOf(t), goal=50000;
-      var mx=Math.max(12000,Math.max.apply(null,W.days.map(function(x){ return x.v||0; })));
-      var bars=W.days.map(function(x,i){
-        var no=x.fut||x.v==null;
-        return '<span class="'+(x.d===t?'is-today':'')+'"><i style="height:'+(no?100:Math.max(6,x.v/mx*100)).toFixed(0)+'%;background:'+(no?'var(--bl-track)':TIER[STEPS.tier(x.v)]||'var(--bl-bar)')+'"></i><em>'+L[i]+'</em></span>';
-      }).join('');
-      pas='<div><button type="button" class="bl-sec__head" onclick="STEPS.open()"><h2 class="bl-sec__t bl-sec__t--sm"><span aria-hidden="true">👟</span>Pas</h2><span class="bl-mut" aria-hidden="true">›</span></button>'
-        +'<div class="bl-num bl-big'+(v0==null?' bl-mut':'')+'">'+(v0==null?'—':nf(v0))+'</div>'
-        +'<div class="bl-kv">moy. <b>'+(W.avg==null?'—':nf(W.avg))+'</b> / j</div>'
-        +'<div class="bl-kv"><b>'+nf(W.sum)+'</b> / 50'+NB+'000</div>'
-        +'<div class="bl-trk" style="margin-top:8px"><i class="'+(W.sum>=goal?'is-done':'')+'" style="width:'+Math.min(100,W.sum/goal*100).toFixed(0)+'%"></i></div>'
-        +'<div class="bl-mini bl-mini--tall">'+bars+'</div></div>';
-    }
-    var som='';
-    if(typeof SLEEP!=='undefined'){
-      var key=SLEEP._night(), log=DB.sleepLog||{}, nights=[];
-      for(var i=6;i>=0;i--){ var k=addD(key,-i), e=log[k]||{}; nights.push({k:k,m:SLEEP._duration(e.bed,e.wake),e:e}); }
-      var cur=nights[6], valid=nights.filter(function(n){ return n.m!=null; });
-      var avgm=valid.length?Math.round(valid.reduce(function(a,n){ return a+n.m; },0)/valid.length):null;
-      var sb=nights.map(function(n,i){
-        return '<span class="'+(i===6?'is-today':'')+'"><i style="height:'+(n.m==null?100:Math.min(100,n.m/600*100)).toFixed(0)+'%;background:'+(n.m==null?'var(--bl-track)':sleepZone(n.m)?'var(--bl-sleep-ok)':n.m>540?'var(--bl-sleep-long)':'var(--bl-sleep-ko)')+'"></i><em>'+new Date(addD(n.k,1)+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'narrow'})+'</em></span>';
-      }).join('');
-      var top=cur.m==null
-        ? '<div class="bl-num bl-big bl-mut">—</div>'
-        : '<div class="bl-num bl-big">'+hm(cur.m)+(sleepZone(cur.m)?'<span class="bl-zone-ok" aria-label="dans la zone">✓</span>':'')+'</div>';
-      som='<div><button type="button" class="bl-sec__head" onclick="SLEEP.open()"><h2 class="bl-sec__t bl-sec__t--sm"><span aria-hidden="true">🌙</span>Sommeil</h2><span class="bl-mut" aria-hidden="true">›</span></button>'+top
-        +'<div class="bl-kv">moy. <b>'+(avgm==null?'—':hm(avgm))+'</b></div>'
-        +(cur.m==null?'<button type="button" class="bl-edit bl-edit--sm bl-edit--cta" onclick="BILAN.sheet(\'nuit\')">🌙 Noter ma nuit</button>'
-          :'<button type="button" class="bl-edit bl-edit--sm" onclick="BILAN.sheet(\'nuit\')" aria-label="Modifier la nuit"><span>'+esc(cur.e.bed)+' → '+esc(cur.e.wake)+'</span><span aria-hidden="true">✎</span></button>')
-        +'<div class="bl-mini bl-mini--tall">'+sb+'</div></div>';
-    }
-    return '<section class="bl-duo">'+pas+som+'</section>';
+    return duoDac();
   }
 
   /* ── Courbe de poids (SVG + HTML, sans Chart.js — HANDOFF §4) ──
@@ -852,7 +794,7 @@ var BILAN=(function(){
     if(y1-y0<1.5){ var mid=(y0+y1)/2; y0=mid-0.75; y1=mid+0.75; }
     var st=niceStep(y1-y0); y0=Math.floor(y0/st)*st; y1=Math.ceil(y1/st)*st;
     var t0=data[0].t, T=Math.max(86400000,data[data.length-1].t-t0);
-    var xl=dac()?2.5:6, X=function(t){ return xl+(t-t0)/T*(w-6-xl); }, Y=function(v){ return h-(v-y0)/(y1-y0)*h; };
+    var xl=2.5, X=function(t){ return xl+(t-t0)/T*(w-6-xl); }, Y=function(v){ return h-(v-y0)/(y1-y0)*h; };
     var pts=data.map(function(p,k){
       var x=X(p.t), y=Y(p.v);
       return {x:x,y:y,v:p.v,tr:p.tr,d:p.d,lx:(x/w*100).toFixed(2),ty:(y/h*100).toFixed(2),dl:k>0?sgn(p.v-data[k-1].v,1):''};
@@ -876,40 +818,19 @@ var BILAN=(function(){
       trend:trAll[trAll.length-1].y};
   }
   function chartHtml(md,selIdx,lg){
-    if(dac()) return chartDac(md,selIdx,lg);
-    var sel=selIdx!=null&&md.pts[selIdx]?md.pts[selIdx]:null, c=lg?'psel':'sel', last=md.pts[md.pts.length-1];
-    return '<div class="bl-chart'+(lg?' bl-chart--lg':'')+'">'
-      +(lg?md.grid.map(function(g){ return '<i class="bl-chart__grid" style="top:'+g[0]+'%"></i><span class="bl-chart__yl" style="top:'+g[0]+'%">'+g[1]+'</span>'; }).join(''):'')
-      +'<svg viewBox="0 0 '+md.w+' '+md.h+'" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="bl-area-'+c+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--acc);stop-opacity:.22"/><stop offset="1" style="stop-color:var(--acc);stop-opacity:0"/></linearGradient></defs>'
-      +(md.y76!=null?'<line class="bl-chart__goal" x1="0" x2="'+md.w+'" y1="'+md.y76.toFixed(1)+'" y2="'+md.y76.toFixed(1)+'"/>':'')
-      +(lg&&md.y68!=null?'<line class="bl-chart__target" x1="0" x2="'+md.w+'" y1="'+md.y68.toFixed(1)+'" y2="'+md.y68.toFixed(1)+'"/>':'')
-      +'<path class="bl-chart__area" style="fill:url(#bl-area-'+c+')" d="'+md.area+'"/><path class="bl-chart__trend" d="'+md.tline+'"/><path class="bl-chart__line" d="'+md.line+'"/></svg>'
-      +(md.y76!=null?'<span class="bl-chart__tag" style="top:'+(md.y76/md.h*100).toFixed(1)+'%">objectif masse '+SAISONS[0].cible+' kg</span>':'')
-      +md.pts.map(function(p,i){ return (md.dots||i===md.pts.length-1)?'<i class="bl-chart__dot'+(i===md.pts.length-1?' bl-chart__dot--last':'')+'" style="left:'+p.lx+'%;top:'+p.ty+'%"></i>':''; }).join('')
-      +(sel?'<i class="bl-chart__v" style="left:'+sel.lx+'%"></i><i class="bl-chart__ring" style="left:'+sel.lx+'%;top:'+sel.ty+'%"></i>':'')
-      +'<button type="button" class="bl-chart__hit" data-c="'+c+'" onclick="BILAN.pick(event,this)" aria-label="Lire une pesée sur la courbe"></button></div>';
+    return chartDac(md,selIdx,lg);
   }
-  function axHtml(md,lg){ if(dac()) return axDac(md,lg); return '<div class="bl-ax bl-ax--abs'+(lg?' bl-ax--lg':'')+'">'+md.ax.map(function(a){ return '<span style="left:'+a[0]+'%">'+a[1]+'</span>'; }).join('')+'</div>'; }
+  function axHtml(md,lg){ return axDac(md,lg); }
   function legHtml(md,lg){
     return '<div class="bl-leg"><span><i class="bl-leg__line"></i>pesées</span><span><i class="bl-leg__trend"></i>tendance (5 dernières)</span>'
       +(md.y76!=null?'<span><i style="background:var(--acc);height:2px"></i>masse '+SAISONS[0].cible+' kg</span>':'')
       +(lg&&md.y68!=null?'<span><i style="background:var(--bl-target);height:2px"></i>sèche '+SAISONS[1].cible+' kg</span>':'')+'</div>';
   }
-  function rateTxt(){ var R=bwRate(weights()); return R?'<span class="'+rCls(R.rate)+'" style="font-weight:800">'+sgn(R.rate,2)+' kg/sem</span>':''; }
   function readHtml(md,selIdx,withDelta){
-    if(dac()) return readDac(md,selIdx);
-    var sel=selIdx!=null?md.pts[selIdx]:null;
-    if(!sel) return '<div class="bl-read"><span>Tendance <span class="bl-num" style="font-size:18px">'+(md.trend==null?'—':fr(md.trend,1)+' kg')+'</span></span>'+rateTxt()+'</div>';
-    return '<div class="bl-read" aria-live="polite"><span class="bl-read__d"><span class="bl-mut">'+dlab(sel.d)+'</span><span class="bl-num" style="font-size:18px">'+fr(sel.v,1)+' kg</span>'+(withDelta&&sel.dl?'<span class="bl-mut" style="font-size:12px">'+sel.dl+'</span>':'')+'<span class="bl-mut" style="font-size:12px">tend. '+fr(sel.tr,1)+'</span></span>'
-      +'<button type="button" class="bl-ib" style="margin-right:-10px" onclick="BILAN.unpick(\''+(withDelta?'psel':'sel')+'\')" aria-label="Fermer la lecture">✕</button></div>';
+    return readDac(md,selIdx);
   }
   function weightHtml(){
-    if(dac()) return weightDac();
-    var ws=weights(), inner;
-    if(ws.length<2) inner='<div class="bl-empty"><span class="bl-empty__t">'+(ws.length?'Encore une pesée pour tracer la courbe':'Aucune pesée pour l’instant')+'</span></div>';
-    else { var md=weightModel('3w',350,150); inner=readHtml(md,S.sel,false)+chartHtml(md,S.sel,false)+axHtml(md,false)+legHtml(md,false); }
-    return '<section class="bl-sec"><button type="button" class="bl-sec__head" onclick="BILAN.go(\'poids\')"><h2 class="bl-sec__t"><span aria-hidden="true">⚖️</span>Poids &amp; corps</h2><span class="bl-mut" style="font-weight:800;font-size:16px;padding-right:12px" aria-hidden="true">›</span></button>'+inner
-      +'<div class="bl-actions"><button type="button" class="bl-btn bl-btn--primary" onclick="BILAN.sheet(\'pesee\')">+ Pesée</button><button type="button" class="bl-btn bl-btn--ghost" onclick="BILAN.sheet(\'mensu\')">📏 Mensurations</button></div></section>';
+    return weightDac();
   }
 
   function notesHtml(B0,curWs){
@@ -931,11 +852,7 @@ var BILAN=(function(){
     if(M&&M.salle) rows.push([mrMonthLabel(pmk),'mois · '+M.salle+' séances',M.note,"mrOpen('"+pmk+"',true)"]);
     var older=[], season=rankCurrentSeason();
     for(var j=2;j<=30;j++){ var w2=rankAddDays(curWs,-7*j); if(season&&w2<season.start) break; var B2=bilanNoteWeek(w2); if(shown(B2)&&saison(w2).id!==saison(rankAddDays(w2,7)).id) older.push(['Saison 1 · Prise de masse','archivée, relisible',null,'']); if(shown(B2)) older.push(['Sem. du '+dshort(w2),det(B2)+(B2.graved?' · gravée':''),B2.note,"BILAN.note('"+w2+"')"]); }
-    if(dac()) return notesDac(rows,older);
-    if(S.allw) rows=rows.concat(older);
-    var row=function(r){ if(r[2]==null) return '<div class="bl-nsep">'+r[0]+' <span class="bl-mut">· '+r[1]+'</span></div>'; return '<button type="button" class="bl-nrow" onclick="'+r[3]+'"><div style="min-width:0"><div class="bl-nrow__n">'+r[0]+'</div><div class="bl-nrow__s">'+r[1]+'</div></div><div class="bl-num bl-nrow__v"'+(r[4]?'':' style="color:var(--bl-note-'+noteN(r[2])+')"')+'>'+(r[4]?'<span aria-label="note cachée">🔒</span>':fr(r[2],1)+u('/20'))+'<span class="bl-mut bl-nrow__a" aria-hidden="true">›</span></div></button>'; };
-    return '<button type="button" class="bl-fold" aria-expanded="'+S.notes+'" aria-controls="blNotes" onclick="BILAN.toggle(\'notes\')"><span aria-hidden="true" style="font-size:18px">🏆</span><span>Notes</span><span class="bl-fold__i" aria-hidden="true">›</span></button>'
-      +(S.notes?'<div class="bl-notes" id="blNotes">'+rows.map(row).join('')+(older.length?'<button type="button" class="bl-more" onclick="BILAN.toggle(\'allw\')">'+(S.allw?'Moins ▴':'Toutes les semaines ▾')+'</button>':'')+'</div>':'');
+    return notesDac(rows,older);
   }
 
   // Icônes fines de la carte de Melati à la place de ses emoji (courant.js fait l'échange)
@@ -943,9 +860,7 @@ var BILAN=(function(){
     mailheart:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M12 15.2 8.9 12.2a1.9 1.9 0 0 1 3.1-2.1 1.9 1.9 0 0 1 3.1 2.1Z"/>',note8:'<path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'}); });
   function melatiHtml(){
     if(typeof PV==='undefined') return '';
-    if(dac()) return foldDac('mel','bilanPartner','flower','#FF8CC8','Progression de Melati','')+'<div class="bl-mel" id="bilanPartner"'+(S.mel?'':' hidden')+'></div>';
-    return '<button type="button" class="bl-fold" aria-expanded="'+S.mel+'" aria-controls="bilanPartner" onclick="BILAN.toggle(\'mel\')"><span aria-hidden="true" style="font-size:20px">🌸</span><span>Progression de Melati</span><span class="bl-fold__i" aria-hidden="true">›</span></button>'
-      +'<div class="bl-mel" id="bilanPartner"'+(S.mel?'':' hidden')+'></div>';
+    return foldDac('mel','bilanPartner','flower','#FF8CC8','Progression de Melati','')+'<div class="bl-mel" id="bilanPartner"'+(S.mel?'':' hidden')+'></div>';
   }
 
   /* ══════════ ONGLES (16/12, Adrien) : petit encadré tout en bas de la page + feuille « progression » ══════════
@@ -959,12 +874,12 @@ var BILAN=(function(){
       +'<p class="bl-ong__h">'+(['Choisis ce qui s’en rapproche le plus.','Juste le bord qui dépassait.','L’ongle est bien raccourci.','Peau touchée, ça fait mal ou ça saigne.'][e.i||0])+'</p>';
   }
   function onglesHtml(){
-    var d=creaNowDay(), e=ongGet(d), D=dac(), ttl=(D?chip('hand','#71FFB4'):'<span aria-hidden="true">✋</span>')+'<b>Ongles</b><small>'+(d===today()?'aujourd’hui':'hier soir')+'</small>'+(D?ci('chev','s'):'<span class="bl-fold__i" aria-hidden="true">›</span>');
+    var d=creaNowDay(), e=ongGet(d), ttl=(chip('hand','#71FFB4'))+'<b>Ongles</b><small>'+(d===today()?'aujourd’hui':'hier soir')+'</small>'+(ci('chev','s'));
     return '<section class="bl-ong" aria-label="Ongles"><button type="button" class="bl-ong__t" onclick="BILAN.sheet(\'ongles\')">'+ttl+'<span class="bl-sr"> : voir ma progression</span></button>'
-      +'<p class="bl-ong__q">'+(e&&!e.n?'Noté : aucun doigt rongé.':'Tu t’es rongé les ongles ?')+'</p>'+(D?dacz(ongCtl(d)):ongCtl(d))+'</section>';
+      +'<p class="bl-ong__q">'+(e&&!e.n?'Noté : aucun doigt rongé.':'Tu t’es rongé les ongles ?')+'</p>'+(dacz(ongCtl(d)))+'</section>';
   }
   function ongSheetHtml(head){
-    var now=creaNowDay(), W=ongWeeks(8), h=dac()?head(chip('hand','#71FFB4')+'Ongles'):head('✋ Ongles');
+    var now=creaNowDay(), W=ongWeeks(8), h=head(chip('hand','#71FFB4')+'Ongles');
     if(W.length) h+='<table class="bl-ong__w"><thead><tr><th scope="col">Semaine</th><th scope="col">Soirs sans</th><th scope="col">Doigts rongés</th></tr></thead><tbody>'
       +W.map(function(w){ return '<tr><th scope="row">'+(w.ws===rankMonday(now)?'Cette semaine':'Du '+dshort(w.ws))+'</th><td>'+w.sans+'<small> / '+w.rep+'</small>'+'</td><td>'+w.doigts+'</td></tr>'; }).join('')+'</tbody></table>'
       +'<p class="bl-ong__h">Seuls les soirs où tu as répondu comptent.</p>';
@@ -985,8 +900,7 @@ var BILAN=(function(){
     try{ creaFixWeek1123(); }catch(e){}
     var curWs=rankMonday(today()), B0=bilanNoteWeek(curWs);
     var wrp=typeof WRAPPED!=='undefined'?WRAPPED.bilan():'';
-    if(dac()) host.innerHTML=wrp+alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+duoHtml()+weightHtml()+'<section class="cb-sec cb-sec--l cb-rows">'+notesHtml(B0,curWs)+melatiHtml()+'</section>'+onglesHtml();
-    else host.innerHTML=wrp+alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+'<hr class="bl-hr">'+duoHtml()+'<hr class="bl-hr">'+weightHtml()+'<hr class="bl-hr">'+notesHtml(B0,curWs)+'<hr class="bl-hr">'+melatiHtml()+onglesHtml();
+    host.innerHTML=wrp+alertsHtml()+'<div class="bl-topcard">'+situationHtml()+'<hr class="bl-hr">'+objectivesHtml(B0)+'</div>'+nutritionHtml()+duoHtml()+weightHtml()+'<section class="cb-sec cb-sec--l cb-rows">'+notesHtml(B0,curWs)+melatiHtml()+'</section>'+onglesHtml();
     S.pop=null;
     try{ if(typeof PV!=='undefined'&&S.mel) PV.render(); }catch(e){ console.warn('[MASSUP] PV:',e); }
     if(S.screen) renderScreen();
@@ -1146,7 +1060,7 @@ var BILAN=(function(){
     if(!S.screen){ if(ov) ov.remove(); return; }
     var fresh=!ov;
     if(fresh){ ov=document.createElement('div'); ov.id='blScreen'; ov.className='bl-overlay'; document.body.appendChild(ov); }
-    var sc=ov.scrollTop, pds=S.screen==='poids'&&dac()&&typeof DACD!=='undefined', body=pds&&ov.querySelector('.pds>.dcd-h');
+    var sc=ov.scrollTop, pds=S.screen==='poids', body=pds&&ov.querySelector('.pds>.dcd-h');
     if(body){ DACD.swap(body,pdsBody()); ov.scrollTop=sc; return; } // page déjà là : on n'anime que la différence
     ov.innerHTML='<div class="bl-page'+(fresh?' bl-screen-in':'')+'">'+(S.screen==='note'?noteHtml(S.noteWs):pds?pdsHtml():poidsHtml())+'</div>';
     ov.scrollTop=sc;
@@ -1154,28 +1068,7 @@ var BILAN=(function(){
 
   /* ══════════ DÉTAIL DE LA NOTE (« pourquoi j'ai X », notation v5 — 03/11) ══════════ */
   function noteHtml(ws){
-    if(typeof DACD!=='undefined'&&DACD.on()) return noteDcd(ws);
-    var B=bilanNoteWeek(ws), D=noteWeekDetail(B), tot=B.note, n=noteN(tot), cur=ws===rankMonday(today());
-    var sun=rankAddDays(ws,6), mon=rankAddDays(ws,7), foot=(B.graved?'Gravée le '+(B.at?new Date(B.at).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'short'}):dlab(mon))+' · elle ne changera plus.':B.v===5?(Date.now()>=new Date(mon+'T05:00:00').getTime()?'Sera gravée dès ton prochain \u21bb (Yazio + pas).':'Sera gravée lundi '+dshort(mon)+' au matin, après '+(ws>=WR_MORNING_FROM?'ta nuit du dimanche et ton \u21bb (Yazio + pas) du lundi.':'ton \u21bb (Yazio + pas) fait après dimanche 20 h.')):'Gravée avec le barème de l\u2019époque.')+(B.scaled?' Note sur '+(B.maxRaw||19)+' ramenée à 20 : la course compte dès le 4 janvier'+((B.maxRaw||19)<19?', les pas sur 1 point d’ici là':'')+'.':'');
-    var mt=D.malus.reduce(function(a,m){ return a+m.p; },0);
-    var h=top('\uD83C\uDFC6 Ta note',(cur?'Cette semaine':'Semaine du '+dshort(ws))+(B.v===5?'':' · barème d\u2019époque'))
-      +'<section class="bl-sec"><div class="bl-lbl">'+(cur?'En cours':'Semaine du '+dshort(ws)+' \u2192 '+dshort(sun))+'</div>'
-      +'<div class="bl-score"><span class="bl-num bl-score__v"><span class="'+(n===5?'bl-gold-txt':'')+'" style="'+(n===5?'':'color:var(--bl-note-'+n+')')+'">'+fr(tot,1)+'</span>'+u('/20')+'</span><span style="font-size:12px;font-weight:800;color:var(--bl-note-'+n+')">'+NOTE_PAL[n]+'</span></div>'
-      +'<div class="bl-scale" aria-hidden="true"><i style="background:var(--bl-note-1)"></i><i style="background:var(--bl-note-2)"></i><i style="background:var(--bl-note-3)"></i><i style="background:var(--bl-note-4)"></i><i style="background:var(--bl-note-5)"></i></div>'
-      +'<div style="position:relative;height:0"><i style="position:absolute;left:'+Math.min(100,tot/20*100).toFixed(1)+'%;top:-14px;width:4px;height:20px;margin-left:-2px;border-radius:2px;background:var(--txt)"></i></div>'
-      +'<div class="bl-scale__l"><span>0</span><span>8</span><span>12</span><span>14</span><span>18</span></div></section><hr class="bl-hr">'
-      +'<section class="bl-sec" style="padding-top:6px">'+D.pil.map(function(P){
-        if(P.off) return '<div class="bl-pil"><div class="bl-pil__h"><span class="bl-pil__n">'+P.i+' '+P.l+'</span><span class="bl-mut">hors note</span></div></div>';
-        return '<div class="bl-pil"><div class="bl-pil__h"><span class="bl-pil__n">'+P.i+' '+P.l+'</span><span class="bl-num" style="font-size:23px">'+fr(P.p,1)+u('/'+P.m)+'</span></div>'
-          +'<div class="bl-trk bl-trk--lg" style="margin-top:10px"><i class="'+(P.p>=P.m?'is-done':'')+'" style="width:'+Math.min(100,P.p/P.m*100).toFixed(0)+'%"></i></div>'
-          +P.c.map(function(c){ return '<div class="bl-crit"><span>'+c[0]+'</span><span class="bl-mut">'+c[1]+'</span><span class="bl-crit__p">'+fr(c[2],1)+'/'+c[3]+'</span></div>'; }).join('')+'</div>';
-      }).join('')+'</section><hr class="bl-hr">'
-      +'<section class="bl-sec"><div style="display:flex;align-items:baseline;justify-content:space-between"><span class="bl-pil__n">\uD83E\uDE78 Malus</span><span class="bl-num" style="font-size:20px;color:'+(mt?'var(--bl-note-1)':'var(--acc)')+'">'+(mt?'\u2212'+fr(mt,1):'0')+'</span></div>'
-      +(D.malus.length?'<div class="bl-malus">'+D.malus.map(function(m){ return '<div class="bl-malus__r"><span class="bl-num" style="font-size:16px;color:var(--bl-note-1)">\u2212'+fr(m.p,1)+'</span><span>'+esc(m.l)+'</span></div>'; }).join('')+'</div>':'<div class="bl-pos" style="margin-top:10px;font-size:13px;font-weight:800">\u2713 Aucun malus'+(cur?' pour l\u2019instant':'')+'</div>')
-      +'<div class="bl-meta" style="font-weight:700;margin-top:20px;white-space:normal">'+foot+'</div>'
-      +(noteWeekClosed(ws)?'<button type="button" class="bl-btn bl-btn--ghost bl-btn--block" style="margin-top:18px" onclick="BILAN.back();wrOpen(\''+ws+'\',true)">\uD83D\uDCCA Revoir le bilan de la semaine</button>':'')
-      +'</section>';
-    return h;
+    return noteDcd(ws);
   }
 
   /* ── DA « Courant » (16/12/2026) : la note sur la maquette v5 (V.note) — carte « Ta note » au halo de sa couleur,
@@ -1321,7 +1214,7 @@ var BILAN=(function(){
     // 29/11 (Adrien) : un bouton dans la feuille ne la remonte plus en haut — on garde le défilement au re-rendu
     var keep=!fresh&&L.getAttribute('data-sheet')===S.sheet&&typeof STEPS!=='undefined'?STEPS.saveScrolls(L):[];
     L.setAttribute('data-sheet',S.sheet);
-    L.innerHTML='<div class="bl-scrim'+(fresh?'':' is-still')+'" onclick="BILAN.close()"></div><div class="bl-sheet bl-page-font'+(fresh?'':' is-still')+'" role="dialog" aria-modal="true" aria-label="'+lbl+'">'+(dac()?dacz(sheetHtml()):sheetHtml())+'</div>';
+    L.innerHTML='<div class="bl-scrim'+(fresh?'':' is-still')+'" onclick="BILAN.close()"></div><div class="bl-sheet bl-page-font'+(fresh?'':' is-still')+'" role="dialog" aria-modal="true" aria-label="'+lbl+'">'+(dacz(sheetHtml()))+'</div>';
     if(keep.length) STEPS.restoreScrolls(L,keep);
   }
   function onKey(e){ if(e.key==='Escape') close(); }
@@ -1396,7 +1289,7 @@ var BILAN=(function(){
   /* ── Actions ── */
   function pick(ev,btn){
     var c=btn.getAttribute('data-c'), r=btn.getBoundingClientRect(), x=(ev.clientX-r.left)/r.width;
-    var md=c==='psel'?(dac()?weightModel(S.per,CBP[0],CBP[1]):weightModel(S.per,320,220)):dac()?weightModel('3w',CBW[0],CBW[1],true):weightModel('3w',350,150); if(!md) return;
+    var md=c==='psel'?(weightModel(S.per,CBP[0],CBP[1])):weightModel('3w',CBW[0],CBW[1],true); if(!md) return;
     var best=0,bd=1e9; md.pts.forEach(function(p,i){ var d=Math.abs(p.x/md.w-x); if(d<bd){ bd=d; best=i; } });
     S[c]=S[c]===best?null:best;
     if(c==='psel') renderScreen(); else render();
@@ -1467,8 +1360,8 @@ var BILAN=(function(){
     photoDone:function(){ try{ localStorage.setItem('massup_photo_'+today().slice(0,7),'1'); }catch(e){} render(); },
     refresh:function(){ try{ INTAKE.refresh(); }catch(e){ try{ STEPS.refresh(); }catch(e2){} } try{ PV.pull(true); }catch(e){} },
     go:function(s){ S.screen=s; S.psel=null; renderScreen(); document.body.style.overflow='hidden'; },
-    note:function(ws){ S.screen='note'; S.noteWs=ws; var ov=$('blScreen'); if(ov) ov.remove(); renderScreen(); document.body.style.overflow='hidden'; if(typeof DACD!=='undefined') DACD.enter($('blScreen')); },
-    back:function(){ S.screen=null; S.conf=null; S.mconf=null; if(dac()) S.fPes=S.fMes=S.fSai=false; renderScreen(); document.body.style.overflow=''; },
+    note:function(ws){ S.screen='note'; S.noteWs=ws; var ov=$('blScreen'); if(ov) ov.remove(); renderScreen(); document.body.style.overflow='hidden'; DACD.enter($('blScreen')); },
+    back:function(){ S.screen=null; S.conf=null; S.mconf=null; S.fPes=S.fMes=S.fSai=false; renderScreen(); document.body.style.overflow=''; },
     sheet:openSheet, close:close, step:step, save:save,
     set:function(k,v){ F[k]=v; renderSheet(); },
     time:function(k,v){ var m=minOf(v); if(m!=null){ F[k]=m; renderSheet(); } },

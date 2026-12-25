@@ -1,11 +1,10 @@
 /* ═══ MASSUP · DA « Courant » — comportements (étape 2, 16/12/2026) ═══
-   N'agit QUE si <html> porte da-courant (Réglages › Design › Courant, iPhone en mode sombre) :
+   Seul design de MASSUP depuis le 25/12/2026 (la classe da-courant est écrite en dur sur <html>) :
    1. icônes fines à la place des emoji, à la couleur de leur thème (Bilan et ses écrans) ;
    2. petites animations à l'arrivée sur une page (chiffres qui montent, barres qui poussent, courbe qui se dessine).
    Chargé après app-*.js (il enveloppe switchView et BILAN.go). Aucune donnée touchée. */
 (function(){
   'use strict';
-  function on(){ return document.documentElement.classList.contains('da-courant'); }
   var RM=false; try{ RM=matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){}
 
   // ── 1. Icônes ──
@@ -110,9 +109,9 @@
       if(seen.indexOf(o)<0){ seen.push(o); try{ new MutationObserver(cover).observe(o,{attributes:true,attributeFilter:['class','style']}); }catch(e){} }
       if(o.isConnected&&o.getClientRects().length) c=true; });
     seen=seen.filter(function(o){ return o.isConnected; });
-    document.documentElement.classList.toggle('dac-cover',c&&on());
+    document.documentElement.classList.toggle('dac-cover',c);
   }
-  function run(){ queued=false; try{ cover(); }catch(e){} if(!on()) return; sprite(); try{ meshes(); }catch(e){ console.warn('dac mesh',e); } document.querySelectorAll(ROOTS.join(',')).forEach(swap); }
+  function run(){ queued=false; try{ cover(); }catch(e){}  sprite(); try{ meshes(); }catch(e){ console.warn('dac mesh',e); } document.querySelectorAll(ROOTS.join(',')).forEach(swap); }
   window.dacIcons=function(){ if(!queued){ queued=true; requestAnimationFrame(run); } };
 
   // ── 1 bis. Aurore animée (16/12, la même que la maquette validée) : <… data-dmesh="push|pull|legs|oth|maison|run|mix|sig|walk|gold">
@@ -154,7 +153,7 @@
       el.textContent=k<1?fmt(from+(num-from)*e):txt; if(k<1) requestAnimationFrame(step); })(t0);
   }
   window.dacEnter=function(root){
-    if(!on()||RM||!root) return;
+    if(RM||!root) return;
     root.classList.remove('dac-enter'); void root.offsetWidth; root.classList.add('dac-enter');
     root.querySelectorAll('.bl-chart__line').forEach(function(p){ p.setAttribute('pathLength','1'); });
     root.querySelectorAll('.bl-hero-txt').forEach(countUp);
@@ -180,7 +179,7 @@
   }
   function start(){
     wrap();
-    try{ new MutationObserver(function(){ if(on()) dacIcons(); }).observe(document.body,{childList:true,subtree:true}); }catch(e){ console.warn('dacIcons observer',e); }
+    try{ new MutationObserver(function(){ dacIcons(); }).observe(document.body,{childList:true,subtree:true}); }catch(e){ console.warn('dacIcons observer',e); }
     dacIcons();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();

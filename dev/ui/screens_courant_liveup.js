@@ -1,6 +1,6 @@
 // (16/12) DA « Courant » · LiveUp : choix en bandes, Prêt, intro, série, dernière série, saisie, repos, fin d'exo, bilan, duo.
 // Chargé par screens.js (dev/ui/screens_courant_*.js). Mêmes états que les écrans a_ (screens.js), bascule Courant posée avant.
-const DA = "localStorage.setItem('massup_da','courant');applyDA();try{BILAN.render()}catch(e){}";
+const DA = "try{BILAN.render()}catch(e){}";
 // Historique Tirage vertical (8 séances à 56 kg) + séance PULL en cours sur cet exo
 const HIST = "DB.logs=(DB.logs||[]).concat([1,2,3,4,5,6,7,8].map(function(k){return {id:8800+k,date:'2026-10-0'+k,time:'07:00',sessions:['s2'],live:{exos:[{key:'tirage_vert',w:56,w0:56,n:4,reps:8,rHi:10,unite:'kg',status:'done',main:true,sets:[[56,9,'ok'],[56,8,'dur'],[56,8,'dur'],[56,8,'echec']].map(function(a){return {w:a[0],reps:a[1],feel:a[2]};})}]}};}));";
 const PULL = "(function(){var x=asMakeExo('tirage_vert'),y=asMakeExo('dev_incline');x.weight=x.w0=56;y.weight=y.w0=24;AS={createdTs:Date.now(),step:'exo',sel:{sid:'s2',chosen:{},extras:[]},sound:false,startTs:Date.now()-600000,exos:[x,y],cur:0,setIdx:1,phase:'intro',introIdx:0,restEnd:null,restTotal:0,end:{},applied:[],repIdx:0,hype:'',sname:'PULL',sid:'s2',stype:'pull'};asSave();asShowOverlay();})()";
