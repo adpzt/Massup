@@ -26,6 +26,7 @@ function init(){
   try{ refsSeed1220(); }catch(e){ console.warn('[MASSUP] refsSeed1220:',e); }
   try{ laitSeed1221(); }catch(e){ console.warn('[MASSUP] laitSeed1221:',e); }
   try{ pushSurMesure1220(); }catch(e){ console.warn('[MASSUP] pushSurMesure1220:',e); }
+  try{ pushComplet1226(); }catch(e){ console.warn('[MASSUP] pushComplet1226:',e); }
   try{ prepStale1221(); }catch(e){ console.warn('[MASSUP] prepStale1221:',e); }
   try{ pushSurMesureFix1219(); }catch(e){ console.warn('[MASSUP] pushSurMesureFix1219:',e); }
   try{ weightsSeed1219(); }catch(e){ console.warn('[MASSUP] weightsSeed1219:',e); }
@@ -2262,6 +2263,22 @@ function pushSurMesure1220(){
   if(!DB.plan) DB.plan={};
   if(!DB.plan[d]) DB.plan[d]={at:1797706800000};
   saveDB(); try{ localStorage.setItem(flag,'1'); }catch(e){}
+}
+// 26/12 (Adrien : « dernière séance avant jeudi, une push complète ») : PUSH + un peu de dos, jambes légères sans genou, abdos en
+// bonus, course à la fin. Triceps barre à 18 (coude 2/5 le 22/12 à 20). `at` FIXE : dès que la séance est lancée ou supprimée,
+// preparedOff la dépasse et aucun autre appareil ne la remet. Proposée le 26/12 seulement, retirée ensuite si elle n'a pas servi.
+var PUSH1226_AT=1798278357150;
+function pushComplet1226(){
+  var d='2026-12-26', t=todayStr(), P=DB.prepared;
+  if(t>d){ if(P&&P.at===PUSH1226_AT){ DB.prepared=null; DB.preparedOff=Math.max(Number(DB.preparedOff)||0,PUSH1226_AT); saveDB(); } return; }
+  if(t<d||P||(Number(DB.preparedOff)||0)>=PUSH1226_AT||!(DB.logs||[]).length) return;
+  if(DB.logs.some(function(l){ return l&&l.date===d&&(l.sessions||[]).indexOf('s1')>=0; })) return;
+  DB.prepared={sel:{sid:'s1',chosen:{},extras:['rowing_appui','crunch_decline','cardio_liss'],legsMain:'abduct',statusOv:{rowing_appui:'main'}},
+    sname:'PUSH complet',title:'PUSH complet',count:9,date:d,at:PUSH1226_AT,
+    cfg:{chestpress_v:{n:3,w:55,r:[8,10]},dev_incline:{n:4,w:20,r:[10,12]},pecdeck:{n:3,w:49,r:[10,12]},rowing_appui:{n:3,w:45,r:[10,12]},
+      elev_lat:{n:3,w:8,r:[10,12]},triceps_barre:{n:4,w:18,r:[10,12]},abduct:{n:3,w:35,r:[12,15]},crunch_decline:{n:2}},
+    order:['chestpress_v','dev_incline','pecdeck','rowing_appui','elev_lat','triceps_barre','abduct','crunch_decline','cardio_liss']};
+  saveDB();
 }
 // 21/12 : la « PUSH sur mesure » du 20/12, faite ce jour-là, était revenue par une fusion de synchro (proposée à nouveau le 21/12).
 // Retirée si un PUSH a été fait le 20/12 ou après, avec la pierre tombale (preparedOff) pour qu'aucun appareil ne la remette.

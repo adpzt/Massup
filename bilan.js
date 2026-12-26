@@ -21,7 +21,8 @@ var BILAN=(function(){
   var NEWS=[
     {id:'2026-12-26',t:'Deux semaines hors note',items:[
       ['🎄','Semaines du 21 et du 28 décembre : pas de note, pas de malus, et elles ne comptent pas dans ta moyenne du mois.'],
-      ['📈','Tes séances, tes repas et tes pesées restent enregistrés. La note reprend le lundi 4 janvier.']]},
+      ['📈','Tes séances, tes repas et tes pesées restent enregistrés. La note reprend le lundi 4 janvier.'],
+      ['💪','Ta séance du jour est prête : PUSH complet, puis la course.']]},
     {id:'2026-12-25',t:'Un seul design : Premium',items:[
       ['✨','L’ancien design (Graphite) est retiré. Premium s’affiche partout, sans réglage, même si l’iPhone est en mode clair.']]},
     {id:'2026-12-24',t:'Ta journée finit à 5 h',items:[

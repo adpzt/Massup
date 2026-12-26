@@ -29,3 +29,13 @@ test("moyenne de décembre = semaines du 07 et du 14 seulement", () => {
   assert.equal(run("bilanNoteMonth('2026-12').note"), 16);
   assert.equal(run("bilanNoteMonth('2026-12').weeks"), 2);
 });
+
+test("PUSH complet du 26/12 : proposé une fois, jamais remis après lancement, retiré le lendemain", () => {
+  run("todayStr=function(){return '2026-12-26';}; DB.logs=[{id:1,date:'2026-12-22',sessions:['s1']}]; DB.prepared=null; DB.preparedOff=0; pushComplet1226()");
+  assert.equal(run("DB.prepared.title"), "PUSH complet");
+  assert.equal(run("Object.keys(DB.prepared.cfg).every(function(k){return DB.prepared.order.indexOf(k)>=0;})"), true);
+  run("DB.prepared=null; DB.preparedOff=PUSH1226_AT+1; pushComplet1226()");
+  assert.equal(run("DB.prepared"), null);
+  run("DB.preparedOff=0; pushComplet1226(); todayStr=function(){return '2026-12-27';}; pushComplet1226()");
+  assert.equal(run("DB.prepared"), null);
+});
