@@ -51,4 +51,9 @@ module.exports = [
   ['c_mr_2', [DA, `mrOpen(${PM},true)`, 'mrGoto(2)'], S],
   ['c_mr_3', [DA, `mrOpen(${PM},true)`, 'mrGoto(3)'], S],
   ['c_mr_4', [DA, `mrOpen(${PM},true)`, 'mrGoto(4)'], S],
+  // 26/12 : semaines hors note (la semaine passée et celle en cours)
+  ['c_off_verdict', [DA, `NOTE_OFF_WEEKS=[${LAST}];wrOpen(${LAST},true);wrGoto(6)`], S],
+  ['c_off_note', [`NOTE_OFF_WEEKS=[${LAST},${CUR}];BILAN.render();BILAN.note(${LAST})`]],
+  ['c_off_notes', [`NOTE_OFF_WEEKS=[${LAST},${CUR}];DB.rank.weekly=DB.rank.weekly||{};DB.rank.weekly[${LAST}]={v:3};BILAN._state.notes=true;BILAN.render()`, "window.scrollTo(0,document.querySelector('#blNotes').getBoundingClientRect().top+window.scrollY-250)"]],
+  ['c_off_obj', [`NOTE_OFF_WEEKS=[${LAST},${CUR}];BILAN._state.obj=false;BILAN.render()`, "window.scrollTo(0,document.querySelector('#bilanPage .bl-obj').getBoundingClientRect().top+window.scrollY-250)"]],
 ];

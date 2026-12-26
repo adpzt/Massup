@@ -1025,7 +1025,7 @@ function openSeasonModal(id){
   var glob=rankGlobalLadder(s);
   var gt=glob.tier, gDiv=glob.div;
   var okW=c.weeks.filter(function(w){return w.v!==null&&w.v>=4;}).length;
-  var badW=c.weeks.filter(function(w){return w.v!==null&&w.v<3;}).length;
+  var badW=c.weeks.filter(function(w){return w.v!==null&&w.v<3&&!noteOff(w.start);}).length;
   // Une semaine est REJOUABLE si close — ou déclarable dès le dimanche 20h (même règle que le widget)
   var _now=getNow();
   var _avail=rankMonday(todayStr());

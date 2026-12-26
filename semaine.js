@@ -145,7 +145,7 @@ var WK=(function(){
 
   // ── LES 3 LEVIERS : là où la note a perdu le plus de points, avec l'action chiffrée qui les récupère ──
   function levers(B,ws,A){
-    if(!B||B.v!==5) return [];
+    if(!B||B.v!==5||B.off) return [];
     var D=noteWeekDetail(B), k20=20/(B.maxRaw||20), N=null, S=null;
     try{ N=nut(ws); }catch(e){} try{ S=act(ws); }catch(e){}
     var L=[];
@@ -560,6 +560,8 @@ var WRC=(function(){
       +(B.scaled?'<p class="wrc-p">Total sur '+B.maxRaw+', ramené sur 20.</p>':'')+'</details>';
   }
   function sVerdict(A,ws){
+    if(noteOff(ws)) return {th:'mint',h:title('Semaine hors note','Pas de note, pas de malus. Elle ne compte pas dans ta moyenne.')
+      +hero('Séances',fmtSeances(A.v),'','','','is-s')+card(say('check','#71FFB4',noteOff(rankAddDays(ws,7))?'La semaine prochaine aussi est hors note':'La note reprend cette semaine','Tes séances et tes pesées restent enregistrées.'))};
     var B=bilanNoteWeek(ws), D=noteWeekDetail(B), n=B.note, gp=typeof noteGravOf==='function'?noteGravOf(rankAddDays(ws,-7)):null, dl=gp&&gp.note!=null?Math.round((n-gp.note)*10)/10:null;
     var h=title('Le verdict',n>=18?'Une semaine en or.':n>=14?'Grosse semaine. On enchaîne.':n>=11?'Semaine solide. La marche au-dessus se joue sur les détails.':n>=8?'Semaine en retrait : corrige le maillon faible dès lundi.':'Semaine ratée. Une séance programmée maintenant, et on repart.');
     h+=noteCard('Ta note',n,noteTag(n)||(dl!=null?'<span class="dcd-delta '+(dl>=0?'up':'dn')+'">'+(dl>0?'+':dl<0?'−':'= ')+fr(Math.abs(dl),1)+' <small>vs la semaine d’avant</small></span>':''));

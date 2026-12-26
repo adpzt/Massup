@@ -26,6 +26,7 @@ function wrWaitReason(ws){
   else{
     var mon=rankAddDays(ws,7);
     if(now<new Date(mon+'T05:00:00').getTime()) return 'time';
+    if(noteOff(ws)) return null; // hors note : le bilan s'ouvre sans attendre la nuit ni le ↻
     // Nuit oubliée : on n'attend plus à partir du mardi 5 h (le bilan ne reste jamais bloqué)
     if(!wrSunNightIn(ws)&&now<new Date(rankAddDays(ws,8)+'T05:00:00').getTime()) return 'sleep';
     if(r<new Date(mon+'T00:00:00').getTime()) return 'refresh';
@@ -604,11 +605,16 @@ function creaRemovePrise(d){
 }
 // Dernier jour de la semaine (jusqu'à aujourd'hui) qui a une prise — c'est lui que « −1 » retire
 function creaLastPriseDay(ws){ var t=creaNowDay()>todayStr()?creaNowDay():todayStr(); for(var i=6;i>=0;i--){ var d=rankAddDays(ws,i); if(d<=t&&creaDose(d)>0) return d; } return null; }
+// 26/12 (Adrien : « ces semaines, il faut pas les noter ») : semaines des fêtes HORS NOTE (lundis). Rien n'est gravé, la note vaut
+// null, elles ne comptent ni dans la moyenne du mois ni dans les semaines ratées ; les données (séances, kcal, nuits) restent suivies.
+var NOTE_OFF_WEEKS=['2026-12-21','2026-12-28'];
+function noteOff(ws){ return NOTE_OFF_WEEKS.indexOf(ws)>=0; }
 function noteWeekClosed(ws){ return Date.now()>=new Date(rankAddDays(ws,6)+'T20:00:00').getTime(); }
 function noteRefreshAt(){ try{ return Number(localStorage.getItem('massup_refreshAt'))||0; }catch(e){ return 0; } }
 function noteCanGrave(ws){
   if(typeof _cloudPullOk==='undefined'||!_cloudPullOk) return false;
   if(typeof SAISON!=='undefined'&&SAISON.previewAt(ws)) return false; // aperçu de la Sèche : rien ne se grave (04/11)
+  if(noteOff(ws)) return false; // semaine hors note (26/12)
   if(ws<NOTE_V5_START) return true; // anciennes semaines : stables, gravées dès que le cloud est chargé
   if(Date.now()<new Date(rankAddDays(ws,7)+'T05:00:00').getTime()) return false; // à partir du lundi matin
   // 27/11 (Adrien : « corriger la note si au bilan j'ajoute un objectif ») : dès la semaine du 30/11, la note se grave
@@ -619,7 +625,7 @@ function noteCanGrave(ws){
 }
 // Gravure valable : pour une semaine v5, seule une gravure v5 compte (une gravure d'un autre barème est ignorée)
 function noteGravValid(ws,g){
-  if(!g||g.note==null) return false;
+  if(!g||g.note==null||noteOff(ws)) return false; // hors note : même gravée par une version pas à jour, elle est ignorée
   if(ws>=NOTE_V5_START&&g.v!==5) return false;
   if(ws>=NOTE_REGRADE_FROM&&ws<'2026-11-02'&&g.rgv!==2) return false; // gravée avant la regravure du 03/11
   if(ws>=WR_MORNING_FROM&&ws<'2026-11-23'&&g.wkv!==2) return false; // 23/11 (accord d'Adrien) : semaine du 16/11 regravée une fois (dimanche + nuit du dimanche)
@@ -768,6 +774,7 @@ function bilanNoteWeek(ws){
   var g=noteGravOf(ws);
   if(g) return g;
   var B=ws>=NOTE_V5_START?bilanNoteWeekV5(ws):bilanNoteWeekCalc(ws);
+  if(noteOff(ws)){ B.off=1; B.note=null; B.malus=[]; return B; }
   if(noteWeekClosed(ws)&&noteCanGrave(ws)){
     if(!DB.noteGrav) DB.noteGrav={};
     var copy=JSON.parse(JSON.stringify(B)); copy.graved=1; copy.at=Date.now(); copy.rgv=2; copy.asv=2; copy.wkv=2;
@@ -883,7 +890,8 @@ function bilanNoteMonth(mk){
   var notes=[],salle=0;
   while(ws<=mEnd){
     var B=bilanNoteWeek(ws);
-    notes.push(B.note); salle+=B.salle;
+    if(!B.off) notes.push(B.note);
+    salle+=B.salle;
     ws=rankAddDays(ws,7);
   }
   if(!notes.length) return null;
@@ -1161,7 +1169,7 @@ function wrConsigne(ws,A){
     return '<strong>'+e.name+'</strong>&#x202F;: chaque s&#xE9;rie &#xE0; '+(e.reps||'la cible')+(e.reps?' reps':'')+' minimum, ou jusqu\'&#xE0; l\'&#xE9;chec &#x2014; pas d\'arr&#xEA;t entre les deux.';
   }
   if(A.v<A.goal) return 'Cale ta '+(Math.floor(A.v)+1)+'<sup>e</sup> s&#xE9;ance d&#xE8;s maintenant dans ton agenda&#x202F;: l\'assiduit&#xE9; vaut 5 points.';
-  try{ var B=bilanNoteWeek(ws); if(B.v===5){ if(B.kcalDays<5) return 'Calories&#x202F;: '+B.kcalDays+'/7 jours &#xE0; l\'objectif &#x2014; vise 5 jours sur 7.'; if(B.protDays<5) return 'Prot&#xE9;ines&#x202F;: '+B.protDays+'/7 jours &#xE0; 135 g ou plus &#x2014; vise 5 jours sur 7.'; } }catch(e2){}
+  try{ var B=bilanNoteWeek(ws); if(B.v===5&&!B.off){ if(B.kcalDays<5) return 'Calories&#x202F;: '+B.kcalDays+'/7 jours &#xE0; l\'objectif &#x2014; vise 5 jours sur 7.'; if(B.protDays<5) return 'Prot&#xE9;ines&#x202F;: '+B.protDays+'/7 jours &#xE0; 135 g ou plus &#x2014; vise 5 jours sur 7.'; } }catch(e2){}
   return 'Rien &#xE0; corriger&#x202F;: m&#xEA;me plan, m&#xEA;mes r&#xE8;gles, et monte d&#xE8;s que le haut de fourchette passe partout.';
 }
 // Poids de la semaine, barèmes d'avant la v5 : classe et phrase (partagées par l'écran actuel et sa version Courant)
@@ -1292,7 +1300,7 @@ function mrAnalyze(mk){
   var comp=null; try{ comp=rankCompute(season); }catch(e){}
   var weeks=((comp&&comp.weeks)||[]).filter(function(w){return w.start>=rankAddDays(mStart,-6)&&w.start<=mEnd&&!w.paused;});
   var okW=weeks.filter(function(w){return w.v>=4;}).length;
-  var badW=weeks.filter(function(w){return w.v!==null&&w.v<3;}).length;
+  var badW=weeks.filter(function(w){return w.v!==null&&w.v<3&&!noteOff(w.start);}).length;
   var bestStreak=0; weeks.forEach(function(w){ if(w.streak>bestStreak) bestStreak=w.streak; });
   var checksPts=0; weeks.forEach(function(w){ checksPts+=w.rp+(w.nut||0); });
   // Nutrition totale du mois (déclarations hebdo, fallback coches)

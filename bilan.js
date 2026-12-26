@@ -19,6 +19,9 @@ var BILAN=(function(){
   // À CHAQUE mise en ligne d'une nouveauté visible : ajouter une entrée EN TÊTE (id = date AAAA-MM-JJ), 3 à 6 lignes courtes.
   // Elle s'affiche une fois par appareil (localStorage massup_news = id déjà vu), sur le Bilan, avant la saisie de la nuit.
   var NEWS=[
+    {id:'2026-12-26',t:'Deux semaines hors note',items:[
+      ['🎄','Semaines du 21 et du 28 décembre : pas de note, pas de malus, et elles ne comptent pas dans ta moyenne du mois.'],
+      ['📈','Tes séances, tes repas et tes pesées restent enregistrés. La note reprend le lundi 4 janvier.']]},
     {id:'2026-12-25',t:'Un seul design : Premium',items:[
       ['✨','L’ancien design (Graphite) est retiré. Premium s’affiche partout, sans réglage, même si l’iPhone est en mode clair.']]},
     {id:'2026-12-24',t:'Ta journée finit à 5 h',items:[
@@ -464,10 +467,10 @@ var BILAN=(function(){
     return '<button type="button" class="cb-row" aria-expanded="'+!!S[k]+'" aria-controls="'+ctl+'" onclick="BILAN.toggle(\''+k+'\')"><span class="cb-lead">'+chip(ico,col)+'</span><span class="cb-n">'+t+(sub?'<small>'+sub+'</small>':'')+'</span>'+ci('chev','s cb-turn')+'</button>';
   }
   function notesDac(rows,older){
-    var f=rows[0], sub=f?(/^Sem\. du/.test(f[0])?f[0].replace(/^Sem\. du/,'semaine du'):f[0].toLowerCase())+' · '+(f[4]?f[1].replace('↻ d’abord','actualise d’abord'):fr(f[2],1)+' / 20'):'';
+    var f=rows[0], sub=f?(/^Sem\. du/.test(f[0])?f[0].replace(/^Sem\. du/,'semaine du'):f[0].toLowerCase())+' · '+(f[4]?f[1].replace('↻ d’abord','actualise d’abord'):f[5]?'hors note':fr(f[2],1)+' / 20'):'';
     var row=function(r){
-      if(r[2]==null) return '<div class="cb-nsep">'+r[0]+' · '+r[1]+'</div>';
-      return '<button type="button" class="cb-row" onclick="'+r[3]+'"><span class="cb-n">'+r[0].replace(/^Sem\. du/,'Semaine du')+'<small>'+r[1].replace('❄️ ','').replace('↻ d’abord','actualise d’abord')+'</small></span>'+(r[4]?'':'<span class="cb-frac" style="--c:var(--bl-note-'+noteN(r[2])+')">'+fr(r[2],1)+'<small>/20</small></span>')+ci('chev','s')+'</button>';
+      if(r[2]==null&&!r[5]) return '<div class="cb-nsep">'+r[0]+' · '+r[1]+'</div>';
+      return '<button type="button" class="cb-row" onclick="'+r[3]+'"><span class="cb-n">'+r[0].replace(/^Sem\. du/,'Semaine du')+'<small>'+r[1].replace('❄️ ','').replace('↻ d’abord','actualise d’abord')+'</small></span>'+(r[4]||r[5]?'':'<span class="cb-frac" style="--c:var(--bl-note-'+noteN(r[2])+')">'+fr(r[2],1)+'<small>/20</small></span>')+ci('chev','s')+'</button>';
     };
     return foldDac('notes','blNotes','award','#4D9DFF','Notes',sub)
       +(S.notes?'<div class="cb-kids cb-rows" id="blNotes">'+rows.concat(S.allw?older:[]).map(row).join('')+(older.length?'<button type="button" class="cb-more" onclick="BILAN.toggle(\'allw\')">'+(S.allw?'Moins':'Toutes les semaines')+'</button>':'')+'</div>':'');
@@ -714,7 +717,7 @@ var BILAN=(function(){
     if(seche()&&mon>=(typeof ABDO_REQ_START!=='undefined'?ABDO_REQ_START:'')){ var ab=0; // 13/12 : abdos suivis dès le 15/02
       try{ ab=abdoWeekAuto(mon); }catch(e){} rows.push(['abdos','🔥','Séances avec abdos',ab,SAISON.CFG.seche.abdos,false]); }
     // 26/11 (Adrien) : section repliable, PLIÉE à chaque ouverture de l'app (état en mémoire seulement)
-    var head='<button type="button" class="bl-obj__head" aria-expanded="'+S.obj+'" aria-controls="blObj" onclick="BILAN.toggle(\'obj\')"><span class="bl-obj__ht"><span class="bl-sec__t"><span aria-hidden="true">🎯</span>Objectifs de la semaine</span>'+(S.obj?'':'<span class="bl-obj__sum">'+objSummary(rows)+'</span>')+'</span><span class="bl-fold__i" aria-hidden="true">›</span></button>';
+    var head='<button type="button" class="bl-obj__head" aria-expanded="'+S.obj+'" aria-controls="blObj" onclick="BILAN.toggle(\'obj\')"><span class="bl-obj__ht"><span class="bl-sec__t"><span aria-hidden="true">🎯</span>Objectifs de la semaine</span>'+(S.obj&&!noteOff(mon)?'':'<span class="bl-obj__sum">'+(noteOff(mon)?'Hors note cette semaine'+(S.obj?'':' · '):'')+(S.obj?'':objSummary(rows))+'</span>')+'</span><span class="bl-fold__i" aria-hidden="true">›</span></button>';
     if(!S.obj) return '<section class="bl-obj bl-obj--fold" aria-label="Objectifs de la semaine">'+head+'</section>';
     var one=function(r){
       var k=r[0],v=r[3],g=r[4],done=v>=objFullAt(k,g), cls=done?'is-done':v===0?'is-zero':''; // 13/12 : D3 atteinte dès 5/7
@@ -835,7 +838,7 @@ var BILAN=(function(){
 
   function notesHtml(B0,curWs){
     var sa=saison(), rows=[];
-    function det(B){ return B.salleOff?'❄️ semaine gelée':fmtSeances(B.salle)+'/'+B.goal+' séance'+(B.goal>1?'s':''); }
+    function det(B){ return (B.off?'hors note · ':'')+(B.salleOff?'❄️ semaine gelée':fmtSeances(B.salle)+'/'+B.goal+' séance'+(B.goal>1?'s':'')); }
     // 07/12 (Adrien : « dans mon récap des notes j'ai même pas la semaine ») : une semaine sans séance avait été cachée
     // (avant la v5, elle n'avait pas vraiment de note). Dès la v5 (nutrition, pas, nuits), toute semaine a une note → affichée.
     function shown(B){ return !!(B&&(B.salle||B.v===5)); }
@@ -845,13 +848,13 @@ var BILAN=(function(){
     if(shown(B)){
       var pend=null; try{ pend=wrPendingWeekRaw(); }catch(e){}
       if(pend===ws){ var rdy=false; try{ rdy=wrDataReady(ws); }catch(e){} var wi=rdy?null:wrWaitInfo(ws); rows.push(['Sem. du '+dshort(ws),rdy?'bilan à découvrir':wi.lbl+', puis ton bilan',0,rdy?"wrOpen('"+ws+"')":wi.act,true]); }
-      else rows.push(['Sem. du '+dshort(ws),det(B)+(B.graved?' · gravée':''),B.note,"BILAN.note('"+ws+"')"]);
+      else rows.push(['Sem. du '+dshort(ws),det(B)+(B.graved?' · gravée':''),B.note,"BILAN.note('"+ws+"')",false,!!B.off]);
     }
     var t=today(), pm=new Date(parseInt(t.slice(0,4),10),parseInt(t.slice(5,7),10)-2,1), pmk=pm.getFullYear()+'-'+String(pm.getMonth()+1).padStart(2,'0');
     var M=null; try{ M=bilanNoteMonth(pmk); }catch(e){}
     if(M&&M.salle) rows.push([mrMonthLabel(pmk),'mois · '+M.salle+' séances',M.note,"mrOpen('"+pmk+"',true)"]);
     var older=[], season=rankCurrentSeason();
-    for(var j=2;j<=30;j++){ var w2=rankAddDays(curWs,-7*j); if(season&&w2<season.start) break; var B2=bilanNoteWeek(w2); if(shown(B2)&&saison(w2).id!==saison(rankAddDays(w2,7)).id) older.push(['Saison 1 · Prise de masse','archivée, relisible',null,'']); if(shown(B2)) older.push(['Sem. du '+dshort(w2),det(B2)+(B2.graved?' · gravée':''),B2.note,"BILAN.note('"+w2+"')"]); }
+    for(var j=2;j<=30;j++){ var w2=rankAddDays(curWs,-7*j); if(season&&w2<season.start) break; var B2=bilanNoteWeek(w2); if(shown(B2)&&saison(w2).id!==saison(rankAddDays(w2,7)).id) older.push(['Saison 1 · Prise de masse','archivée, relisible',null,'']); if(shown(B2)) older.push(['Sem. du '+dshort(w2),det(B2)+(B2.graved?' · gravée':''),B2.note,"BILAN.note('"+w2+"')",false,!!B2.off]); }
     return notesDac(rows,older);
   }
 
@@ -1080,8 +1083,10 @@ var BILAN=(function(){
     var mt=D.malus.reduce(function(a,m){ return a+m.p; },0), col='var(--bl-note-'+n+')';
     var gp=typeof noteGravOf==='function'?noteGravOf(rankAddDays(ws,-7)):null, dl=gp&&gp.note!=null?Math.round((tot-gp.note)*10)/10:null;
     var same=ws.slice(0,7)===sun.slice(0,7), lbl=cur?'Cette semaine':'Semaine du '+(same?String(Number(ws.slice(8,10))):dshort(ws))+' au '+dshort(sun);
-    var h=DACD.top(lbl,{close:'BILAN.back()',x:true,sub:B.v===5?'':'barème d’époque'})
-      +'<div class="dcd-note" style="--nc:'+col+'"><div class="dcd-note__h"><span class="dcd-lab">Ta note'+(cur?' · en cours':'')+'</span>'
+    var h=DACD.top(lbl,{close:'BILAN.back()',x:true,sub:B.v===5?'':'barème d’époque'});
+    if(B.off) return '<div class="dcd-npage">'+h+'<div class="dcd-card dcd-grp" style="--c:#71FFB4"><div class="dcd-grp__h"><b>Semaine hors note</b></div><div class="dcd-crit"><span>Pas de note, pas de malus. Elle ne compte pas dans ta moyenne du mois.</span></div></div>'
+      +(noteWeekClosed(ws)?'<button type="button" class="dcd-btn" onclick="BILAN.back();wrOpen(\''+ws+'\',true)">Revoir le bilan de la semaine</button>':'')+'</div>';
+    h+=      '<div class="dcd-note" style="--nc:'+col+'"><div class="dcd-note__h"><span class="dcd-lab">Ta note'+(cur?' · en cours':'')+'</span>'
       +(dl!=null?'<span class="dcd-delta '+(dl>=0?'up':'dn')+'">'+(dl>0?'+':dl<0?'−':'= ')+fr(Math.abs(dl),1)+' <small>vs la semaine d’avant</small></span>':'')+'</div>'
       +'<div class="dcd-note__v"><span class="'+(n===5?'bl-gold-txt':'')+'" style="'+(n===5?'':'color:'+col)+'" data-dcd-n="'+tot+'" data-dcd-f="d1">'+fr(tot,1)+'</span><small>/20</small></div>'
       +'<div class="dcd-scale" aria-hidden="true"><i style="flex:8;background:var(--bl-note-1)"></i><i style="flex:4;background:var(--bl-note-2)"></i><i style="flex:2;background:var(--bl-note-3)"></i><i style="flex:4;background:var(--bl-note-4)"></i><i style="flex:2;background:var(--bl-note-5)"></i>'
